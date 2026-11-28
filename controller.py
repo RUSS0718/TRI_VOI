@@ -269,10 +269,12 @@ class HeldOutCalibrator:
         k: float = 2.0,
         k_fine: float = 3.0,
         stratify_post_clear: bool = False,
+        stratify_post_ovr: bool = False,
         zero_oracle: Optional[bool] = None,
     ):
-        # Defaults k=2.0, k_fine=3.0, stratify_post_clear=False are frozen for Benchmark v1/v2.
+        # Defaults k=2.0, k_fine=3.0, stratify_post_clear=False, stratify_post_ovr=False are frozen for Benchmark v1/v2.
         self.stratify_post_clear = stratify_post_clear
+        self.stratify_post_ovr = bool(stratify_post_ovr)
         has_oracle = (not zero_oracle) and (len(cal_probed) > 0) and all("oracle_revealed" in r for r in cal_probed)
         self.has_oracle_calib = bool(has_oracle)
 
@@ -283,6 +285,7 @@ class HeldOutCalibrator:
         post_clear_self = [0, 0]
         post_clear_by_ovr_self = {False: [0, 0], True: [0, 0]}
         post_ovr_self = [0, 0]
+        post_ovr_by_pot_self = {False: [0, 0], True: [0, 0]}
         post_no_info_self = [0, 0]
         tri_stats_self = defaultdict(lambda: [0, 0, 0])  # [n_resolve, n_ovr_after, n_no_info]
         n_m_flag_total = 0
@@ -292,6 +295,7 @@ class HeldOutCalibrator:
         post_clear = [0, 0]
         post_clear_by_ovr = {False: [0, 0], True: [0, 0]}
         post_ovr_oracle = [0, 0]
+        post_ovr_by_pot_oracle = {False: [0, 0], True: [0, 0]}
         post_no_info = [0, 0]
         tri_stats = defaultdict(lambda: [0, 0, 0])
 
@@ -320,8 +324,10 @@ class HeldOutCalibrator:
                     tri_stats_self[r_key][2] += 1
                 elif p_ovr_flag:
                     post_ovr_self[1] += 1
+                    post_ovr_by_pot_self[p_flag][1] += 1
                     if _is_self_act_correct(it_cal, r["post_ans"]):
                         post_ovr_self[0] += 1
+                        post_ovr_by_pot_self[p_flag][0] += 1
                     tri_stats_self[r_key][1] += 1
                 else:
                     post_clear_self[1] += 1
@@ -346,8 +352,10 @@ class HeldOutCalibrator:
                         tri_stats[r_key][2] += 1
                     elif p_ovr_flag:
                         post_ovr_oracle[1] += 1
+                        post_ovr_by_pot_oracle[p_flag][1] += 1
                         if _is_self_act_correct(it_cal, r["post_ans"]):
                             post_ovr_oracle[0] += 1
+                            post_ovr_by_pot_oracle[p_flag][0] += 1
                         tri_stats[r_key][1] += 1
                     else:
                         post_clear[1] += 1
@@ -380,12 +388,21 @@ class HeldOutCalibrator:
             for pf in (False, True)
         }
         self.p_post_ovr_self = (post_ovr_self[0] + k * 0.35) / (post_ovr_self[1] + k) if (post_ovr_self[1] + k) > 0 else 0.35
+        self.p_post_ovr_by_pot_self: Dict[bool, float] = {
+            pf: (
+                (post_ovr_by_pot_self[pf][0] + k * self.p_post_ovr_self) / (post_ovr_by_pot_self[pf][1] + k)
+                if (post_ovr_by_pot_self[pf][1] + k) > 0
+                else self.p_post_ovr_self
+            )
+            for pf in (False, True)
+        }
         self.p_post_no_info_self = (post_no_info_self[0] + k * 0.65) / (post_no_info_self[1] + k) if (post_no_info_self[1] + k) > 0 else 0.65
 
         # Audit denominators
         self.n_m_flag_total = n_m_flag_total
         self.n_pre_ovr = n_pre_ovr
         self.n_post_ovr_asked_self = post_ovr_self[1]
+        self.n_post_ovr_by_pot_self = {pf: post_ovr_by_pot_self[pf][1] for pf in (False, True)}
         self.n_post_clear_self = post_clear_self[1]
         self.n_post_no_info_self = post_no_info_self[1]
 
@@ -401,6 +418,14 @@ class HeldOutCalibrator:
             }
             self.p_post_ovr_oracle = (post_ovr_oracle[0] + k * 0.35) / (post_ovr_oracle[1] + k) if (post_ovr_oracle[1] + k) > 0 else 0.35
             self.p_post_ovr = self.p_post_ovr_oracle
+            self.p_post_ovr_by_pot_oracle: Dict[bool, float] = {
+                pf: (
+                    (post_ovr_by_pot_oracle[pf][0] + k * self.p_post_ovr_oracle) / (post_ovr_by_pot_oracle[pf][1] + k)
+                    if (post_ovr_by_pot_oracle[pf][1] + k) > 0
+                    else self.p_post_ovr_oracle
+                )
+                for pf in (False, True)
+            }
             self.p_post_no_info = (post_no_info[0] + k * 0.65) / (post_no_info[1] + k) if (post_no_info[1] + k) > 0 else 0.65
             self.n_post_ovr_asked_oracle = post_ovr_oracle[1]
             self.n_post_ovr_asked = self.n_post_ovr_asked_self
@@ -409,6 +434,7 @@ class HeldOutCalibrator:
             self.p_post_clear_by_ovr = dict(self.p_post_clear_by_ovr_self)
             self.p_post_ovr_oracle = self.p_post_ovr_self
             self.p_post_ovr = self.p_post_ovr_self
+            self.p_post_ovr_by_pot_oracle = dict(self.p_post_ovr_by_pot_self)
             self.p_post_no_info = self.p_post_no_info_self
             self.n_post_ovr_asked_oracle = 0
             self.n_post_ovr_asked = self.n_post_ovr_asked_self
@@ -457,6 +483,16 @@ class HeldOutCalibrator:
         if self.stratify_post_clear:
             return self.p_post_clear_by_ovr_self.get(bool(obs_pot_ovr), self.p_post_clear_self)
         return self.p_post_clear_self
+
+    def get_p_post_ovr(self, obs_pot_ovr: bool = False) -> float:
+        if self.stratify_post_ovr:
+            return self.p_post_ovr_by_pot_oracle.get(bool(obs_pot_ovr), self.p_post_ovr)
+        return self.p_post_ovr
+
+    def get_p_post_ovr_self(self, obs_pot_ovr: bool = False) -> float:
+        if self.stratify_post_ovr:
+            return self.p_post_ovr_by_pot_self.get(bool(obs_pot_ovr), self.p_post_ovr_self)
+        return self.p_post_ovr_self
 
     def get_post_ask_probs(self, obs_missing: bool, obs_pot_ovr: bool) -> Tuple[float, float, float]:
         if not obs_missing:
@@ -581,12 +617,12 @@ def solve_3action_mdp_shadow_prices(
                 p_res, p_ovra, p_no = calibrator.get_post_ask_probs_self(om, op)
                 p_clear = calibrator.get_p_post_clear_self(op)
                 p_ni = calibrator.p_post_no_info_self
-                p_ovr = calibrator.p_post_ovr_self
+                p_ovr = calibrator.get_p_post_ovr_self(op)
             else:
                 p_res, p_ovra, p_no = calibrator.get_post_ask_probs(om, op)
                 p_clear = calibrator.get_p_post_clear(op)
                 p_ni = calibrator.p_post_no_info
-                p_ovr = calibrator.p_post_ovr
+                p_ovr = calibrator.get_p_post_ovr(op)
         else:
             p_act = 0.85 if (not om and not op) else (0.35 if op else 0.55)
             p_res, p_ovra, p_no = ((0.45, 0.45, 0.10) if op else (0.85, 0.05, 0.10)) if om else (0.0, 0.0, 1.0)
@@ -768,8 +804,28 @@ def simulate_stream(
     diag_parse_fail_cnt = 0
     post_parse_fail_cnt = 0
     answer_parse_fallback_cnt = 0
+    s2_asked_total = 0
+    s2_flagged_n = 0
+    s2_tp_n = 0
+    s2_fp_n = 0
+    s2_def_on_flag_n = 0
+    s2_fp_def_n = 0
 
-    quad_stats = defaultdict(lambda: {"n": 0, "ok": 0, "util": 0.0, "ask": 0, "defer": 0})
+    quad_stats = defaultdict(
+        lambda: {
+            "n": 0,
+            "ok": 0,
+            "util": 0.0,
+            "ask": 0,
+            "defer": 0,
+            "stage2_defer": 0,
+            "q_sum": 0.0,
+            "wait_sum": 0.0,
+            "asked_post_ovr": 0,
+            "asked_post_ovr_fp": 0,
+            "asked_non_ovr": 0,
+        }
+    )
     phase2_utils = []
     rolling_acc = [0.0] * n
     queue_trace = []
@@ -885,6 +941,8 @@ def simulate_stream(
                 bool(unclarified_spec_penalty),
                 bool(use_self_sig),
                 str(policy_mode),
+                bool(getattr(calibrator, "stratify_post_ovr", False)),
+                bool(getattr(calibrator, "stratify_post_clear", False)),
             )
             cached_dp = mdp_cache.get(c_key)
             if cached_dp is None:
@@ -1075,13 +1133,13 @@ def simulate_stream(
                     p_res, p_ovra, p_no = calibrator.get_post_ask_probs_self(obs_m, obs_p)
                     p_clear = calibrator.get_p_post_clear_self(obs_p)
                     p_ni_acl = calibrator.p_post_no_info_self
-                    p_ovr = calibrator.p_post_ovr_self
+                    p_ovr = calibrator.get_p_post_ovr_self(obs_p)
                 else:
                     p_act = calibrator.get_p_act(obs_m, obs_p, unanimous)
                     p_res, p_ovra, p_no = calibrator.get_post_ask_probs(obs_m, obs_p)
                     p_clear = calibrator.get_p_post_clear(obs_p)
                     p_ni_acl = calibrator.p_post_no_info
-                    p_ovr = calibrator.p_post_ovr
+                    p_ovr = calibrator.get_p_post_ovr(obs_p)
             else:
                 p_act = 0.85 if (acl_2c_self and not obs_m and not obs_p) else (0.50 if acl_2c_self else (rec["maj_count"] / 3.0))
                 p_res, p_ovra, p_no = (
@@ -1162,7 +1220,7 @@ def simulate_stream(
         elif method in ("Calibrated-Cascade", "Calibrated-Cascade+Naor", "Calibrated-Cascade+MDP"):
             p_act = calibrator.get_p_act(obs_m, obs_p, unanimous) if calibrator else (rec["maj_count"] / 3.0)
             p_clear = calibrator.get_p_post_clear(obs_p) if calibrator else 0.88
-            p_ovr = calibrator.p_post_ovr if calibrator else 0.40
+            p_ovr = calibrator.get_p_post_ovr(obs_p) if calibrator else 0.40
             u_act = p_act * r_ok + (1.0 - p_act) * r_err
             m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=("+MDP" in method))
             if can_ask:
@@ -1188,7 +1246,7 @@ def simulate_stream(
             if calibrator is not None:
                 p_act = calibrator.coarse_p_act.get((obs_m, obs_p), 0.85 if (not obs_m and not obs_p) else 0.50)
                 p_clear = calibrator.get_p_post_clear_self(obs_p)
-                p_ovr = calibrator.p_post_ovr_self
+                p_ovr = calibrator.get_p_post_ovr_self(obs_p)
                 p_ni = calibrator.p_post_no_info_self
             else:
                 p_act, p_clear, p_ovr, p_ni = (0.85 if (not obs_m and not obs_p) else 0.50), 0.88, 0.40, 0.65
@@ -1218,7 +1276,7 @@ def simulate_stream(
                 (0.45, 0.45, 0.10) if (obs_m and obs_p) else ((0.85, 0.05, 0.10) if obs_m else (0.0, 0.0, 1.0))
             )
             p_clear = calibrator.get_p_post_clear(obs_p) if calibrator else 0.88
-            p_ovr = calibrator.p_post_ovr if calibrator else 0.40
+            p_ovr = calibrator.get_p_post_ovr(obs_p) if calibrator else 0.40
             u_act = p_act * r_ok + (1.0 - p_act) * r_err
             u_clear = p_clear * r_ok + (1.0 - p_clear) * r_err
             u_ovr = p_ovr * r_ok + (1.0 - p_ovr) * r_err
@@ -1242,7 +1300,7 @@ def simulate_stream(
                 p_act = calibrator.coarse_p_act.get((obs_m, obs_p), 0.85 if (not obs_m and not obs_p) else 0.50)
                 p_res, p_ovra, p_no = calibrator.get_post_ask_probs_self(obs_m, obs_p)
                 p_clear = calibrator.get_p_post_clear_self(obs_p)
-                p_ovr = calibrator.p_post_ovr_self
+                p_ovr = calibrator.get_p_post_ovr_self(obs_p)
                 p_ni = calibrator.p_post_no_info_self
             else:
                 p_act = 0.85 if (not obs_m and not obs_p) else 0.50
@@ -1300,12 +1358,12 @@ def simulate_stream(
                     p_res, p_ovra, p_no = calibrator.get_post_ask_probs_self(obs_m, obs_p)
                     p_clear = calibrator.get_p_post_clear_self(obs_p)
                     p_ni = calibrator.p_post_no_info_self
-                    p_ovr = calibrator.p_post_ovr_self
+                    p_ovr = calibrator.get_p_post_ovr_self(obs_p)
                 else:
                     p_res, p_ovra, p_no = calibrator.get_post_ask_probs(obs_m, obs_p)
                     p_clear = calibrator.get_p_post_clear(obs_p)
                     p_ni = calibrator.p_post_no_info
-                    p_ovr = calibrator.p_post_ovr
+                    p_ovr = calibrator.get_p_post_ovr(obs_p)
             else:
                 p_act = 0.85 if (not obs_m and not obs_p) else (0.35 if obs_p else 0.55)
                 p_res, p_ovra, p_no = ((0.45, 0.45, 0.10) if obs_p else (0.85, 0.05, 0.10)) if obs_m else (0.0, 0.0, 1.0)
@@ -1376,14 +1434,14 @@ def simulate_stream(
                     p_act = calibrator.get_p_act(obs_m, obs_p, unanimous)
                 p_res, p_ovra, p_no = calibrator.get_post_ask_probs(obs_m, obs_p)
                 p_clear = calibrator.get_p_post_clear(obs_p)
-                p_ovr = calibrator.p_post_ovr
+                p_ovr = calibrator.get_p_post_ovr(obs_p)
                 p_ni_l2d = calibrator.p_post_no_info
             elif not use_diag:
                 # Ablate disentangled diagnosis: rely purely on entropy
                 p_act = 0.55 if ent > 0.45 else 0.86
                 p_res, p_ovra, p_no = (0.60, 0.15, 0.25) if ent > 0.45 else (0.05, 0.05, 0.90)
                 p_clear = calibrator.get_p_post_clear(obs_p) if calibrator else 0.88
-                p_ovr = calibrator.p_post_ovr if calibrator else 0.40
+                p_ovr = calibrator.get_p_post_ovr(obs_p) if calibrator else 0.40
                 p_ni_l2d = 0.65
             else:
                 # w/o Held-Out-Calib: raw heuristic priors
@@ -1470,8 +1528,11 @@ def simulate_stream(
             nonlocal correct_cnt, raw_correct_cnt, mandatory_tot, mandatory_defer
             nonlocal ask_cnt, defer_cnt, wait_sum, misroute_cnt
             nonlocal q4_ask_cnt, q4_tot_cnt, q4_res_act_cnt, q4_res_tot_cnt
+            nonlocal s2_asked_total, s2_flagged_n, s2_tp_n, s2_fp_n, s2_def_on_flag_n, s2_fp_def_n
             item_it = item_rec["item"]
             item_q = item_it["quadrant"]
+            pre_q_val = sum(queues.values()) / max(1, len(queues))
+            item_wait_val = float(queues[spec_choice]) if deferred else 0.0
             r_ok_i = 10.0
             r_err_i = -20.0 if (asymmetric_risk and item_it["domain"] in ("ClinicalTriage", "FinCompliance")) else -10.0
             s_u = -extra_ask_wait
@@ -1582,6 +1643,29 @@ def simulate_stream(
             qs["util"] += s_u
             qs["ask"] += int(asked)
             qs["defer"] += int(deferred)
+            qs["stage2_defer"] += int(asked and deferred)
+            qs["q_sum"] += pre_q_val
+            qs["wait_sum"] += item_wait_val
+
+            is_true_ovr_i = (item_q in ("Q3_clear_hard", "Q4_escalate")) or bool(item_it.get("require_defer_for_ok", False))
+            still_m_real = bool(item_rec["post_missing"]) if "post_missing" in item_rec else bool(item_rec["obs_missing"])
+            is_s2_ovr_flag = bool(asked and (not still_m_real) and bool(item_rec["post_ovr_conf"]))
+            if asked:
+                s2_asked_total += 1
+                if not is_true_ovr_i:
+                    qs["asked_non_ovr"] += 1
+                if is_s2_ovr_flag:
+                    s2_flagged_n += 1
+                    qs["asked_post_ovr"] += 1
+                    if is_true_ovr_i:
+                        s2_tp_n += 1
+                    else:
+                        s2_fp_n += 1
+                        qs["asked_post_ovr_fp"] += 1
+                    if deferred:
+                        s2_def_on_flag_n += 1
+                        if not is_true_ovr_i:
+                            s2_fp_def_n += 1
 
         # Flush any delayed ASK items arriving at step t
         if ask_latency > 0 and pending_ask:
@@ -1670,7 +1754,7 @@ def simulate_stream(
             else:
                 if calibrator:
                     p_cl = calibrator.get_p_post_clear_self(obs_p) if use_self_l else calibrator.get_p_post_clear(obs_p)
-                    p_ov = calibrator.p_post_ovr_self if use_self_l else calibrator.p_post_ovr
+                    p_ov = calibrator.get_p_post_ovr_self(obs_p) if use_self_l else calibrator.get_p_post_ovr(obs_p)
                     p_ni_l = calibrator.p_post_no_info_self if use_self_l else calibrator.p_post_no_info
                     if unclarified_spec_penalty and obs_m:
                         pr_l, po_l, _ = calibrator.get_post_ask_probs_self(obs_m, obs_p) if use_self_l else calibrator.get_post_ask_probs(obs_m, obs_p)
@@ -1784,12 +1868,27 @@ def simulate_stream(
         "per_item_utils": per_item_utils,
         "per_item_correct": np.array(rolling_acc, dtype=float),
         "rolling_acc": rolling_acc,
+        "stage2_ovr_audit": {
+            "asked_total": s2_asked_total,
+            "flagged_n": s2_flagged_n,
+            "tp_n": s2_tp_n,
+            "fp_n": s2_fp_n,
+            "precision": round(s2_tp_n / s2_flagged_n, 4) if s2_flagged_n > 0 else None,
+            "stage2_deferred_on_flag_n": s2_def_on_flag_n,
+            "stage2_fp_deferred_n": s2_fp_def_n,
+        },
         "quads": {
             q: {
+                "n": v["n"],
                 "acc_pct": round(100.0 * v["ok"] / max(1, v["n"]), 2),
                 "mean_util": round(v["util"] / max(1, v["n"]), 3),
                 "ask_pct": round(100.0 * v["ask"] / max(1, v["n"]), 1),
                 "defer_pct": round(100.0 * v["defer"] / max(1, v["n"]), 1),
+                "stage2_defer_pct": round(100.0 * v["stage2_defer"] / max(1, v["n"]), 1),
+                "post_ovr_flag_pct": round(100.0 * v["asked_post_ovr"] / max(1, v["ask"]), 1) if v["ask"] > 0 else 0.0,
+                "post_ovr_fp_rate": round(v["asked_post_ovr_fp"] / max(1, v["asked_non_ovr"]), 4) if v["asked_non_ovr"] > 0 else 0.0,
+                "mean_q": round(v["q_sum"] / max(1, v["n"]), 3),
+                "mean_wait": round(v["wait_sum"] / max(1, v["defer"]), 3) if v["defer"] > 0 else 0.0,
             }
             for q, v in sorted(quad_stats.items())
         },

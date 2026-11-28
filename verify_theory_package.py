@@ -3,7 +3,7 @@ import math
 import random
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -129,11 +129,70 @@ def verify_theorem_1_and_corollary_1() -> Dict[str, Any]:
         mc_mean_int.append(round(float(np.mean(arr_mc)), 4))
         mc_se_int.append(round(float(np.std(arr_mc, ddof=1) / math.sqrt(200)), 4))
 
+    # Full-domain Q in [0..15] analytical vs numerical Corollary 1 check across BOTH regimes:
+    # (1) negative_q1_rw: calibrated v1-Clean where Q1*,rw = -1.047 < 0 (Piece 1 empty, Piece 2 holds on [0, Q1*)),
+    # (2) positive_q1_rw: light rework / low pre-ASK accuracy where 0 < Q1*,rw < Q1* < 15 (all 3 pieces populated).
+    def _cor1_full_domain_check(label: str, u_act_v: float, p_e_v: float, gamma_v: float, c_ask_v: float, c_def_v: float) -> Dict[str, Any]:
+        u_def_0_v = p_e_v * r_ok + (1.0 - p_e_v) * r_err - c_def_v
+        q1_v = (u_def_0_v - u_act_v) / gamma_v
+        p_e_rw_v = min(p_e_v, 0.55)
+        drw_v = (p_res_c + p_ovra_c) * ((p_e_v - p_e_rw_v) * (r_ok - r_err) + c_ask_v)
+        q1_rw_v = q1_v - drw_v / gamma_v
+        rows_q = []
+        max_err = 0.0
+        for q_v in range(16):
+            ud_std = u_def_0_v - gamma_v * float(q_v)
+            ud_rw = ud_std - drw_v
+            ev_std = (
+                p_res_c * max(u_clear, ud_std) + p_ovra_c * max(u_ovr, ud_std) + p_no_c * max(u_act_v, ud_std)
+                - c_ask_v - max(u_act_v, ud_std)
+            )
+            ev_rw = (
+                p_res_c * max(u_clear, ud_std) + p_ovra_c * max(u_ovr, ud_std) + p_no_c * max(u_act_v, ud_rw)
+                - c_ask_v - max(u_act_v, ud_rw)
+            )
+            num_delta = float(ev_rw - ev_std)
+            if float(q_v) <= q1_rw_v:
+                ana_delta = (1.0 - p_no_c) * drw_v
+                piece = "piece1_le_q1_rw"
+            elif float(q_v) < q1_v:
+                ana_delta = (1.0 - p_no_c) * gamma_v * (q1_v - float(q_v))
+                piece = "piece2_between"
+            else:
+                ana_delta = 0.0
+                piece = "piece3_ge_q1"
+            err = abs(num_delta - ana_delta)
+            max_err = max(max_err, err)
+            assert err < 1e-9, f"Corollary 1 mismatch ({label}, q={q_v}): num={num_delta}, ana={ana_delta}"
+            rows_q.append({
+                "q": q_v,
+                "piece": piece,
+                "numeric_delta_evoi": round(num_delta, 6),
+                "analytic_delta_evoi": round(ana_delta, 6),
+                "abs_err": err,
+            })
+        return {
+            "label": label,
+            "q1_star": round(q1_v, 4),
+            "q1_rework_star": round(q1_rw_v, 4),
+            "delta_rework": round(drw_v, 4),
+            "max_abs_err": max_err,
+            "delta_at_q0": rows_q[0]["analytic_delta_evoi"],
+            "pieces_present": sorted({r["piece"] for r in rows_q}),
+            "rows": rows_q,
+        }
+
+    cor1_full_domain = {
+        "negative_q1_rw": _cor1_full_domain_check("v1-Clean Calibrated (Q1*,rw < 0)", u_act, p_e, gamma, c_ask, c_def),
+        "positive_q1_rw": _cor1_full_domain_check("All-Three-Pieces Regime (0 < Q1*,rw < Q1*)", 0.35 * r_ok + 0.65 * r_err, 0.75, 0.85, 0.20, 0.0),
+    }
+
     return {
         "q1_star": round(q1_star, 3),
         "q2_star": round(q2_star, 3),
         "q1_rework_star": round(q1_rw, 3),
         "delta_rework": round(delta_rw, 3),
+        "corollary_1_full_domain": cor1_full_domain,
         "q_grid": [round(float(x), 3) for x in q_grid],
         "curves_3outcome": curves,
         "q_int": q_int,
@@ -402,16 +461,439 @@ def verify_theorem_3() -> Dict[str, Any]:
     }
 
 
+def _independent_exact_single_pool_dp(
+    omega_4: Tuple[float, float, float, float],
+    calibrator: HeldOutCalibrator,
+    p_e: float,
+    capacity: int,
+    drain_interval: int,
+    gamma: float,
+    c_ask: float,
+    c_def: float,
+    r_ok: float,
+    r_err: float,
+    horizon: int,
+    q_max: int = 80,
+) -> np.ndarray:
+    """Standalone NumPy reference single-pool periodic-drain Bellman DP (independent of controller.py)."""
+    di = max(1, int(drain_interval))
+    cap = max(0, int(capacity))
+    qm = int(q_max)
+    s_w = float(sum(omega_4))
+    probs = np.array([float(w) / s_w for w in omega_4], dtype=float) if s_w > 0.0 else np.full(4, 0.25)
+    buckets = ((False, False), (False, True), (True, False), (True, True))
+
+    u_def0 = p_e * r_ok + (1.0 - p_e) * r_err - c_def
+    u_act = np.empty((4, 1), dtype=float)
+    u_clr = np.empty((4, 1), dtype=float)
+    u_ovr = np.empty((4, 1), dtype=float)
+    u_ni = np.empty((4, 1), dtype=float)
+    pr = np.empty((4, 1), dtype=float)
+    po = np.empty((4, 1), dtype=float)
+    pn = np.empty((4, 1), dtype=float)
+    for idx_b, (om, op) in enumerate(buckets):
+        pa = calibrator.coarse_p_act.get((om, op), 0.85 if (not om and not op) else 0.50)
+        p1, p2, p3 = calibrator.get_post_ask_probs_self(om, op)
+        pc = calibrator.get_p_post_clear_self(op)
+        pov = calibrator.get_p_post_ovr_self(op)
+        pni = calibrator.p_post_no_info_self
+        ua = pa * r_ok + (1.0 - pa) * r_err
+        u_act[idx_b, 0] = ua
+        u_clr[idx_b, 0] = pc * r_ok + (1.0 - pc) * r_err
+        u_ovr[idx_b, 0] = pov * r_ok + (1.0 - pov) * r_err
+        u_ni[idx_b, 0] = (pni * r_ok + (1.0 - pni) * r_err) if om else ua
+        pr[idx_b, 0], po[idx_b, 0], pn[idx_b, 0] = p1, p2, p3
+    is_ask = np.array([[False], [False], [True], [True]])
+
+    V_next = np.zeros((di, qm + 1), dtype=float)
+    q_pre_arr = np.arange(qm + 1)
+    q_drain = np.maximum(0, q_pre_arr - cap) if cap > 0 else q_pre_arr
+    q_idx_arr = [q_drain if ph == 0 else q_pre_arr for ph in range(di)]
+    q_push_arr = [np.minimum(qm, q_i + 1) for q_i in q_idx_arr]
+    gq_arr = [gamma * q_i for q_i in q_idx_arr]
+
+    for _ in range(horizon):
+        V_cur = np.empty((di, qm + 1), dtype=float)
+        for ph in range(di):
+            nxt = (ph + 1) % di
+            vn = V_next[nxt]
+            v_stay = vn[q_idx_arr[ph]][None, :]
+            u_def_eff = (u_def0 - gq_arr[ph] + vn[q_push_arr[ph]])[None, :]
+            val_na = np.maximum(u_act + v_stay, u_def_eff)
+            val_ask = (
+                pr * np.maximum(u_clr + v_stay, u_def_eff)
+                + po * np.maximum(u_ovr + v_stay, u_def_eff)
+                + pn * np.maximum(u_ni + v_stay, u_def_eff)
+                - c_ask
+            )
+            V_cur[ph] = probs @ np.where(is_ask, np.maximum(val_na, val_ask), val_na)
+        V_next = V_cur
+    return V_next
+
+
+def _exact_dp_action_at_state(
+    rec: Dict[str, Any],
+    calib: HeldOutCalibrator,
+    p_e: float,
+    q_m: int,
+    shadow: float,
+    gamma: float,
+    c_ask: float,
+    c_def: float,
+    r_ok: float,
+    r_err: float,
+) -> str:
+    obs_m = bool(rec["obs_missing"])
+    obs_p = bool(rec["obs_pot_ovr"])
+    has_cq = bool(str(rec.get("clarify_q", "")).strip())
+    pa = calib.coarse_p_act.get((obs_m, obs_p), 0.85 if (not obs_m and not obs_p) else 0.50)
+    pr, po, pn = calib.get_post_ask_probs_self(obs_m, obs_p)
+    pc = calib.get_p_post_clear_self(obs_p)
+    pov = calib.get_p_post_ovr_self(obs_p)
+    pni = calib.p_post_no_info_self
+    u_act = pa * r_ok + (1.0 - pa) * r_err
+    u_clr = pc * r_ok + (1.0 - pc) * r_err
+    u_ovr = pov * r_ok + (1.0 - pov) * r_err
+    u_ni = (pni * r_ok + (1.0 - pni) * r_err) if obs_m else u_act
+    u_def = p_e * r_ok + (1.0 - p_e) * r_err - c_def - (gamma * q_m + shadow)
+    if obs_m and has_cq:
+        u_ask = pr * max(u_clr, u_def) + po * max(u_ovr, u_def) + pn * max(u_ni, u_def) - c_ask
+    else:
+        u_ask = -1e9
+    if u_ask > max(u_act, u_def):
+        return "ASK"
+    return "DEFER" if u_def > u_act else "ACT"
+
+
+def _independent_exact_two_pool_joint_dp(
+    omega_4: Tuple[float, float, float, float],
+    calib: HeldOutCalibrator,
+    p_s: float,
+    p_j: float,
+    cap_s: int,
+    cap_j: int,
+    di: int,
+    gamma: float,
+    c_ask: float,
+    cost_s: float,
+    cost_j: float,
+    r_ok: float,
+    r_err: float,
+    horizon: int,
+    q_max: int = 10,
+) -> Dict[str, Any]:
+    """Standalone exact 2D joint-queue DP for (q_Senior, q_Junior) in [0..q_max]^2 vs marginal per-pool DP evaluation."""
+    from controller import DiscountedBetaTracker
+    s_w = float(sum(omega_4))
+    probs = [float(w) / s_w for w in omega_4] if s_w > 0.0 else [0.25, 0.25, 0.25, 0.25]
+    buckets = ((False, False), (False, True), (True, False), (True, True))
+
+    u_s0 = p_s * r_ok + (1.0 - p_s) * r_err - cost_s
+    u_j0 = p_j * r_ok + (1.0 - p_j) * r_err - cost_j
+    u_acts, tri, u_clrs, u_ovrs, u_nis = [], [], [], [], []
+    for om, op in buckets:
+        pa = calib.coarse_p_act.get((om, op), 0.85 if (not om and not op) else 0.50)
+        ua = pa * r_ok + (1.0 - pa) * r_err
+        u_acts.append(ua)
+        tri.append(calib.get_post_ask_probs_self(om, op))
+        u_clrs.append(calib.get_p_post_clear_self(op) * r_ok + (1.0 - calib.get_p_post_clear_self(op)) * r_err)
+        pov = calib.get_p_post_ovr_self(op)
+        u_ovrs.append(pov * r_ok + (1.0 - pov) * r_err)
+        u_nis.append((calib.p_post_no_info_self * r_ok + (1.0 - calib.p_post_no_info_self) * r_err) if om else ua)
+
+    qs_pre = np.arange(q_max + 1)[:, None]
+    qj_pre = np.arange(q_max + 1)[None, :]
+    qs_d0 = np.maximum(0, qs_pre - cap_s)
+    qj_d0 = np.maximum(0, qj_pre - cap_j)
+
+    # 1. Marginal independent per-pool DPs (H=horizon, q_max=q_max)
+    V_marg_s = [np.zeros((di, q_max + 1), dtype=float)]
+    V_marg_j = [np.zeros((di, q_max + 1), dtype=float)]
+    # Build all horizons 1..horizon cleanly via step-by-step independent solver
+    vs_cur = np.zeros((di, q_max + 1), dtype=float)
+    vj_cur = np.zeros((di, q_max + 1), dtype=float)
+    for h_step in range(1, horizon + 1):
+        V_marg_s.append(_independent_exact_single_pool_dp(omega_4, calib, p_s, cap_s, di, gamma, c_ask, cost_s, r_ok, r_err, h_step, q_max=q_max))
+        V_marg_j.append(_independent_exact_single_pool_dp(omega_4, calib, p_j, cap_j, di, gamma, c_ask, cost_j, r_ok, r_err, h_step, q_max=q_max))
+
+    # 2. Exact 2D Joint DP + exact 2D evaluation of Marginal policy
+    Vj_opt = np.zeros((di, q_max + 1, q_max + 1), dtype=float)
+    Vj_marg_eval = np.zeros((di, q_max + 1, q_max + 1), dtype=float)
+
+    for rem in range(horizon):
+        rem_after = rem  # V_next corresponds to remaining steps `rem`
+        Vj_opt_cur = np.zeros_like(Vj_opt)
+        Vj_me_cur = np.zeros_like(Vj_marg_eval)
+        for ph in range(di):
+            nxt = (ph + 1) % di
+            qs = np.broadcast_to(qs_d0 if ph == 0 else qs_pre, (q_max + 1, q_max + 1))
+            qj = np.broadcast_to(qj_d0 if ph == 0 else qj_pre, (q_max + 1, q_max + 1))
+            qs_p = np.minimum(q_max, qs + 1)
+            qj_p = np.minimum(q_max, qj + 1)
+
+            v_stay = Vj_opt[nxt, qs, qj]
+            v_ps = Vj_opt[nxt, qs_p, qj]
+            v_pj = Vj_opt[nxt, qs, qj_p]
+            u_def_s_opt = u_s0 - gamma * qs + v_ps
+            u_def_j_opt = u_j0 - gamma * qj + v_pj
+            u_def_best_opt = np.maximum(u_def_s_opt, u_def_j_opt)
+
+            # Marginal policy action selection at (rem_after, nxt, qs, qj)
+            dv_s = np.maximum(0.0, V_marg_s[rem_after][nxt, qs] - V_marg_s[rem_after][nxt, qs_p])
+            dv_j = np.maximum(0.0, V_marg_j[rem_after][nxt, qj] - V_marg_j[rem_after][nxt, qj_p])
+            um_s = u_s0 - gamma * qs - dv_s
+            um_j = u_j0 - gamma * qj - dv_j
+            choose_s = um_s >= um_j
+            um_def = np.maximum(um_s, um_j)
+
+            vm_stay = Vj_marg_eval[nxt, qs, qj]
+            vm_def_chosen = np.where(choose_s, u_s0 - gamma * qs + Vj_marg_eval[nxt, qs_p, qj], u_j0 - gamma * qj + Vj_marg_eval[nxt, qs, qj_p])
+
+            tot_opt = np.zeros((q_max + 1, q_max + 1), dtype=float)
+            tot_me = np.zeros((q_max + 1, q_max + 1), dtype=float)
+            for idx_b, (om, _) in enumerate(buckets):
+                wb = probs[idx_b]
+                ua = u_acts[idx_b]
+                # Exact 2D joint DP
+                best_opt = np.maximum(ua + v_stay, u_def_best_opt)
+                if om:
+                    pr, po, pn = tri[idx_b]
+                    v_ask_opt = (
+                        pr * np.maximum(u_clrs[idx_b] + v_stay, u_def_best_opt)
+                        + po * np.maximum(u_ovrs[idx_b] + v_stay, u_def_best_opt)
+                        + pn * np.maximum(u_nis[idx_b] + v_stay, u_def_best_opt)
+                        - c_ask
+                    )
+                    best_opt = np.maximum(best_opt, v_ask_opt)
+                tot_opt += wb * best_opt
+
+                # Exact 2D evaluation of marginal policy
+                if om:
+                    pr, po, pn = tri[idx_b]
+                    um_ask = (
+                        pr * np.maximum(u_clrs[idx_b], um_def)
+                        + po * np.maximum(u_ovrs[idx_b], um_def)
+                        + pn * np.maximum(u_nis[idx_b], um_def)
+                        - c_ask
+                    )
+                    do_ask = um_ask > np.maximum(ua, um_def)
+                    do_s2_c = um_def > u_clrs[idx_b]
+                    do_s2_o = um_def > u_ovrs[idx_b]
+                    do_s2_n = um_def > u_nis[idx_b]
+                    v_ask_me = (
+                        pr * np.where(do_s2_c, vm_def_chosen, u_clrs[idx_b] + vm_stay)
+                        + po * np.where(do_s2_o, vm_def_chosen, u_ovrs[idx_b] + vm_stay)
+                        + pn * np.where(do_s2_n, vm_def_chosen, u_nis[idx_b] + vm_stay)
+                        - c_ask
+                    )
+                    do_def_pre = um_def > ua
+                    v_noask_me = np.where(do_def_pre, vm_def_chosen, ua + vm_stay)
+                    tot_me += wb * np.where(do_ask, v_ask_me, v_noask_me)
+                else:
+                    do_def_pre = um_def > ua
+                    tot_me += wb * np.where(do_def_pre, vm_def_chosen, ua + vm_stay)
+
+            Vj_opt_cur[ph] = tot_opt
+            Vj_me_cur[ph] = tot_me
+        Vj_opt = Vj_opt_cur
+        Vj_marg_eval = Vj_me_cur
+
+    # Action agreement & shadow price MAE over operating region (qs, qj) in [0..5]^2 at ph=1
+    agree_cnt, tot_act_pts = 0, 0
+    sh_err_s, sh_err_j = [], []
+    ph_check = 1 % di
+    for qsv in range(6):
+        for qjv in range(6):
+            dv_sj = max(0.0, float(Vj_opt[ph_check, qsv, qjv] - Vj_opt[ph_check, qsv + 1, qjv]))
+            dv_jj = max(0.0, float(Vj_opt[ph_check, qsv, qjv] - Vj_opt[ph_check, qsv, qjv + 1]))
+            dv_sm = max(0.0, float(V_marg_s[horizon - 1][ph_check, qsv] - V_marg_s[horizon - 1][ph_check, qsv + 1]))
+            dv_jm = max(0.0, float(V_marg_j[horizon - 1][ph_check, qjv] - V_marg_j[horizon - 1][ph_check, qjv + 1]))
+            sh_err_s.append(abs(dv_sj - dv_sm))
+            sh_err_j.append(abs(dv_jj - dv_jm))
+            uds_j, udj_j = u_s0 - gamma * qsv - dv_sj, u_j0 - gamma * qjv - dv_jj
+            uds_m, udj_m = u_s0 - gamma * qsv - dv_sm, u_j0 - gamma * qjv - dv_jm
+            ud_best_j = max(uds_j, udj_j)
+            ud_best_m = max(uds_m, udj_m)
+            for idx_b, (om, _) in enumerate(buckets):
+                ua = u_acts[idx_b]
+                pr, po, pn = tri[idx_b]
+                if om:
+                    aj = "ASK" if (pr * max(u_clrs[idx_b], ud_best_j) + po * max(u_ovrs[idx_b], ud_best_j) + pn * max(u_nis[idx_b], ud_best_j) - c_ask) > max(ua, ud_best_j) else ("DEF_S" if uds_j >= udj_j and ud_best_j > ua else ("DEF_J" if ud_best_j > ua else "ACT"))
+                    am = "ASK" if (pr * max(u_clrs[idx_b], ud_best_m) + po * max(u_ovrs[idx_b], ud_best_m) + pn * max(u_nis[idx_b], ud_best_m) - c_ask) > max(ua, ud_best_m) else ("DEF_S" if uds_m >= udj_m and ud_best_m > ua else ("DEF_J" if ud_best_m > ua else "ACT"))
+                else:
+                    aj = "DEF_S" if uds_j >= udj_j and ud_best_j > ua else ("DEF_J" if ud_best_j > ua else "ACT")
+                    am = "DEF_S" if uds_m >= udj_m and ud_best_m > ua else ("DEF_J" if ud_best_m > ua else "ACT")
+                tot_act_pts += 1
+                if aj == am:
+                    agree_cnt += 1
+
+    grid_gaps = (Vj_opt[1 % di, :6, :6] - Vj_marg_eval[1 % di, :6, :6]).ravel()
+    joint_v0 = float(Vj_opt[0, 0, 0])
+    marg_v0 = float(Vj_marg_eval[0, 0, 0])
+    return {
+        "horizon": horizon,
+        "q_max": q_max,
+        "caps": {"Senior": cap_s, "Junior": cap_j},
+        "costs": {"Senior": cost_s, "Junior": cost_j},
+        "p_e": {"Senior": round(p_s, 4), "Junior": round(p_j, 4)},
+        "joint_opt_V0": round(joint_v0, 4),
+        "marginal_policy_V0": round(marg_v0, 4),
+        "total_value_gap": round(joint_v0 - marg_v0, 4),
+        "per_step_value_gap": round((joint_v0 - marg_v0) / max(1, horizon), 5),
+        "mean_grid_V_gap_q0_5": round(float(np.mean(grid_gaps)), 4),
+        "max_grid_V_gap_q0_5": round(float(np.max(grid_gaps)), 4),
+        "action_agreement_pct_grid": round(100.0 * agree_cnt / max(1, tot_act_pts), 2),
+        "shadow_price_mean_abs_err_senior": round(float(np.mean(sh_err_s)), 4),
+        "shadow_price_mean_abs_err_junior": round(float(np.mean(sh_err_j)), 4),
+    }
+
+
+def _audit_online_vs_exact_stream(
+    test_p: List[Dict[str, Any]],
+    calib: HeldOutCalibrator,
+    *,
+    cap: int,
+    di: int,
+    c_ask: float = 1.5,
+    c_def: float = 2.0,
+    gamma: float = 0.85,
+    r_ok: float = 10.0,
+    r_err: float = -10.0,
+) -> Dict[str, Any]:
+    """Compare online (q_max=22, H=25, lazy cache) vs uncached exact (q_max=80, full remaining H) on real v1-Clean stream."""
+    from controller import DiscountedBetaTracker
+    n = len(test_p)
+    online_ref = simulate_stream("Tri-VoI-MDP (Deploy-Self)", test_p, calib, capacity=cap, drain_interval=di, drift_mode="sudden", c_ask=c_ask, c_defer_base=c_def, seed=0)
+
+    # Exact closed-loop rollout with independent uncached exact DP across 5 seeds
+    exact_utils = []
+    visitation_sh_errs = []
+    visitation_agree = []
+    max_visited_q = 0
+    exact_solves = 0
+    for s in range(5):
+        rng = random.Random(5000 + s)
+        q = 0
+        tracker_e = DiscountedBetaTracker(alpha0=8.5, beta0=1.0, lam=0.92)
+        omega_cnt = [1.0, 1.0, 1.0, 1.0]
+        # Lazy online shadow tracker for same-state visitation comparison on seed=0
+        last_pe_on, last_om_on, V_on_cached = None, None, None
+        utils_s = []
+        for t, rec in enumerate(test_p):
+            if t % di == 0:
+                q = max(0, q - cap)
+            if t == 0 or s == 0:
+                max_visited_q = max(max_visited_q, q)
+            p_true = 0.60 if t >= (n // 2) else 0.92
+            om = bool(rec["obs_missing"])
+            op = bool(rec["obs_pot_ovr"])
+            has_cq = bool(str(rec.get("clarify_q", "")).strip())
+            b_idx = (2 if om else 0) + (1 if op else 0)
+            omega_cnt[b_idx] += 1.0
+            sw = sum(omega_cnt)
+            omega_p = tuple(x / sw for x in omega_cnt)
+            pe = tracker_e.mean()
+            rem = n - 1 - t
+            nph = (t + 1) % di
+
+            if rem <= 0:
+                sh_ex = 0.0
+                sh_on = 0.0
+            else:
+                V_ex = _independent_exact_single_pool_dp(omega_p, calib, pe, cap, di, gamma, c_ask, c_def, r_ok, r_err, rem, q_max=80)
+                exact_solves += 1
+                sh_ex = float(max(0.0, V_ex[nph, q] - V_ex[nph, min(80, q + 1)]))
+                if s == 0:
+                    need_on = (
+                        V_on_cached is None
+                        or abs(pe - last_pe_on) > 0.015
+                        or sum(abs(a - b) for a, b in zip(omega_p, last_om_on)) > 0.035
+                    )
+                    if need_on:
+                        V_on_cached = solve_3action_mdp_shadow_prices(
+                            omega_p, calib, pe, cap, di, gamma, c_ask, c_def, r_ok, r_err, 25,
+                            q_max=22, horizon_cap=25, return_all_horizons=True, use_self_signal=True, policy_mode="tri_voi",
+                        )
+                        last_pe_on, last_om_on = pe, omega_p
+                    vt_on = V_on_cached[min(25, rem)][nph]
+                    idx0 = min(21, q)
+                    sh_on = float(max(0.0, vt_on[idx0] - vt_on[idx0 + 1]))
+                    visitation_sh_errs.append(abs(sh_on - sh_ex))
+                    act_ex = _exact_dp_action_at_state(rec, calib, pe, q, sh_ex, gamma, c_ask, c_def, r_ok, r_err)
+                    act_on = _exact_dp_action_at_state(rec, calib, pe, q, sh_on, gamma, c_ask, c_def, r_ok, r_err)
+                    visitation_agree.append(1 if act_ex == act_on else 0)
+
+            pa = calib.coarse_p_act.get((om, op), 0.85 if (not om and not op) else 0.50)
+            pr, po, pn = calib.get_post_ask_probs_self(om, op)
+            pc = calib.get_p_post_clear_self(op)
+            pov = calib.get_p_post_ovr_self(op)
+            pni = calib.p_post_no_info_self
+            ua = pa * r_ok + (1.0 - pa) * r_err
+            uc = pc * r_ok + (1.0 - pc) * r_err
+            uo = pov * r_ok + (1.0 - pov) * r_err
+            uni = (pni * r_ok + (1.0 - pni) * r_err) if om else ua
+            udef = pe * r_ok + (1.0 - pe) * r_err - c_def - (gamma * q + sh_ex)
+            u_ask = (pr * max(uc, udef) + po * max(uo, udef) + pn * max(uni, udef) - c_ask) if (om and has_cq) else -1e9
+            asked, deferred, ans = False, False, rec["greedy_ans"]
+            if u_ask > max(ua, udef):
+                asked = True
+                still_m = bool(rec["post_missing"]) if "post_missing" in rec else om
+                pp = pni if still_m else (pov if rec["post_ovr_conf"] else pc)
+                if udef > (pp * r_ok + (1.0 - pp) * r_err):
+                    deferred = True
+                else:
+                    ans = rec["post_ans"]
+            elif udef > ua:
+                deferred = True
+            su = (-c_ask if asked else 0.0)
+            if deferred:
+                su -= c_def + gamma * q
+                q += 1
+                ok = rng.random() < p_true
+                tracker_e.update(ok)
+            else:
+                ok = (ans == rec["item"]["gold"])
+            su += r_ok if ok else r_err
+            utils_s.append(su)
+        exact_utils.append(float(np.mean(utils_s)))
+
+    online_utils = [
+        simulate_stream("Tri-VoI-MDP (Deploy-Self)", test_p, calib, capacity=cap, drain_interval=di, drift_mode="sudden", c_ask=c_ask, c_defer_base=c_def, seed=s)["mean_utility"]
+        for s in range(5)
+    ]
+    return {
+        "regime": f"Cap={cap}/{di}",
+        "online_mean_util": round(float(np.mean(online_utils)), 3),
+        "exact_mean_util": round(float(np.mean(exact_utils)), 3),
+        "util_diff_online_minus_exact": round(float(np.mean(online_utils) - np.mean(exact_utils)), 4),
+        "mean_abs_shadow_err": round(float(np.mean(visitation_sh_errs)), 5),
+        "p95_abs_shadow_err": round(float(np.percentile(visitation_sh_errs, 95)), 5),
+        "max_abs_shadow_err": round(float(np.max(visitation_sh_errs)), 5),
+        "same_state_action_agreement_pct": round(100.0 * float(np.mean(visitation_agree)), 2),
+        "max_visited_q": int(max_visited_q),
+        "online_dp_solves": int(online_ref["dp_solve_cnt"]),
+        "exact_dp_solves_per_seed": int(exact_solves // 5),
+    }
+
+
 def verify_theorem_4() -> Dict[str, Any]:
-    """Verify Theorem 4: shadow-price non-negativity, coupling bound, gamma=0, 4-branch abandonment, and horizon truncation."""
-    cal_v1, _ = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
+    """Verify Theorem 4: shadow-price bounds, independent exact DP cross-check, online approx & 2-pool joint audits."""
+    cal_v1, test_v1a = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
+    test_v1 = test_v1a + build_cscw_expansion_batch(n_per_quad=45, seed=2028, idx_offset=240)
     q35_cal = probe_dataset(cal_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
+    q35_test = probe_dataset(test_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
     calib = HeldOutCalibrator(q35_cal)
     omega = (0.25, 0.25, 0.25, 0.25)
     gamma = 0.85
     p_e = 0.90
     cap, di = 2, 2
     r_ok, r_err, c_ask, c_def = 10.0, -10.0, 1.5, 2.0
+
+    # Cross-check controller's solve_3action_mdp_shadow_prices vs independent NumPy DP on matched (q_max=80, H=25, use_self_signal=True)
+    V_ctrl = solve_3action_mdp_shadow_prices(omega, calib, p_e, cap, di, gamma, c_ask, c_def, r_ok, r_err, 25, q_max=80, horizon_cap=25, use_self_signal=True)
+    V_indep = _independent_exact_single_pool_dp(omega, calib, p_e, cap, di, gamma, c_ask, c_def, r_ok, r_err, 25, q_max=80)
+    cross_check_err = float(np.max(np.abs(np.asarray(V_ctrl) - V_indep)))
+    assert cross_check_err < 1e-9, f"Independent DP cross-check failed: max_abs_err={cross_check_err}"
 
     V25 = solve_3action_mdp_shadow_prices(omega, calib, p_e, cap, di, gamma, c_ask, c_def, r_ok, r_err, 25, q_max=70, horizon_cap=25)
     V100 = solve_3action_mdp_shadow_prices(omega, calib, p_e, cap, di, gamma, c_ask, c_def, r_ok, r_err, 100, q_max=70, horizon_cap=100)
@@ -437,29 +919,44 @@ def verify_theorem_4() -> Dict[str, Any]:
     sh_high = float(V25[1][q_aband_test] - V25[1][q_aband_test + 1])
     assert abs(sh_high) < 1e-9, f"Expected exact zero shadow price above 4-branch threshold q={q_aband_test}, got {sh_high}"
 
-    # Witness why 4-branch u_min^self is necessary (with cap=0, di=1, q strictly between q_act and q_ovr):
-    # Stage-1 DEFER is dominated by ACT, yet Stage-2 ovr_after->DEFER inside ASK still yields Delta V > 0.
     q_witness = int(math.floor(q_act_only)) + 1
     assert q_witness < q_max_4branch, f"Expected gap between u_act ({min(u_act_vals):.2f}) and u_min_self ({u_min_self:.2f})"
     V_wit = solve_3action_mdp_shadow_prices((0.0, 0.0, 0.5, 0.5), calib, p_e, 0, 1, gamma, 0.1, c_def, r_ok, r_err, 3, q_max=40, horizon_cap=10)
     sh_witness_gap = float(V_wit[0][q_witness] - V_wit[0][q_witness + 1])
     assert sh_witness_gap > 1e-4, f"Expected Stage-2 ovr_after shadow price > 0 in gap q={q_witness}, got {sh_witness_gap}"
 
-    # gamma = 0 -> shadow price must vanish identically
     V_g0 = solve_3action_mdp_shadow_prices(omega, calib, p_e, cap, di, 0.0, c_ask, c_def, r_ok, r_err, 10, q_max=10, horizon_cap=10)
     gamma0_max_sh = float(max(abs(V_g0[1][q] - V_g0[1][q + 1]) for q in range(9)))
     assert gamma0_max_sh < 1e-9, f"gamma=0 shadow price non-zero: {gamma0_max_sh}"
 
-    # Check finite horizon bound 0 <= Delta V_h <= gamma * h at h=4
     V4 = solve_3action_mdp_shadow_prices(omega, calib, p_e, cap, di, gamma, c_ask, c_def, r_ok, r_err, 4, q_max=20, horizon_cap=10)
     max_sh_4 = float(max(V4[1][q] - V4[1][q + 1] for q in range(19)))
     assert min_sh >= -1e-9, f"Negative shadow price: {min_sh}"
     assert max_sh_4 <= gamma * 4.0 + 1e-6, f"Coupling upper bound violated: {max_sh_4}"
 
-    # Check degenerate no-defer case even when I = 2 > 1 (c_defer=100 -> DEFER never optimal -> Delta V == 0)
     V_deg = solve_3action_mdp_shadow_prices(omega, calib, p_e, cap, di, gamma, c_ask, 100.0, r_ok, r_err, 10, q_max=10, horizon_cap=10)
     deg_max_sh = float(max(abs(V_deg[1][q] - V_deg[1][q + 1]) for q in range(9)))
     assert deg_max_sh < 1e-9, f"Degenerate zero-defer shadow price non-zero: {deg_max_sh}"
+
+    online_audit = {
+        "cross_check_max_abs_err": cross_check_err,
+        "regimes": [
+            _audit_online_vs_exact_stream(q35_test, calib, cap=2, di=2),
+            _audit_online_vs_exact_stream(q35_test, calib, cap=1, di=3),
+        ],
+    }
+    two_pool_undrifted = _independent_exact_two_pool_joint_dp(
+        omega, calib, p_s=9.0 / 9.6, p_j=8.0 / 9.2, cap_s=1, cap_j=2, di=2,
+        gamma=gamma, c_ask=c_ask, cost_s=3.5, cost_j=1.5, r_ok=r_ok, r_err=r_err, horizon=20, q_max=10,
+    )
+    two_pool_drifted = _independent_exact_two_pool_joint_dp(
+        omega, calib, p_s=0.94, p_j=0.60, cap_s=1, cap_j=2, di=2,
+        gamma=gamma, c_ask=c_ask, cost_s=3.5, cost_j=1.5, r_ok=r_ok, r_err=r_err, horizon=20, q_max=10,
+    )
+    two_pool_audit = {
+        **two_pool_undrifted,
+        "drifted_junior": two_pool_drifted,
+    }
 
     return {
         "shadow_phase1_q0_to_q9": [round(x, 4) for x in sh_ph1[:10]],
@@ -477,6 +974,8 @@ def verify_theorem_4() -> Dict[str, Any]:
         "q_aband_4branch": q_aband_test,
         "high_q_aband_shadow": round(sh_high, 6),
         "horizon_25_vs_100_max_diff_q0_7": round(trunc_diff, 5),
+        "theorem4_online_approx_audit": online_audit,
+        "theorem4_two_pool_joint_vs_marginal": two_pool_audit,
     }
 
 
@@ -540,6 +1039,60 @@ def verify_proposition_5() -> Dict[str, Any]:
     return {"bucket_true_true_rows": rows}
 
 
+def verify_proposition_5b() -> Dict[str, Any]:
+    """Verify Proposition 5B analytical identity + empirical 8-cell congestion misdiagnosis predictions."""
+    u_tp, u_fp = -8.0, 8.0
+    p_e, r_ok, r_err, c_def, gamma = 0.76, 10.0, -10.0, 2.0, 0.85
+    u_def0 = p_e * r_ok + (1.0 - p_e) * r_err - c_def
+    max_abs_err = 0.0
+    grid_rows = []
+    for q in (0, 2, 5):
+        for dv_starve in (0.0, 1.5, 3.0):
+            u_def_real = u_def0 - gamma * q
+            eta_star = (u_fp - (u_def_real - dv_starve)) / (u_fp - u_tp)
+            for eta_ovr in (0.0, 0.25, 0.50, 0.75, 1.0):
+                g_tp = (u_def_real - dv_starve) - u_tp
+                l_fp = u_fp - (u_def_real - dv_starve)
+                lhs = eta_ovr * g_tp - (1.0 - eta_ovr) * l_fp
+                rhs = (u_def_real - dv_starve) - (eta_ovr * u_tp + (1.0 - eta_ovr) * u_fp)
+                err = abs(lhs - rhs)
+                max_abs_err = max(max_abs_err, err)
+                assert err < 1e-9, f"Prop 5B identity mismatch: {lhs} vs {rhs}"
+                if abs(eta_ovr - eta_star) > 1e-9:
+                    assert (lhs < 0.0) == (eta_ovr < eta_star)
+                grid_rows.append({
+                    "q": q,
+                    "dv_starve": dv_starve,
+                    "eta_ovr": eta_ovr,
+                    "eta_star": round(eta_star, 4),
+                    "delta_net_s2": round(rhs, 4),
+                })
+
+    audit_path = BASE_DIR / "results" / "prop5_paradox_audit.json"
+    emp_rows = []
+    if audit_path.exists():
+        audit_data = json.loads(audit_path.read_text(encoding="utf-8"))
+        for c in audit_data.get("focal_8_cells_attribution", []):
+            p5b = c["prop5b"]
+            emp_rows.append({
+                "role": c["role"],
+                "suite": c["suite"],
+                "regime": c["regime"],
+                "eta_ovr": p5b["eta_ovr"],
+                "eta_star": p5b["eta_star"],
+                "delta_mdp_vs_jg": c["delta_mdp_vs_jg"],
+                "predicted_mdp_wins": p5b["prop5b_predicts_mdp_wins"],
+                "actual_mdp_wins": p5b["actual_mdp_beats_jg"],
+            })
+    n_correct = sum(1 for r in emp_rows if r["predicted_mdp_wins"] == r["actual_mdp_wins"])
+    return {
+        "max_abs_err": max_abs_err,
+        "analytical_grid": grid_rows,
+        "empirical_8_cell_predictions": emp_rows,
+        "empirical_sign_match": {"matched": n_correct, "total": len(emp_rows)},
+    }
+
+
 def plot_fig2(
     t1: Dict[str, Any],
     t2: Dict[str, Any],
@@ -568,7 +1121,7 @@ def plot_fig2(
     ax.axvline(t1["q1_rework_star"], color="#D55E00", ls=":", lw=1.1, label=f"$Q_1^{{*,rw}}={t1['q1_rework_star']:.2f}$")
     ax.axvline(t1["q2_star"], color="#555555", ls="--", lw=1.0, label=f"$Q_2^*={t1['q2_star']:.2f}$")
     ax.axhline(0.0, color="#888888", lw=0.8)
-    ax.set_title("(a) Thm 1 & Cor 1: 3-Regime EVOI & Rework Shift")
+    ax.set_title("(a) Thm 1 & Cor 1: 3-Regime EVOI & Rework Shift ($Q\\geq 0$)")
     ax.set_xlabel("Specialist Queue Backlog $Q$")
     ax.set_ylabel("EVOI(ASK; $Q$)")
     ax.grid(alpha=0.25)
@@ -587,7 +1140,7 @@ def plot_fig2(
     ax.axvline(t3["lam_base_crit"], color="#D55E00", ls=":", lw=1.0, label=f"$\\lambda_{{base}}^*={t3['lam_base_crit']:.2f}$")
     ax.axvline(t3["lam_tri_crit"], color="#0072B2", ls=":", lw=1.0, label=f"$\\lambda_{{Tri}}^*={t3['lam_tri_crit']:.2f}$ (2.0x)")
     ax.set_yscale("log")
-    ax.set_title("(b) Thm 3: Foster-Lyapunov Stability Expansion")
+    ax.set_title("(b) Thm 3: $\\Pi_{\\mathrm{acc}}$ Foster-Lyapunov Capacity Existence")
     ax.set_xlabel("Total Arrival Rate $\\lambda_{tot}$")
     ax.set_ylabel("Steady-State Mean Queue $\\mathbb{E}[Q]$ (log)")
     ax.grid(alpha=0.25)
@@ -600,15 +1153,16 @@ def plot_fig2(
     ax.plot(qs, shs, "o-", color="#0072B2", lw=1.8, ms=5, label=r"Bellman Shadow Price $\Delta V_{25}(1, q)$")
     ax.scatter([1], [t4["subcap_phase1_q1"]], color="#D55E00", s=55, zorder=5, label=f"Sub-capacity $q=1 < C$: {t4['subcap_phase1_q1']:.3f} > 0")
     ax.axhline(0.0, color="#888888", lw=0.8)
+    r_sev = t4["theorem4_online_approx_audit"]["regimes"][1]
     ax.annotate(
         f"$\\gamma=0 \\Rightarrow \\max|\\Delta V|={t4['gamma0_max_shadow']:.1e}$\n"
         f"4-branch $Q_{{max}}^{{defer}}={t4['q_max_4branch_thresh']:.2f}$\n"
-        f"Horizon diff ($q\\leq 7$): {t4['horizon_25_vs_100_max_diff_q0_7']:.1e}",
+        f"Online vs Exact (1/3): agree {r_sev['same_state_action_agreement_pct']:.1f}%",
         xy=(0.97, 0.94),
         xycoords="axes fraction",
         ha="right",
         va="top",
-        fontsize=7.5,
+        fontsize=7.3,
         bbox=dict(boxstyle="round,pad=0.3", facecolor="#F8F9FA", edgecolor="#CCCCCC"),
     )
     ax.set_title("(c) Thm 4: Periodic-Drain Bellman Shadow Prices")
@@ -629,7 +1183,7 @@ def plot_fig2(
         ax.plot(cs, rcc, marker=marker, ls=ls, color="#D55E00", lw=1.7, ms=4.5, label=f"Regret Cascade ($Q={q_val}$)")
         ax.plot(cs, rjg, marker=marker, ls=ls, color="#009E73", lw=1.7, ms=4.5, label=f"Regret Joint-Greedy ($Q={q_val}$)")
     ax.axhline(0.0, color="#0072B2", lw=1.5, ls=":", label="Tri-VoI-MDP One-Step Regret (0.0)")
-    ax.set_title("(d) Prop 5: Matched-DP One-Step Regret Decomposition")
+    ax.set_title("(d) Prop 5: Matched 2C-Self One-Step Regret")
     ax.set_xlabel("Clarification Cost $c_{\\mathrm{ask}}$")
     ax.set_ylabel("One-Step Decision Regret vs. EVOI DP")
     ax.set_xticks([0.5, 1.5, 3.0, 4.5])
@@ -649,16 +1203,31 @@ def main() -> None:
     t3 = verify_theorem_3()
     t4 = verify_theorem_4()
     p5 = verify_proposition_5()
+    p5b = verify_proposition_5b()
     plot_fig2(t1, t2, t3, t4, p5)
 
-    payload = {"theorem_1": t1, "theorem_2": t2, "theorem_3": t3, "theorem_4": t4, "proposition_5": p5}
+    payload = {
+        "theorem_1": t1,
+        "theorem_2": t2,
+        "theorem_3": t3,
+        "theorem_4": t4,
+        "proposition_5": p5,
+        "proposition_5b_congestion_misdiagnosis": p5b,
+    }
     (THEORY_DIR / "theory_verification.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
+    cor_neg = t1["corollary_1_full_domain"]["negative_q1_rw"]
+    cor_pos = t1["corollary_1_full_domain"]["positive_q1_rw"]
+    oa = t4["theorem4_online_approx_audit"]
+    tp = t4["theorem4_two_pool_joint_vs_marginal"]
+
     lines = [
-        "# Offline Verification Report: IJCAI 2027 Tri-VoI-MDP Theoretical Package (Theorems 1–4 & Proposition 5)",
+        "# Offline Verification Report: IJCAI 2027 Tri-VoI-MDP Theoretical Package (Theorems 1–4 & Propositions 5–5B)",
         "",
-        "## Theorem 1 & Corollary 1 (3-Outcome Three-Regime EVOI + Rework Shift)",
+        "## Theorem 1 & Corollary 1 (3-Outcome Three-Regime EVOI + Full-Domain Rework Shift $Q \\ge 0$)",
         f"- Boundaries ($p_e=0.75$): $Q_1^* = {t1['q1_star']}$, $Q_2^* = {t1['q2_star']}$, Rework $Q_1^{{*,rw}} = {t1['q1_rework_star']}$ ($\\Delta_{{rw}} = {t1['delta_rework']}$).",
+        f"- **Corollary 1 Regime A ($Q_1^{{*,rw}}={cor_neg['q1_rework_star']:.3f} < 0$)**: Pieces `{cor_neg['pieces_present']}`, $\\Delta\\text{{EVOI}}(0)={cor_neg['delta_at_q0']:.4f} > 0$, max err across $Q\\in[0..15]$ = `{cor_neg['max_abs_err']:.2e}`.",
+        f"- **Corollary 1 Regime B ($Q_1^{{*,rw}}={cor_pos['q1_rework_star']:.3f} > 0, Q_1^*={cor_pos['q1_star']:.3f}$)**: Pieces `{cor_pos['pieces_present']}`, max err across $Q\\in[0..15]$ = `{cor_pos['max_abs_err']:.2e}`.",
     ]
     for lbl, c in t1["curves_3outcome"].items():
         lines.append(
@@ -680,7 +1249,7 @@ def main() -> None:
     lines.append(f"- **Qwen3-8B F1 Floor Boundary**: Cap=2 `{t2['qwen3_8b_boundary']['u_cap2']}`, Cap=1/3 `{t2['qwen3_8b_boundary']['u_sev']}`.")
     lines.extend([
         "",
-        "## Theorem 3 (Foster-Lyapunov Stability Expansion & Non-Zero ASK Latency)",
+        "## Theorem 3 (Foster-Lyapunov Stability Expansion Inside $\\Pi_{\\mathrm{acc}}$ & Non-Zero ASK Latency)",
         f"- Stability Thresholds ($\\mu=0.50$): `{{ACT, DEFER}}` $\\lambda_{{base}}^* = {t3['lam_base_crit']}$ vs `Tri-VoI-L2D` $\\lambda_{{Tri}}^* = {t3['lam_tri_crit']}$ (2.0x capacity expansion).",
         f"- Latency Tolerance ($q_0=2$, $\\bar{{\\delta}}=0.35$, $\\beta_{{wait}}=0.25$): Closed-form $\\tau_{{ask}}^{{\\max}} = {t3['tau_max_theo']}$ slots.",
         "| $\\lambda_{tot}$ | `{ACT, DEFER}` Mean Q | `Tri-VoI-L2D` Mean Q | Lyapunov Bound $B/\\varepsilon$ |",
@@ -713,12 +1282,31 @@ def main() -> None:
 
     lines.extend([
         "",
-        "## Theorem 4 (Exact 3-Action Periodic-Drain Bellman Optimality & Shadow-Price Monotonicity)",
+        "## Theorem 4 (Exact 3-Action Periodic-Drain Bellman Optimality, Online Truncation & 2-Pool Joint DP Audit)",
         f"- Phase-1 shadow prices $\\Delta V_{{25}}(1, q)$ for $q=0..9$: `{t4['shadow_phase1_q0_to_q9']}` (sub-capacity $q=1 < C$: `{t4['subcap_phase1_q1']}` > 0).",
         f"- Non-negativity min $\\Delta V$: `{t4['min_shadow']}`, $\\gamma=0$ max $|\\Delta V|$: `{t4['gamma0_max_shadow']}`, Coupling bound ($h=4$): `{t4['max_shadow_h4']} <= {t4['coupling_bound_h4']}`.",
         f"- 4-branch abandonment threshold: $Q_{{act}}={t4['q_act_only_thresh']}$, $Q_{{\\max}}^{{\\text{{defer}}}}={t4['q_max_4branch_thresh']}$ (witness $q={t4['q_witness_between']}$ gap $\\Delta V={t4['witness_gap_shadow']}>0$; above 4-branch bound $q={t4['q_aband_4branch']}$: `{t4['high_q_aband_shadow']}`), Operating-queue diff ($q\\le 7$): `{t4['horizon_25_vs_100_max_diff_q0_7']}`.",
+        f"- **Independent Exact DP Cross-Check ($q_{{max}}=80, H=25$)**: max $|V_{{\\text{{ctrl}}}} - V_{{\\text{{indep}}}}| = `{oa['cross_check_max_abs_err']:.2e}`.",
         "",
-        "## Proposition 5 (Tri-Party EVOI Regret Decomposition under Matched Dynamic Shadow Pricing)",
+        "### Online (`q_max=22, H=25`, Lazy Cache) vs. Uncached Exact (`q_max=80`, Full Horizon) Audit (`v1-Clean`)",
+        "| Regime | Online Util | Exact Util | `Online - Exact` | Visitation Mean $|\\Delta\\Delta V|$ | P95 | Max | Same-State Action Agree% | Max $Q$ | Solves (Onl vs Ex) |",
+        "|:---|---:|---:|---:|---:|---:|---:|---:|---:|:---:|",
+    ])
+    for rg in oa["regimes"]:
+        lines.append(
+            f"| {rg['regime']} | {rg['online_mean_util']:.3f} | {rg['exact_mean_util']:.3f} | "
+            f"{rg['util_diff_online_minus_exact']:+.4f} | {rg['mean_abs_shadow_err']:.5f} | {rg['p95_abs_shadow_err']:.5f} | "
+            f"{rg['max_abs_shadow_err']:.5f} | {rg['same_state_action_agreement_pct']:.2f}% | {rg['max_visited_q']} | "
+            f"{rg['online_dp_solves']} vs {rg['exact_dp_solves_per_seed']} |"
+        )
+    tpd = tp["drifted_junior"]
+    lines.extend([
+        "",
+        "### Independent Exact 2-Pool Joint DP `(q_S, q_J) ∈ [0..10]^2` vs. Marginal Per-Pool DP (`H=20`)",
+        f"- **Pre-Drift (`p_S=0.9375, p_J=0.8696`)**: Joint $V_{{20}}(0,0,0) = `{tp['joint_opt_V0']:.4f}` vs Marginal $V_{{20}}^{{\\text{{marg}}}}(0,0,0) = `{tp['marginal_policy_V0']:.4f}` (gap `{tp['total_value_gap']:.4f}`, grid `(q_S,q_J)\\in[0..5]^2` mean gap `{tp['mean_grid_V_gap_q0_5']:.4f}`, max `{tp['max_grid_V_gap_q0_5']:.4f}`); Action agree `{tp['action_agreement_pct_grid']:.2f}%`; Shadow MAE S/J `{tp['shadow_price_mean_abs_err_senior']:.4f}` / `{tp['shadow_price_mean_abs_err_junior']:.4f}`.",
+        f"- **Post-Drift (`p_S=0.9400, p_J=0.6000`)**: Joint $V_{{20}}(0,0,0) = `{tpd['joint_opt_V0']:.4f}` vs Marginal $V_{{20}}^{{\\text{{marg}}}}(0,0,0) = `{tpd['marginal_policy_V0']:.4f}` (gap `{tpd['total_value_gap']:.4f}`, per-step `{tpd['per_step_value_gap']:.5f}/step`, grid mean gap `{tpd['mean_grid_V_gap_q0_5']:.4f}`, max `{tpd['max_grid_V_gap_q0_5']:.4f}`); Action agree `{tpd['action_agreement_pct_grid']:.2f}%`; Shadow MAE S/J `{tpd['shadow_price_mean_abs_err_senior']:.4f}` / `{tpd['shadow_price_mean_abs_err_junior']:.4f}`.",
+        "",
+        "## Proposition 5 (Matched `2C-Self` One-Step Regret Decomposition)",
         "| $c_{\\text{ask}}$ | $Q$ | $\\widetilde{U}_{\\text{def,eff}}$ | $\\text{EVOI}_{\\text{DP}}$ | $\\text{Regret}_{\\text{CC}}$ | $\\Delta_{\\text{opt}}$ | $\\text{Regret}_{\\text{JG}}$ |",
         "|---:|---:|---:|---:|---:|---:|---:|",
     ])
@@ -727,6 +1315,12 @@ def main() -> None:
             f"| {row['c_ask']} | {row['q']} | {row['u_def_eff']:.3f} | {row['evoi_dp']:+.3f} | "
             f"{row['regret_cc']:.3f} | {row['delta_opt']:.3f} | {row['regret_jg']:.3f} |"
         )
+    lines.extend([
+        "",
+        "## Proposition 5B (Stage-2 Override Misdiagnosis Amplification Under Congestion)",
+        f"- Analytical threshold identity max error across $(Q, \\Delta V_{{\\text{{starve}}}}, \\eta_{{\\text{{ovr}}}})$ grid: `{p5b['max_abs_err']:.2e}`.",
+        f"- Empirical 8-Cell Sign Match (`results/prop5_paradox_audit.json`): **{p5b['empirical_sign_match']['matched']}/{p5b['empirical_sign_match']['total']}**.",
+    ])
 
     (THEORY_DIR / "theory_verification.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("Saved theory verification JSON, MD, and results/figs/fig2_theory_verification.{pdf,png}")

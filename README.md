@@ -2,44 +2,57 @@
 
 **English** | [简体中文](./README_zh.md)
 
-**Unified Primary Method (IJCAI 2027)**: **`Tri-VoI-MDP` (`Deploy-Self`, 100% Zero-Oracle)** — a deployable two-stage sequential control and queueing framework coordinating a **User**, a fast LLM **Generalist**, and a capacity-constrained **Specialist** (`LLM Specialist` or simulated override model).
+**Unified Primary Method (IJCAI 2027)**: **`Tri-VoI-MDP` (`Deploy-Self`, 100% Zero-Oracle)** — a deployable two-stage sequential control and queueing framework coordinating a **Requester**, a fast LLM **Generalist**, and a capacity-constrained **Specialist** (`LLM Specialist` or simulated override model).
 
 Compared with its pre-registered 5-call static predecessor (`Tri-VoI-L2D`, preserved intact on `archive/v1-tri-voi-l2d` and as the `L2D` baseline in canonical comparisons), `Tri-VoI-MDP`:
 1. Replaces 5-call self-consistency probing with a **2-Call coarse sufficient statistic**, cutting realized LLM token usage by **53.7%–57.8%** across `Benchmark v1-Clean` and `Benchmark v2`.
 2. Replaces simulator `oracle_revealed` post-clarification feedback with a strictly local deployable **`post_missing` self-signal** (falling back exclusively to `obs_missing`, never reading simulator ground truth).
-3. Replaces myopic Naor static queue cutoffs with **finite-horizon periodic-drain Bellman dynamic programming shadow prices** ($\Delta V(q)$) under server congestion (**Theorem 4 & Proposition 5**).
+3. Replaces myopic Naor static queue cutoffs with **finite-horizon periodic-drain Bellman dynamic programming shadow prices** ($\Delta V(q)$) under server congestion (**Theorem 4**).
 
 ---
 
-## Method Lineage & Theoretical Guarantees
+## Method Lineage & 1-to-1 Theorem Mapping
 
-Full formal statements and machine-checked numerical companions are maintained in [ijcai2027_three_theorem_proofs.md](./docs/theory/ijcai2027_three_theorem_proofs.md) and [GLOSSARY.md](./GLOSSARY.md).
+Full formal statements, proofs, and machine-checked numerical companions are maintained in [ijcai2027_three_theorem_proofs.md](./docs/theory/ijcai2027_three_theorem_proofs.md), [theory_verification.md](./results/theory/theory_verification.md), and [GLOSSARY.md](./GLOSSARY.md). Every claim in the manuscript maps 1-to-1 to a verified proposition:
 
-| Component | Role in Paper | Scope & Guarantees |
+| Theoretical Result | Exact Mathematical Claim & Scope | Offline Numerical Companion (`live=0`) |
 |:---|:---|:---|
-| **`Tri-VoI-L2D`** (`Theorems 1–3`) | Foundational 5-call + Naor predecessor | Two-stage $\mathcal{O}(\log N)$ monotone clarification/deferral policies & submodular value-of-information bounds; frozen unmodified (`[5.220, 5.142, 3.792]` on `v1-Clean / Qwen3.5`). |
-| **`Tri-VoI-MDP`** (`Theorem 4 & Proposition 5`) | **Sole Primary Method (`Deploy-Self`, Zero-Oracle)** | Finite-horizon Bellman DP optimal abandonment monotone threshold in queue length $q$ when $\gamma > 0$ (`Theorem 4`) + bounded minimax worst-case regret over 2-call coarse partition & congestion/cost regimes (`Proposition 5`). |
-| **`MDP (Oracle-NoInfo Diag)`** | **Diagnostic Ablation Only** | Legacy variant reading `not oracle_revealed` after `ASK`; isolated strictly to explicit diagnostic columns (`Sections 9A, 9B, 10`) and excluded from primary claims. |
+| **Theorem 1** | Three-outcome piecewise-linear `EVOI(ASK; Q)` slopes (`+p_res*γ`, `-p_ovr_after*γ`, `0`) across Regimes I–III. | R1/R2/R3 slopes match exact analytical values (`0.4675 / -0.3825 / 0.0`; `0.425 / -0.2975 / 0.0`). |
+| **Corollary 1** | Full-domain $Q \ge 0$ rework shift ($Q_1^{*,\text{rw}} < Q_1^*$), strictly increasing EVOI on Piece 2 ($\max(0, Q_1^{*,\text{rw}}) < Q < Q_1^*$) even when $Q_1^{*,\text{rw}} < 0$. | Exact across both $Q_1^{*,\text{rw}} < 0$ (`-1.047`) and $Q_1^{*,\text{rw}} > 0$ (`4.547`) regimes (max err `≤ 8.88e-16`). |
+| **Theorem 2 & Cor. 2** | Single-step fixed-state miscalibration bound $2\Delta R(\epsilon_p+\epsilon_e) + \frac{\text{Span}+\text{Span}_{\text{exec}}}{2}\epsilon_\pi$ and $O(\sqrt{\log(1/\delta)/n_b} + k/(n_b+k))$ Empirical-Bayes scaling. | Verified across `GLM-4.5-Air` (`n_cal ∈ [32..240]`) & `Qwen3-8B` F1 floor. |
+| **Theorem 3 (Parts A & B)** | **Existence** of accuracy-constrained $\Pi_{\text{acc}}$ capacity expansion ($\lambda_{\text{Tri}}^* > \lambda_{\text{base}}^*$) via Foster-Lyapunov drift under conditional independence, plus $\tau_{\text{ask}}$ delay penalty bound. | `2.0x` $\Pi_{\text{acc}}$ ceiling expansion (`0.667 -> 1.333`) + MC $\tau_{\text{ask}}$ check ($\tau^{\max}=1.38$). |
+| **Theorem 4** | Finite-horizon periodic-drain 3-action Bellman optimality, bounds $0 \le \Delta V \le \gamma(h-1)$, and 4-branch abandonment saturation $Q_{\max}^{\text{defer}} + (h-1)C$ (idealized single-pool MDP). | Independent NumPy cross-check max err `8.53e-14`; `Cap=2/2` & `Cap=1/3` truncation audit + 2-pool `H=20` joint DP audit. |
+| **Proposition 5** | Exact fixed-state single-step Bellman regret decomposition (`Regret_CC`, `Delta_opt`) strictly within matched `2C-Self` controllers under true parameters. | Verified to `< 1e-9` across $(c_{\text{ask}}, Q)$; empirically motivates cross-regime minimax stability (does **not** prove a distribution-free minimax bound). |
+| **Proposition 5B** | Congestion-dependent precision threshold $\eta^*(q)$ (strictly increasing in $q$ and starvation $\Delta V_{\text{starve}}$) explaining when Stage-2 override false positives underperform `JG+MDP (2C-S)`. | Identity error `8.88e-16`; **8/8** exact sign prediction across focal `Cap=1/3` losing & winning cells. |
+
+- **`Tri-VoI-L2D`** (`Theorems 1–3`): Frozen 5-call + Naor predecessor baseline (`[5.220, 5.142, 3.792]` on `v1-Clean / Qwen3.5`).
+- **`Tri-VoI-MDP`** (**Sole Primary Method**, `Deploy-Self`, Zero-Oracle, `Theorem 4 & Props. 5–5B`): 2-call coarse sufficient statistic + strictly local `post_missing` + periodic-drain Bellman DP.
+- **`MDP (Oracle-NoInfo Diag)`**: Diagnostic ablation reading `not oracle_revealed` (`Sections 9A, 9B, 10` only; excluded from primary claims).
 
 ---
 
-## Key Empirical Findings (100% Zero-Oracle Single Source of Truth)
+## Key Empirical Findings (100% Zero-Oracle, Strictly Deduplicated 12 Unique Suites)
 
 All headline figures are automatically compiled into [ijcai2027_canonical_tables.md](./results/ijcai2027_canonical_tables.md) and [ijcai2027_canonical_tables.tex](./results/ijcai2027_canonical_tables.tex):
 
-1. **Universal Severe-Congestion `+MDP` Mechanism Gains (`Section 0A`, `Cap=1/3, c=1.5`, 13 Suites)**:
-   Upgrading static Naor thresholds to Bellman DP shadow pricing yields strictly positive gains across **13/13** suites for `CC+Naor -> CC+MDP` (`mean +0.355`) and `ACL+FD+Naor -> ACL+FD+MDP` (`mean +0.443`), and **12/13** suites for `Tri-VoI-L2D -> Tri-VoI-MDP` (`mean +0.429`) and `JG+Naor -> JG+MDP` (`mean +0.429`).
-2. **Lowest Cross-Regime Minimax Regret (`Proposition 5`, `Section 0B`)**:
-   - Across **26 matched `2C-Self` cells** (`13 suites × {Cap=2, Cap=1/3}`, `c=1.5`, zero Oracle, equal DP pricing): `Tri-VoI-MDP` achieves the highest mean utility (**3.617**), most wins (**10/26**), lowest mean regret (**0.099**), and lowest worst-case regret (**0.464**, vs. `CC+MDP` `0.625`, `ACL+FD+MDP` `0.764`, `JG+MDP` `0.820`).
-   - Across **40 `c_ask` cells** (`c_ask ∈ {0.5, 1.5, 3.0, 4.5}`): `Tri-VoI-MDP` achieves the highest mean utility (**3.380**) and lowest worst-case regret (**0.526**, vs. `ACL+FD+MDP` `0.830`, `JG+MDP` `0.927`, `CC+MDP` `1.330`).
-   - Across **56-cell 2D sensitivity envelopes (`Table 3`)**: `Tri-VoI-MDP` ranks `#1` in **5/7** suites (`v1-Clean Qwen3.5` **4.623** / worst regret **0.404**, `v2 DeepSeek-V3.2` **4.494** / **0.195**, and all three `Public-Tri` suites).
+1. **Strictly Single-Factor `+MDP` Mechanism Gains (`Section 0A`, `2C-Self: +Naor -> +MDP`, `Cap=1/3, c_ask=1.5`, 12 Unique Suites)**:
+   Upgrading static Naor thresholds to Bellman DP shadow pricing **at fixed 2-Call Zero-Oracle information structure** yields strictly positive gains across **12/12** unique suites for `Tri-VoI (2C-Self)` (`min +0.030, median +0.351, mean +0.362, max +0.613`) and `CC (2C-Self)` (`12/12`, `mean +0.321`), and **11/12** for `JG (2C-Self)` (`mean +0.336`) and `ACL+FD (2C-Self)` (`mean +0.349`). End-to-end package gain (`Tri-VoI-L2D 5C+Naor -> Tri-VoI-MDP 2C-Self+MDP`) is positive in **11/12** unique suites (`mean +0.355`).
+2. **Lowest Empirical Cross-Regime Regret Over Matched `2C-Self` Baselines (`Section 0B`, `Table 3`)**:
+   - Across **24 matched `2C-Self` cells** (`12 unique suites × {Cap=2, Cap=1/3}`, `c_ask=1.5`): `Tri-VoI-MDP` achieves the highest mean utility (**3.711**), most wins (**13/24** Shared-DP; **12/24** OwnDP), lowest mean regret (**0.094** Shared-DP / **0.088** OwnDP), and lowest worst-case regret (**0.705** Shared-DP / **0.768** OwnDP).
+   - Across all **96 `(suite, cap, c_ask)` cells** (`12 suites × 2 caps × 4 c_ask ∈ {0.5, 1.5, 3.0, 4.5}`): `Tri-VoI-MDP` leads in mean utility (**3.467**), wins (**43/96** Shared-DP; **44/96** OwnDP), mean regret (**0.125** / **0.121**), and cuts worst-case regret to **0.718** (vs. `JG+MDP (2C-S)` **1.685**, `CC+MDP (2C-S)` **1.549**, `ACL+FD+MDP (2C-S)` **1.171**; OwnDP worst regret **0.774** vs. `JG 1.547` / `CC 1.600`).
+   - Across **all 8 56-cell 2D sensitivity grids (`Table 3`)**: `Tri-VoI-MDP` ranks `#1` Mean in **5/8** grids and `#1` Worst-Case Regret in **6/8** grids (including `Public-Tri / Qwen3.5 c_def=4.0` worst regret **0.626** vs. `JG+Naor 0.728`).
 3. **Token Efficiency (`Section 6`)**:
-   Realized LLM token usage drops **53.7%–57.8%** from 5-call `Tri-VoI` (`4952 -> 2111` `-57.4%` on `v1-Clean Qwen3.5`; `4441 -> 2056` `-53.7%` on `v1-Clean DeepSeek-V3.2`; `4967 -> 2097` `-57.8%` on `v2 Qwen3.5`) while preserving or improving net utility.
+   Realized SQLite LLM token usage drops **53.7%–57.8%** from 5-call `Tri-VoI` (`4952 -> 2111` `-57.4%` on `v1-Clean Qwen3.5`; `4441 -> 2056` `-53.7%` on `v1-Clean DeepSeek-V3.2`; `4967 -> 2097` `-57.8%` on `v2 Qwen3.5`).
 4. **Pre-Registered Organ-System-Disjoint Blind Clinical Evaluation (`MediQ-Test-Disjoint`, `Section 10`)**:
-   Pre-registered at Git tag `prereg-mediq-test-disjoint` (`N_cal=60`, `N_test=180`, `PY_DIFF_LEN=0`, `0` unparsed fallbacks, live API spend `¥3.55`). In cross-group real-LLM Specialist delegation (`Qwen3.5-35B-A3B -> DeepSeek-V3.2`), `Tri-VoI-MDP` achieves **4.266** (`Cap=2, c=1.5`, `81.7%` medical acc / `85.1%` scope-escalation recall, `1823` tokens) and **3.588** (`Cap=1/3, c=1.5`, beating `Tri-VoI-L2D` by `+0.679`, `p=0.0137`; `+0.785` at `c=3.0`, `p=0.0057`), while all four `+MDP` upgrades outperform static Naor under severe congestion (`p < 0.05`).
-5. **Honest Empirical Boundaries (`Sections 8, 9D, 9E, 10B`)**:
-   - Under matched `2C-Self` equal-budget DP pricing (`Section 9E`), `Tri-VoI-MDP` does **not** achieve single-cell statistical superiority over individual strong `Base+MDP (2C-S)` policies (`p=0.2036–0.9810`), and on `v2 (Qwen3.5)` / `v2 (Hy4-preview)` / `MediQ-Test-Disjoint Setup B`, `CC+MDP (2C-S)`, `ACL+FD+MDP (2C-S)`, or `JG+Naor` lead specific cells.
-   - `Benchmark v3` (`Section 8`, `prereg-blind-v3`) has disclosed attribute-template overlap (`50.0%` normalized prose, `35.4%` exact triple overlap across 8 templates/domain); strict zero-overlap slices (`72` and `40` items in `Section 9D`) show parity vs. matched `2C-S` baselines (`p=0.1546–1.0000`).
+   Pre-registered at `prereg-mediq-test-disjoint` (`N_cal=60, N_test=180`, `PY_DIFF_LEN=0`, `0` unparsed fallbacks, live API spend `¥3.55`). Evaluated under **three explicit Setup A Specialist protocols** (`deterministic_specialist=true, n_seeds=1`, plus `30` stream-order permutations) and Setup B (`5` stochastic seeds):
+   - **Protocol I (`independent_clarify`)**: `Tri-VoI-MDP` achieves `#1` at `Cap=2, c=1.5` (**4.331**, `81.7%` acc / `86.6%` escalation recall, `1804` tokens) and `Cap=1/3, c=1.5` (**3.626**, Family A vs `L2D`: `+0.700`, **Holm `p=0.0060`**; at `c=3.0`: `+0.806`, **Holm `p=0.0020`**, global Holm `p=0.0187`); Family B single-factor `2C-Self +MDP vs +Naor` reaches raw `p=0.0137–0.0150` / Holm `p=0.0546` for 3/4 families (`Cap=1/3, c=1.5`).
+   - **Protocol II (`shared_handoff`)**: Under low congestion (`Cap=2, c=1.5`), skipping `ASK` hurts specialist accuracy (`3.734`, behind `CC+Naor 4.118`); under high congestion (`Cap=1/3, c=1.5`), `Tri-VoI-MDP` still leads `#1` (**3.626**, Holm `p=0.0300` vs `L2D`; Family B Holm `p=0.0187` at `c=3.0`).
+   - **Protocol III (`rework_charged`)**: `Tri-VoI-MDP` leads `#1` at `Cap=2` (`4.081 / 3.441`), and `3/4` Family B families achieve Holm `p < 0.05` (`0.0360–0.0440`) at `Cap=1/3, c=1.5`.
+5. **Honest Empirical & Theoretical Boundaries (`Sections 5, 8, 9D–F, 10`, `prop5_paradox_audit.md`)**:
+   - Under matched `Calibrator` on 20 resplits (`Section 5`), adding `CC+MDP (2C-S)` and `JG+MDP (2C-S)` leaves `Tri-VoI-MDP` winning **3/10** cells outright (remaining close `#2` elsewhere as `CC+MDP` and `JG+MDP` trade places across regimes); on `Setup A` 30 permutations at `Cap=2`, `JG+MDP` averages higher (`4.355 vs 4.117`), while `Tri-VoI-MDP` leads at `Cap=1/3` (`3.306 vs 3.234/3.273`).
+   - **Stage-2 Misdiagnosis Under Congestion (`Proposition 5B`, [prop5_paradox_audit.md](./results/prop5_paradox_audit.md))**: Whenever `Cap=1/3` pushes $\eta^*(q)$ above Stage-2 `post_ovr_conf` precision (`v3/DeepSeek`, `Public-Tri`), false-positive Stage-2 deferrals starve `Q3` items and invert single-step Proposition 5 (**8/8** predicted sign alignment). Opt-in `stratify_post_ovr=True` calibration confirms variance trade-offs (`96`-cell mean `+0.081` yet worst regret `0.718 -> 0.783`, MediQ `Cap=1/3` `-0.072` to `-0.094`) and is kept strictly as a diagnostic ablation.
+   - **Online & 2-Pool DP Approximations (`theory_verification.md`)**: `H=25` matches exact `q_max=80` DP to `0.0028` MAE at `Cap=2/2`, but underestimates `Cap=1/3` long-horizon shadow prices (`1.542` MAE, `-0.318` utility gap, `94.99%` action agreement); marginal 2-pool DP shows `0.236` pre-drift / `0.085` post-drift operating-grid value gaps.
+   - `Benchmark v3` (`prereg-blind-v3`) discloses `50.0%` normalized prose / `35.4%` triple template overlap with `72`- and `40`-item zero-overlap slices in `Section 9D`.
 
 ---
 
@@ -47,24 +60,25 @@ All headline figures are automatically compiled into [ijcai2027_canonical_tables
 
 | Asset (`results/`) | Content & Role in Paper |
 |:---|:---|
-| [`figs/fig1_mdp_mechanism_and_regret.pdf`](./results/figs/fig1_mdp_mechanism_and_regret.pdf) | **Fig. 1**: Universal `+MDP` congestion gains (`13/13` & `12/13` suites) + Proposition 5 `2C-Self` minimax regret frontier (`26`-cell & `40`-cell). |
-| [`figs/fig2_theory_verification.pdf`](./results/figs/fig2_theory_verification.pdf) | **Fig. 2**: 4-panel offline numerical verification of Theorem 1/Cor. 1, Theorem 3, Theorem 4 shadow prices, and Proposition 5 one-step regret. |
+| [`figs/fig1_mdp_mechanism_and_regret.pdf`](./results/figs/fig1_mdp_mechanism_and_regret.pdf) | **Fig. 1**: Single-factor `2C-Self (+Naor -> +MDP)` gains across 12 unique suites + `24`-cell / `96`-cell empirical regret frontier (`c_ask=1.5`). |
+| [`figs/fig2_theory_verification.pdf`](./results/figs/fig2_theory_verification.pdf) | **Fig. 2**: 4-panel offline numerical verification of Theorem 1/Cor. 1 ($Q \ge 0$), Theorem 3 ($\Pi_{\text{acc}}$), Theorem 4 shadow prices, and Proposition 5 one-step regret. |
 | [`figs/fig3_efficiency_and_c_ask_phase.pdf`](./results/figs/fig3_efficiency_and_c_ask_phase.pdf) | **Fig. 3**: Measured SQLite `-53.7%` to `-57.8%` token reduction (`Section 6`) + matched `2C-Self` `c_ask` phase curves (`Section 9F`). |
-| [`figs/fig4_mediq_disjoint_clinical_blind.pdf`](./results/figs/fig4_mediq_disjoint_clinical_blind.pdf) | **Fig. 4**: `MediQ-Test-Disjoint` Setup A (`4.266` / `3.588`), clinical accuracy/escalation breakdown, and honest Setup B parity (`Section 10`). |
-| [`ijcai2027_canonical_tables.md`](./results/ijcai2027_canonical_tables.md) | **Canonical Tables (`Sections 0–10`)**: Single source of truth (paired LaTeX in [`ijcai2027_canonical_tables.tex`](./results/ijcai2027_canonical_tables.tex)). |
+| [`figs/fig4_mediq_disjoint_clinical_blind.pdf`](./results/figs/fig4_mediq_disjoint_clinical_blind.pdf) | **Fig. 4**: `MediQ-Test-Disjoint` Setup A Protocols I–III (`4.331 / 3.626`), Holm-corrected clinical comparison, and Setup B (`Section 10`). |
+| [`ijcai2027_canonical_tables.md`](./results/ijcai2027_canonical_tables.md) | **Canonical Tables (`Sections 0–10`)**: Single source of truth (paired LaTeX with Full-8 Table 3 in [`ijcai2027_canonical_tables.tex`](./results/ijcai2027_canonical_tables.tex)). |
+| [`prop5_paradox_audit.md`](./results/prop5_paradox_audit.md) | **Proposition 5B & Calibrator Audit**: Per-quadrant `Cap=1/3` queue-starvation attribution + zero-leakage `stratify_post_ovr` ablation (`96` cells + `20` resplits + `MediQ`). |
 
 ---
 
 ## Branch & Archive Policy
 
-Historical experiment iterations are cleanly separated onto read-only archive branches so `main` stays lean and focused on the latest IJCAI 2027 submission:
+Historical experiment iterations are cleanly separated onto read-only archive branches so `main` stays focused on the latest IJCAI 2027 submission:
 
 | Branch / Tag | Contents |
 |:---|:---|
-| **`main`** (Active) | Latest Zero-Oracle `Tri-VoI-MDP` (`Deploy-Self`) codebase, 4 core paper figures, canonical Tables 0–10, and active verification/evaluation scripts. |
-| `archive/v1-tri-voi-l2d` | Pre-MDP `Tri-VoI-L2D` release (`76bd911`: v1/v2/Public-Tri, 5-stage sweeps, legacy `fig1..fig9`, `zero_touch_holdout.md`). |
-| `archive/v2-mdp-oracle-diag` | Intermediate `Tri-VoI-MDP` Oracle-NoInfo + `Benchmark v3` + initial attribution stage (`8fcfbf8`). |
-| `archive/full-history-snapshot` | Full pre-cleanup superset snapshot (`9b7ea8c`, including archived Markdown reports, legacy figures, and Colab worker scripts). |
+| **`main`** (Active) | Latest Zero-Oracle `Tri-VoI-MDP` (`Deploy-Self`) codebase, 4 core paper figures, canonical Tables 0–10, Proposition 5B & exact DP audits, and regression test suite (`tests/`). |
+| `archive/v1-tri-voi-l2d` | Pre-MDP `Tri-VoI-L2D` release (`76bd911`: v1/v2/Public-Tri, legacy sweeps & figures). |
+| `archive/v2-mdp-oracle-diag` | Intermediate `Tri-VoI-MDP` Oracle-NoInfo + `Benchmark v3` snapshot (`8fcfbf8`). |
+| `archive/full-history-snapshot` | Full pre-cleanup superset snapshot (`9b7ea8c`). |
 | `prereg-blind-v3` / `prereg-mediq-test-disjoint` | Frozen pre-registration Git tags for single-shot blind evaluation runs. |
 
 ---
@@ -73,42 +87,38 @@ Historical experiment iterations are cleanly separated onto read-only archive br
 
 ```text
 .
-├── controller.py                        # Core Tri-VoI-MDP (Deploy-Self), Tri-VoI-L2D, and baseline policies
+├── controller.py                        # Core Tri-VoI-MDP (Deploy-Self), 2C-Self baselines, HeldOutCalibrator, 3 specialist protocols
+├── canonical_suites.py                  # Deduplicated canonical 12 unique (dataset, model) suite manifest
 ├── external_baselines.py                # Matched 2C-Self & 5C external baselines (KL-PBD+, ACL-2026-VoI, JG, CC)
 ├── probe_profiles.py                    # Cached/live LLM Generalized Probing & post_missing self-signal extractor
-├── llm_client.py                        # SiliconFlow OpenAI-compatible client, cost tracker & SQLite cache
+├── llm_client.py                        # OpenAI-compatible client, cost tracker & pooled SQLite cache
 ├── benchmark.py / public_tri.py         # Benchmark v1-Clean/v1-Noisy, v2, and Public-Tri (MediQ Scope Triage)
-├── benchmark_v3.py                      # Unseen template domains (Benchmark v3) & MediQ-Holdout splits
-├── mediq_test_disjoint.py               # Organ-system-disjoint, length-matched MediQ-Test-Disjoint builder
+├── benchmark_v3.py / mediq_test_disjoint.py  # Unseen template domains (v3), MediQ-Holdout, and organ-disjoint MediQ-Test-Disjoint
+├── verify_theory_package.py             # Zero-API verification of Theorems 1–4 & Props. 5–5B + exact DP & 2-pool audits (Fig. 2)
+├── run_deploy_self_canonical_upgrade.py # Offline zero-Oracle upgrade across Sections 0–8 (Full-8 Table 3, Section 5 shared calibrator)
+├── run_attribution_and_dedup_audit.py   # Offline Section 9 (12-suite single-factor 2C-S attribution & full 96-cell map)
+├── run_mediq_test_disjoint_eval.py      # Section 10 runner (MediQ-Test-Disjoint Protocols I–III, 30 perms, Holm-Bonferroni)
+├── run_prop5_paradox_audit.py           # Offline Prop. 5B 8-cell queue-starvation attribution & zero-leakage stratify_post_ovr ablation
 ├── generate_ijcai_tables.py             # Generates verified results/ijcai2027_canonical_tables.{md,tex}
 ├── generate_ijcai_figures.py            # Generates figs 1, 3, 4 (PDF + 300 dpi PNG) from verified JSONs
-├── verify_theory_package.py             # Zero-API verification of Theorems 1–4 & Proposition 5 (generates fig 2)
-├── run_deploy_self_canonical_upgrade.py # Offline zero-Oracle upgrade across Sections 0–8
-├── run_attribution_and_dedup_audit.py   # Offline Section 9 (matched 2C-S attribution, post_missing audit, v3 slices)
-├── run_mediq_test_disjoint_eval.py      # Section 10 runner (MediQ-Test-Disjoint)
+├── tests/                               # Invariant, fairness, protocol, theory & anti-phantom-claim tests
 ├── docs/theory/                         # Proofs & theoretical validation documentation
-└── results/
-    ├── README.md                        # Guide to canonical tables, figures, and branch archive policy
-    ├── ijcai2027_canonical_tables.md    # Primary Markdown tables (Sections 0–10)
-    ├── ijcai2027_canonical_tables.tex   # LaTeX tables matching Sections 1–8
-    ├── attribution_and_dedup_audit.md   # Detailed Section 9 offline attribution & signal audit
-    ├── mediq_test_disjoint_eval.md      # Pre-registered MediQ-Test-Disjoint clinical report
-    ├── theory/                          # Machine-verified theory_verification.{json,md}
-    └── figs/                            # 4 publication figures (PDF + 300 dpi PNG)
+└── results/                             # Canonical tables, figures, theory ledger, Prop. 5B & attribution audits
 ```
 
 ---
 
-## Reproducing Offline Verification, Figures & Tables (`live=0`, `¥0.00`)
+## Reproducing Offline Verification, Tests, Figures & Tables (`live=0`, `¥0.00`)
 
-All code, theory checks, figures, and tables run completely offline against the cached SQLite responses and verified JSON outputs:
+All unit tests, theory audits, paradox checks, tables, and figures run completely offline against cached SQLite responses and verified JSONs:
 
 ```bash
+python -m unittest discover -s tests -v
+python run_prop5_paradox_audit.py
 python verify_theory_package.py
 python run_deploy_self_canonical_upgrade.py
 python run_attribution_and_dedup_audit.py --offline-only
+python run_mediq_test_disjoint_eval.py --max-budget-rmb 0.0
 python generate_ijcai_tables.py
 python generate_ijcai_figures.py
 ```
-
-For environment setup and API execution details (when re-running `MediQ-Test-Disjoint` live against SiliconFlow), see [mediq_test_disjoint_eval.md](./results/mediq_test_disjoint_eval.md).
