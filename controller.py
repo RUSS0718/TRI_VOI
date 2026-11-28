@@ -673,8 +673,15 @@ def simulate_stream(
     ask_latency: int = 0,
     beta_wait_ask: float = 0.25,
     real_specialist_ok: Optional[Dict[str, bool]] = None,
+    real_specialist_protocol: str = "independent_clarify",
+    real_specialist_ok_unclarified: Optional[Dict[str, bool]] = None,
 ) -> Dict[str, Any]:
     """Simulate sequential human-AI cooperative stream with queuing & drift."""
+    if real_specialist_protocol not in ("independent_clarify", "shared_handoff", "rework_charged"):
+        raise ValueError(
+            f"Unsupported real_specialist_protocol={real_specialist_protocol!r}; "
+            "expected 'independent_clarify', 'shared_handoff', or 'rework_charged'."
+        )
     rng = random.Random(5000 + seed)
     n = len(test_probed)
 
@@ -1051,11 +1058,13 @@ def simulate_stream(
             "ACL-2026-VoI (Calib)",
             "ACL-2026-VoI+Post-Defer",
             "ACL-2026-VoI+Full-Defer+Naor",
+            "ACL-2026-VoI+Full-Defer+Naor (2C-Self)",
             "ACL-2026-VoI+Full-Defer+MDP",
             "ACL-2026-VoI+Full-Defer+MDP (2C-Self)",
             "ACL-2026-VoI (Live)",
             "ACL-2026-VoI (Live)+Post-Defer",
             "ACL-2026-VoI (Live)+Full-Defer+Naor",
+            "ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)",
             "ACL-2026-VoI (Live)+Full-Defer+MDP",
             "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)",
         ):
@@ -1171,7 +1180,11 @@ def simulate_stream(
                 if u_def > u_act:
                     did_defer = True
                     chosen_spec = m_best
-        elif method in ("Calibrated-Cascade+MDP (2C-Self)", "Calibrated-Cascade+OwnDP (2C-Self)"):
+        elif method in (
+            "Calibrated-Cascade+Naor (2C-Self)",
+            "Calibrated-Cascade+MDP (2C-Self)",
+            "Calibrated-Cascade+OwnDP (2C-Self)",
+        ):
             if calibrator is not None:
                 p_act = calibrator.coarse_p_act.get((obs_m, obs_p), 0.85 if (not obs_m and not obs_p) else 0.50)
                 p_clear = calibrator.get_p_post_clear_self(obs_p)
@@ -1180,8 +1193,9 @@ def simulate_stream(
             else:
                 p_act, p_clear, p_ovr, p_ni = (0.85 if (not obs_m and not obs_p) else 0.50), 0.88, 0.40, 0.65
             u_act = p_act * r_ok + (1.0 - p_act) * r_err
+            cc_use_mdp = ("+MDP" in method) or ("+OwnDP" in method)
             pol_mode = "cascade" if "OwnDP" in method else "tri_voi"
-            m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=True, use_self_sig=True, policy_mode=pol_mode)
+            m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=cc_use_mdp, use_self_sig=True, policy_mode=pol_mode)
             if can_ask:
                 did_ask = True
                 still_missing = bool(rec["post_missing"]) if "post_missing" in rec else bool(obs_m)
@@ -1219,7 +1233,11 @@ def simulate_stream(
                 if u_def > u_act:
                     did_defer = True
                     chosen_spec = m_best
-        elif method in ("Joint-Greedy+MDP (2C-Self)", "Joint-Greedy+OwnDP (2C-Self)"):
+        elif method in (
+            "Joint-Greedy+Naor (2C-Self)",
+            "Joint-Greedy+MDP (2C-Self)",
+            "Joint-Greedy+OwnDP (2C-Self)",
+        ):
             if calibrator is not None:
                 p_act = calibrator.coarse_p_act.get((obs_m, obs_p), 0.85 if (not obs_m and not obs_p) else 0.50)
                 p_res, p_ovra, p_no = calibrator.get_post_ask_probs_self(obs_m, obs_p)
@@ -1234,8 +1252,9 @@ def simulate_stream(
             u_clear = p_clear * r_ok + (1.0 - p_clear) * r_err
             u_ovr = p_ovr * r_ok + (1.0 - p_ovr) * r_err
             u_no_act = (p_ni * r_ok + (1.0 - p_ni) * r_err) if obs_m else u_act
+            jg_use_mdp = ("+MDP" in method) or ("+OwnDP" in method)
             pol_mode = "joint_greedy" if "OwnDP" in method else "tri_voi"
-            m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=True, use_self_sig=True, policy_mode=pol_mode)
+            m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=jg_use_mdp, use_self_sig=True, policy_mode=pol_mode)
             u_ask_myopic = p_res * u_clear + p_ovra * u_ovr + p_no * u_no_act - c_ask
             if can_ask and u_ask_myopic > max(u_act, u_def):
                 did_ask = True
@@ -1260,13 +1279,15 @@ def simulate_stream(
         elif method in (
             "Tri-VoI-MDP",
             "Tri-VoI-MDP (Deploy-Self)",
+            "Tri-VoI-L2D (2C-Self)",
             "Tri-VoI-MDP (5-Call)",
             "Tri-VoI-MDP (Oracle-NoInfo Diag)",
             "Tri-VoI-MDP (5-Call, Oracle Diag)",
         ):
-            # Both bare `"Tri-VoI-MDP"` and `"Tri-VoI-MDP (Deploy-Self)"` execute the 100% Zero-Oracle controller.
-            # Oracle `oracle_revealed` diagnostics require an explicit `"*Diag)"` / `"5-Call"` name.
-            use_self_mdp = method in ("Tri-VoI-MDP", "Tri-VoI-MDP (Deploy-Self)")
+            # Both bare `"Tri-VoI-MDP"` and `"Tri-VoI-MDP (Deploy-Self)"` (and Naor counterpart `"Tri-VoI-L2D (2C-Self)"`)
+            # execute the 100% Zero-Oracle controller. Oracle diagnostics require an explicit `"*Diag)"` / `"5-Call"` name.
+            use_self_mdp = method in ("Tri-VoI-MDP", "Tri-VoI-MDP (Deploy-Self)", "Tri-VoI-L2D (2C-Self)")
+            use_mdp_tri = (method != "Tri-VoI-L2D (2C-Self)")
             use_coarse_mdp = method not in ("Tri-VoI-MDP (5-Call)", "Tri-VoI-MDP (5-Call, Oracle Diag)")
 
             if calibrator is not None:
@@ -1295,8 +1316,8 @@ def simulate_stream(
             u_ovr = p_ovr * r_ok + (1.0 - p_ovr) * r_err
             u_no_act = (p_ni * r_ok + (1.0 - p_ni) * r_err) if obs_m else u_act
             p_rework = (p_res + p_ovra) if (obs_m and unclarified_spec_penalty) else 0.0
-            m_best, u_def_pre = best_specialist_util_pre_ask(use_externality=use_ext_flag, p_rework=p_rework, use_mdp=True, use_self_sig=use_self_mdp)
-            _, u_def_post = best_specialist_util(use_externality=use_ext_flag, use_mdp=True, use_self_sig=use_self_mdp)
+            m_best, u_def_pre = best_specialist_util_pre_ask(use_externality=use_ext_flag, p_rework=p_rework, use_mdp=use_mdp_tri, use_self_sig=use_self_mdp)
+            _, u_def_post = best_specialist_util(use_externality=use_ext_flag, use_mdp=use_mdp_tri, use_self_sig=use_self_mdp)
             if ask_latency > 0:
                 mu_best = caps[m_best] / float(drain_interval)
                 delta_drift = max(0.0, lam_ema[m_best] - mu_best) * float(ask_latency)
@@ -1323,13 +1344,13 @@ def simulate_stream(
                 still_missing = (bool(rec["post_missing"]) if "post_missing" in rec else bool(obs_m)) if use_self_mdp else (not rec["oracle_revealed"])
                 if still_missing:
                     u_act_post = p_ni * r_ok + (1.0 - p_ni) * r_err
-                    m_best2, u_def2 = best_specialist_util_pre_ask(use_externality=use_ext_flag, p_rework=p_rework, use_mdp=True, use_self_sig=use_self_mdp)
+                    m_best2, u_def2 = best_specialist_util_pre_ask(use_externality=use_ext_flag, p_rework=p_rework, use_mdp=use_mdp_tri, use_self_sig=use_self_mdp)
                 elif rec["post_ovr_conf"]:
                     u_act_post = p_ovr * r_ok + (1.0 - p_ovr) * r_err
-                    m_best2, u_def2 = best_specialist_util(use_externality=use_ext_flag, use_mdp=True, use_self_sig=use_self_mdp)
+                    m_best2, u_def2 = best_specialist_util(use_externality=use_ext_flag, use_mdp=use_mdp_tri, use_self_sig=use_self_mdp)
                 else:
                     u_act_post = p_clear * r_ok + (1.0 - p_clear) * r_err
-                    m_best2, u_def2 = best_specialist_util(use_externality=use_ext_flag, use_mdp=True, use_self_sig=use_self_mdp)
+                    m_best2, u_def2 = best_specialist_util(use_externality=use_ext_flag, use_mdp=use_mdp_tri, use_self_sig=use_self_mdp)
                 if u_def2 > u_act_post:
                     did_defer = True
                     chosen_spec = m_best2
@@ -1467,6 +1488,7 @@ def simulate_stream(
                 s_u -= costs[spec_choice] + gamma_queue * queues[spec_choice]
                 queues[spec_choice] += 1
                 eff_acc = true_acc_now[spec_choice]
+                applied_rework_pen = False
                 if (
                     unclarified_spec_penalty
                     and item_it["is_underspec"]
@@ -1475,8 +1497,20 @@ def simulate_stream(
                 ):
                     s_u -= c_ask
                     eff_acc = min(eff_acc, 0.55)
+                    applied_rework_pen = True
                 if real_specialist_ok is not None and item_it["qid"] in real_specialist_ok:
-                    is_ok_i = bool(real_specialist_ok[item_it["qid"]])
+                    if real_specialist_protocol == "shared_handoff" and item_it["is_underspec"] and (not asked):
+                        if real_specialist_ok_unclarified is None or item_it["qid"] not in real_specialist_ok_unclarified:
+                            raise ValueError(
+                                f"shared_handoff requires real_specialist_ok_unclarified entry for {item_it['qid']}"
+                            )
+                        is_ok_i = bool(real_specialist_ok_unclarified[item_it["qid"]])
+                    elif real_specialist_protocol == "rework_charged":
+                        if item_it["is_underspec"] and (not asked) and (not applied_rework_pen):
+                            s_u -= c_ask
+                        is_ok_i = bool(real_specialist_ok[item_it["qid"]])
+                    else:
+                        is_ok_i = bool(real_specialist_ok[item_it["qid"]])
                 else:
                     is_ok_i = rng.random() < eff_acc
                 raw_ok_i = is_ok_i
@@ -1593,6 +1627,7 @@ def simulate_stream(
                 "Tri-VoI-MDP",
                 "Tri-VoI-MDP (5-Call)",
                 "Tri-VoI-MDP (Deploy-Self)",
+                "Tri-VoI-L2D (2C-Self)",
                 "Tri-VoI-MDP (Oracle-NoInfo Diag)",
                 "Tri-VoI-MDP (5-Call, Oracle Diag)",
                 "Tri-VoI-L2D",
@@ -1611,19 +1646,22 @@ def simulate_stream(
                 "Calibrated-Cascade",
                 "Calibrated-Cascade+Naor",
                 "Calibrated-Cascade+MDP",
+                "Calibrated-Cascade+Naor (2C-Self)",
                 "Calibrated-Cascade+MDP (2C-Self)",
                 "Calibrated-Cascade+OwnDP (2C-Self)",
                 "Naive-Cascade",
                 "ACL-2026-VoI+Post-Defer",
                 "ACL-2026-VoI+Full-Defer+Naor",
+                "ACL-2026-VoI+Full-Defer+Naor (2C-Self)",
                 "ACL-2026-VoI+Full-Defer+MDP",
                 "ACL-2026-VoI+Full-Defer+MDP (2C-Self)",
                 "ACL-2026-VoI (Live)+Post-Defer",
                 "ACL-2026-VoI (Live)+Full-Defer+Naor",
+                "ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)",
                 "ACL-2026-VoI (Live)+Full-Defer+MDP",
                 "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)",
             )
-            use_self_l = method in ("Tri-VoI-MDP", "Tri-VoI-MDP (Deploy-Self)") or ("(2C-Self)" in method)
+            use_self_l = method in ("Tri-VoI-MDP", "Tri-VoI-MDP (Deploy-Self)", "Tri-VoI-L2D (2C-Self)") or ("(2C-Self)" in method)
             is_no_info_l = False
             p_rework_l = 0.0
             if method == "Naive-Cascade":

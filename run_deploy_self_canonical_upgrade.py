@@ -22,10 +22,10 @@ from run_v2_and_public_tri import probe_dataset_profiled
 
 
 def _tmp_tracker() -> BudgetTracker:
-    return BudgetTracker(
-        max_budget_rmb=0.01,
-        state_path=Path(tempfile.gettempdir()) / "tri_voi_deploy_self_upgrade_budget.json",
-    )
+    p = Path(tempfile.gettempdir()) / "tri_voi_deploy_self_upgrade_budget.json"
+    if p.exists():
+        p.unlink()
+    return BudgetTracker(max_budget_rmb=0.01, state_path=p)
 
 
 def _mean_5(
@@ -39,6 +39,7 @@ def _mean_5(
     c_def: float = 2.0,
     real_ok: Dict[str, bool] | None = None,
 ) -> Dict[str, Any]:
+    eff_seeds = 1 if real_ok is not None else 5
     rs = [
         simulate_stream(
             method,
@@ -53,7 +54,7 @@ def _mean_5(
             cal_probed=cal_p,
             real_specialist_ok=real_ok,
         )
-        for s in range(5)
+        for s in range(eff_seeds)
     ]
     scope_vals = [r["scope_escalation_recall_pct"] for r in rs if r["scope_escalation_recall_pct"] is not None]
     return {
@@ -72,32 +73,34 @@ def _upgrade_56_minimax(
     calib: HeldOutCalibrator,
     c_def: float = 2.0,
 ) -> Dict[str, Any]:
+    """Recompute ALL methods across all 56 (capacity, c_ask) cells on post-#25 controller & shared calibrator."""
     new_cells = []
     methods = list(base_r2d["summary"].keys())
     mat: Dict[str, List[float]] = {m: [] for m in methods}
     for cell in base_r2d["cells"]:
-        u_ds = float(
-            np.mean([
-                simulate_stream(
-                    "Tri-VoI-MDP (Deploy-Self)",
-                    test_p,
-                    calib,
-                    capacity=int(cell["cap"]),
-                    drain_interval=int(cell["di"]),
-                    drift_mode="sudden",
-                    c_ask=float(cell["c_ask"]),
-                    c_defer_base=c_def,
-                    seed=s,
-                    cal_probed=cal_p,
-                )["mean_utility"]
-                for s in range(5)
-            ])
-        )
-        nu = dict(cell["utils"])
-        nu["Tri-VoI-MDP"] = round(u_ds, 4)
-        new_cells.append({**cell, "utils": nu})
+        nu: Dict[str, float] = {}
         for m in methods:
-            mat[m].append(float(nu[m]))
+            sim_m = "Tri-VoI-MDP (Deploy-Self)" if m == "Tri-VoI-MDP" else m
+            u_m = float(
+                np.mean([
+                    simulate_stream(
+                        sim_m,
+                        test_p,
+                        calib,
+                        capacity=int(cell["cap"]),
+                        drain_interval=int(cell["di"]),
+                        drift_mode="sudden",
+                        c_ask=float(cell["c_ask"]),
+                        c_defer_base=c_def,
+                        seed=s,
+                        cal_probed=cal_p,
+                    )["mean_utility"]
+                    for s in range(5)
+                ])
+            )
+            nu[m] = round(u_m, 4)
+            mat[m].append(float(u_m))
+        new_cells.append({**cell, "utils": nu})
 
     best_per_cell = [max(c["utils"].values()) for c in new_cells]
     mdp_vec = np.asarray(mat["Tri-VoI-MDP"], dtype=float)
@@ -131,11 +134,9 @@ def main() -> None:
 
     ds_cal_v1 = probe_dataset(cal_v1, "deepseek-ai/DeepSeek-V3.2", False, 1)
     ds_test_v1 = probe_dataset(test_v1, "deepseek-ai/DeepSeek-V3.2", False, 1)
-    eb_ds_v1 = HeldOutCalibrator(ds_cal_v1, stratify_post_clear=False)
 
     hy_cal_v1 = probe_dataset(cal_v1, "tencent/Hy4-preview", False, 1)
     hy_test_v1 = probe_dataset(test_v1, "tencent/Hy4-preview", False, 1)
-    eb_hy_v1 = HeldOutCalibrator(hy_cal_v1, stratify_post_clear=False)
 
     noisy_cal = build_noisy_dataset(cal_v1, tracker, rewriter_model="Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1, pace_sec=0.0)
     noisy_test = build_noisy_dataset(test_v1, tracker, rewriter_model="Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1, pace_sec=0.0)
@@ -188,7 +189,7 @@ def main() -> None:
             "Cap=1/3, c=1.5": _mean_5("Tri-VoI-MDP (Deploy-Self)", pt_cp[mid], pt_tp[mid], pt_eb_unif[mid], 1, 3, 1.5)["mean_utility"],
         }
 
-    # Table 3: 56-Cell 2D Minimax Regret across all 7 suites
+    # Table 3: Full-8 56-Cell 2D Minimax Regret (v1-Clean + 3 v2 + ALL 4 Public-Tri grids)
     phase2d_v1 = _upgrade_56_minimax(hard["phase2d_v1"], q35_cal_v1, q35_test_v1, eb_q35_v1, c_def=2.0)
     phase2d_v2 = {
         mid: _upgrade_56_minimax(hard["phase2d_v2"][mid], v2_cp[mid], v2_tp[mid], v2_eb[mid], c_def=2.0)
@@ -225,21 +226,30 @@ def main() -> None:
             "mdp_gain_over_cc_naor": round(u_ds - nv["Calibrated-Cascade+Naor"], 3),
         })
 
-    # Section 5: 20 Stratified Random Resplits (exact same random seeds 8100 + rep*31)
+    # Section 5: 20 Stratified Random Resplits — STRICTLY SAME HeldOutCalibrator(cal_s, stratify_post_clear=False) for ALL methods + matched CC/JG+MDP (2C-S)
     resplit_cfg = [
-        ("v1-Clean (Qwen3.5)", q35_cal_v1 + q35_test_v1, 15, False, False, 2.0),
-        ("v2 (Qwen3.5)", v2_cp["Qwen/Qwen3.5-35B-A3B"] + v2_tp["Qwen/Qwen3.5-35B-A3B"], 15, True, False, 2.0),
-        ("v2 (DeepSeek-V3.2)", v2_cp["deepseek-ai/DeepSeek-V3.2"] + v2_tp["deepseek-ai/DeepSeek-V3.2"], 15, True, False, 2.0),
-        ("Public-Tri (Qwen3.5)", pt_cp["Qwen/Qwen3.5-35B-A3B"] + pt_tp["Qwen/Qwen3.5-35B-A3B"], 15, True, True, 2.0),
-        ("Public-Tri (DeepSeek-V3.2)", pt_cp["deepseek-ai/DeepSeek-V3.2"] + pt_tp["deepseek-ai/DeepSeek-V3.2"], 15, True, True, 2.0),
+        ("v1-Clean (Qwen3.5)", q35_cal_v1 + q35_test_v1, 15, False, 2.0),
+        ("v2 (Qwen3.5)", v2_cp["Qwen/Qwen3.5-35B-A3B"] + v2_tp["Qwen/Qwen3.5-35B-A3B"], 15, True, 2.0),
+        ("v2 (DeepSeek-V3.2)", v2_cp["deepseek-ai/DeepSeek-V3.2"] + v2_tp["deepseek-ai/DeepSeek-V3.2"], 15, True, 2.0),
+        ("Public-Tri (Qwen3.5)", pt_cp["Qwen/Qwen3.5-35B-A3B"] + pt_tp["Qwen/Qwen3.5-35B-A3B"], 15, True, 2.0),
+        ("Public-Tri (DeepSeek-V3.2)", pt_cp["deepseek-ai/DeepSeek-V3.2"] + pt_tp["deepseek-ai/DeepSeek-V3.2"], 15, True, 2.0),
     ]
     resplits_20 = []
-    for s_lbl, full_pool, n_cal_pq, live_acl, strat, c_def in resplit_cfg:
+    for s_lbl, full_pool, n_cal_pq, live_acl, c_def in resplit_cfg:
         by_q = defaultdict(list)
         for r in full_pool:
             by_q[r["item"]["quadrant"]].append(r)
         acl_fd = "ACL-2026-VoI (Live)+Full-Defer+Naor" if live_acl else "ACL-2026-VoI+Full-Defer+Naor"
-        comp_meths = ["KL-PBD+ (Warm)", acl_fd, "Joint-Greedy+Naor", "Calibrated-Cascade+Naor", "Tri-VoI-L2D", "Tri-VoI-MDP (Deploy-Self)"]
+        comp_meths = [
+            "KL-PBD+ (Warm)",
+            acl_fd,
+            "Joint-Greedy+Naor",
+            "Calibrated-Cascade+Naor",
+            "Joint-Greedy+MDP (2C-Self)",
+            "Calibrated-Cascade+MDP (2C-Self)",
+            "Tri-VoI-L2D",
+            "Tri-VoI-MDP (Deploy-Self)",
+        ]
         for r_lbl, cap, di in [("Cap=2, c=1.5", 2, 2), ("Cap=1/3, c=1.5", 1, 3)]:
             per_m: Dict[str, List[float]] = {m: [] for m in comp_meths}
             for rep in range(20):
@@ -253,10 +263,9 @@ def main() -> None:
                     test_s.extend(bkt[n_c:])
                 rr.shuffle(cal_s)
                 rr.shuffle(test_s)
-                eb = HeldOutCalibrator(cal_s, stratify_post_clear=strat)
-                eb_unif = HeldOutCalibrator(cal_s, stratify_post_clear=False)
+                eb_shared = HeldOutCalibrator(cal_s, stratify_post_clear=False)
                 for m in comp_meths:
-                    res = simulate_stream(m, test_s, eb_unif if m == "Tri-VoI-MDP (Deploy-Self)" else eb, capacity=cap, drain_interval=di, c_ask=1.5, c_defer_base=c_def, seed=rep, cal_probed=cal_s)
+                    res = simulate_stream(m, test_s, eb_shared, capacity=cap, drain_interval=di, c_ask=1.5, c_defer_base=c_def, seed=rep, cal_probed=cal_s)
                     per_m[m].append(res["mean_utility"])
             ds_arr = np.asarray(per_m["Tri-VoI-MDP (Deploy-Self)"], dtype=float)
             m_stats = {}
@@ -268,7 +277,7 @@ def main() -> None:
                     "std": round(float(np.std(arr, ddof=1)), 3),
                     "mdp_wins_of_20": int(np.sum(ds_arr > arr + 1e-4)),
                 }
-            resplits_20.append({"suite": s_lbl, "regime": r_lbl, "stats": m_stats})
+            resplits_20.append({"suite": s_lbl, "regime": r_lbl, "calibrator_stratify_post_clear": False, "stats": m_stats})
 
     # Section 6: Measured SQLite Token Cost (6 rows)
     tok_rows = []
