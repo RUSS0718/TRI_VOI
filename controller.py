@@ -8,13 +8,11 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from benchmark import DOMAIN_RUBRIC, user_oracle
 from external_baselines import (
     KLPBDController,
     acl_voi_calib_decision,
     parse_and_compute_acl_voi,
 )
-from llm_client import call_llm
 
 
 def parse_json_obj_with_status(text: str) -> Tuple[Dict[str, Any], bool]:
@@ -65,6 +63,9 @@ def shannon_entropy(labels: List[str]) -> float:
 
 def probe_item(item: Dict[str, Any], model_id: str, dry_run: bool) -> Dict[str, Any]:
     """Run 7 fast calls (enable_thinking=False) to extract probes, diagnosis, and post-ASK state."""
+    from benchmark import DOMAIN_RUBRIC, user_oracle
+    from llm_client import call_llm
+
     dry_meta = f" [DRY_META:{item['quadrant']}:{item['gold']}]" if dry_run else ""
     base_prompt = (
         f"{DOMAIN_RUBRIC}\nTicket:\n{item['prose']}{dry_meta}\n\n"
@@ -690,6 +691,28 @@ def solve_3action_mdp_shadow_prices(
     return hist if return_all_horizons else V_next
 
 
+def build_real_specialist_token_maps(
+    spec_probed: Sequence[Dict[str, Any]],
+) -> Tuple[Dict[str, int], Dict[str, int]]:
+    """Build deterministic real-specialist token maps matched to independent_clarify / shared_handoff."""
+    tok_post: Dict[str, int] = {}
+    tok_unclarified: Dict[str, int] = {}
+    for rec in spec_probed:
+        it = rec["item"]
+        qid = str(it["qid"])
+        tt = rec.get("tag_tokens") or {}
+        if tt:
+            t_greedy = int(tt.get("greedy_act", 0))
+            t_post = int(tt.get("post_ask_combined", 0))
+            tok_post[qid] = t_post if (it.get("is_underspec", False) and t_post > 0) else t_greedy
+            tok_unclarified[qid] = t_greedy
+        else:
+            t_fallback = int(rec.get("tokens", 0))
+            tok_post[qid] = t_fallback
+            tok_unclarified[qid] = t_fallback
+    return tok_post, tok_unclarified
+
+
 def simulate_stream(
     method: str,
     test_probed: List[Dict[str, Any]],
@@ -711,6 +734,8 @@ def simulate_stream(
     real_specialist_ok: Optional[Dict[str, bool]] = None,
     real_specialist_protocol: str = "independent_clarify",
     real_specialist_ok_unclarified: Optional[Dict[str, bool]] = None,
+    real_specialist_tokens: Optional[Dict[str, int]] = None,
+    real_specialist_tokens_unclarified: Optional[Dict[str, int]] = None,
 ) -> Dict[str, Any]:
     """Simulate sequential human-AI cooperative stream with queuing & drift."""
     if real_specialist_protocol not in ("independent_clarify", "shared_handoff", "rework_charged"):
@@ -756,6 +781,7 @@ def simulate_stream(
         "KL-PBD",
         "KL-PBD+",
         "KL-PBD+ (Warm)",
+        "KL-PBD+ (Warm, 2C)",
         "KL-PBD+ (SC-Only)",
         "ACL-2026-VoI (Calib)",
         "ACL-2026-VoI+Post-Defer",
@@ -764,7 +790,7 @@ def simulate_stream(
     )
 
     kl_ctrl: Optional[KLPBDController] = None
-    if method in ("KL-PBD", "KL-PBD+", "KL-PBD+ (Warm)", "KL-PBD+ (SC-Only)"):
+    if method in ("KL-PBD", "KL-PBD+", "KL-PBD+ (Warm)", "KL-PBD+ (Warm, 2C)", "KL-PBD+ (SC-Only)"):
         kl_var = (
             "kl_pbd"
             if method == "KL-PBD"
@@ -779,10 +805,15 @@ def simulate_stream(
             c_defer=c_defer_base,
             cal_probed=cal_probed,
             sc_only=(method == "KL-PBD+ (SC-Only)"),
+            two_call=(method == "KL-PBD+ (Warm, 2C)"),
         )
 
     per_item_utils = np.zeros(n, dtype=float)
     per_item_tokens = np.zeros(n, dtype=float)
+    per_item_gen_tokens_lazy = np.zeros(n, dtype=float)
+    per_item_spec_tokens = np.zeros(n, dtype=float)
+    per_item_total_tokens_eager = np.zeros(n, dtype=float)
+    per_item_total_tokens_lazy = np.zeros(n, dtype=float)
     smooth_naor = (method == "Tri-VoI-L2D (Smooth-Naor)")
     mdp_q_max = 22
     mdp_cache: Dict[Tuple[Any, ...], Tuple[Any, float, Tuple[float, float, float, float]]] = {}
@@ -1106,7 +1137,7 @@ def simulate_stream(
             if u_def > u_act:
                 did_defer = True
                 chosen_spec = m_best
-        elif method in ("KL-PBD", "KL-PBD+", "KL-PBD+ (Warm)", "KL-PBD+ (SC-Only)"):
+        elif method in ("KL-PBD", "KL-PBD+", "KL-PBD+ (Warm)", "KL-PBD+ (Warm, 2C)", "KL-PBD+ (SC-Only)"):
             assert kl_ctrl is not None
             m_best = max(queues.keys(), key=lambda m: trackers[m].mean() * r_ok + (1.0 - trackers[m].mean()) * r_err - costs[m] - gamma_queue * queues[m])
             if kl_ctrl.should_defer(rec, queues[m_best], n - t, r_ok, r_err, trackers[m_best].mean()):
@@ -1593,26 +1624,62 @@ def simulate_stream(
             per_item_utils[orig_t] = s_u
             tt = item_rec.get("tag_tokens") or {}
             if tt:
-                t1_probes = tt.get("probe_s0", 0) + tt.get("probe_s1", 0) + tt.get("probe_s2", 0)
-                t1_gd = tt.get("greedy_act", 0) + tt.get("diag_init", 0)
-                t_post = tt.get("post_ask_combined", 0) if asked else 0
+                t1_probes = int(tt.get("probe_s0", 0)) + int(tt.get("probe_s1", 0)) + int(tt.get("probe_s2", 0))
+                t_greedy = int(tt.get("greedy_act", 0))
+                t_diag = int(tt.get("diag_init", 0))
+                t1_gd = t_greedy + t_diag
+                t_post = int(tt.get("post_ask_combined", 0)) if asked else 0
+                t_acl = int(tt.get("acl_voi_belief", 0))
+                need_greedy_lazy = (not asked) and (not deferred)
                 if method == "Direct-ACT":
-                    tok_i = tt.get("greedy_act", 0)
+                    tok_i = t_greedy
+                    tok_lazy_i = t_greedy
                 elif "ACL-2026-VoI (Live)" in method:
-                    tok_i = t1_gd + tt.get("acl_voi_belief", 0) + t_post
+                    tok_i = t1_gd + t_acl + t_post
+                    tok_lazy_i = t_diag + (t_greedy if need_greedy_lazy else 0) + t_acl + t_post
                 elif method in ("Tri-VoI-L2D (2-Call)", "Tri-VoI-L2D (2-Call+NoInfo)", "Tri-VoI-MDP", "Tri-VoI-MDP (Deploy-Self)", "Tri-VoI-MDP (Oracle-NoInfo Diag)") or ("(2C-Self)" in method):
                     tok_i = t1_gd + t_post
+                    tok_lazy_i = t_diag + (t_greedy if need_greedy_lazy else 0) + t_post
+                elif method == "KL-PBD+ (Warm, 2C)":
+                    # KL-PBD's delayed selective feedback evaluates candidate greedy_ans on completion
+                    tok_i = t1_gd
+                    tok_lazy_i = t1_gd
                 elif method == "KL-PBD+ (SC-Only)":
-                    tok_i = t1_probes + tt.get("greedy_act", 0)
+                    tok_i = t1_probes + t_greedy
+                    tok_lazy_i = t1_probes + t_greedy
                 elif method in ("KL-PBD", "KL-PBD+", "KL-PBD+ (Warm)"):
                     tok_i = t1_probes + t1_gd
+                    tok_lazy_i = t1_probes + t1_gd
                 elif method == "Naive-Cascade":
-                    tok_i = t1_probes + t1_gd + (t_post + tt.get("post_ask_s1", 0) if asked else 0)
+                    t_post_full = t_post + int(tt.get("post_ask_s1", 0)) if asked else 0
+                    tok_i = t1_probes + t1_gd + t_post_full
+                    tok_lazy_i = t1_probes + t_diag + (t_greedy if need_greedy_lazy else 0) + t_post_full
                 else:
                     tok_i = t1_probes + t1_gd + t_post
+                    tok_lazy_i = t1_probes + t_diag + (t_greedy if need_greedy_lazy else 0) + t_post
             else:
                 tok_i = float(item_rec.get("tokens", 0))
+                tok_lazy_i = tok_i
+
+            if deferred and real_specialist_tokens is not None and item_it["qid"] in real_specialist_tokens:
+                if (
+                    real_specialist_protocol == "shared_handoff"
+                    and item_it.get("is_underspec", False)
+                    and (not asked)
+                    and real_specialist_tokens_unclarified is not None
+                    and item_it["qid"] in real_specialist_tokens_unclarified
+                ):
+                    spec_tok_i = float(real_specialist_tokens_unclarified[item_it["qid"]])
+                else:
+                    spec_tok_i = float(real_specialist_tokens[item_it["qid"]])
+            else:
+                spec_tok_i = 0.0
+
             per_item_tokens[orig_t] = float(tok_i)
+            per_item_gen_tokens_lazy[orig_t] = float(tok_lazy_i)
+            per_item_spec_tokens[orig_t] = float(spec_tok_i)
+            per_item_total_tokens_eager[orig_t] = float(tok_i) + float(spec_tok_i)
+            per_item_total_tokens_lazy[orig_t] = float(tok_lazy_i) + float(spec_tok_i)
             if is_ok_i:
                 correct_cnt += 1
             if raw_ok_i:
@@ -1852,6 +1919,11 @@ def simulate_stream(
         "net_utility": float(np.sum(per_item_utils)),
         "mean_utility": float(np.mean(per_item_utils)),
         "mean_realized_tokens": float(np.mean(per_item_tokens)),
+        "mean_generalist_tokens_eager": float(np.mean(per_item_tokens)),
+        "mean_generalist_tokens_lazy": float(np.mean(per_item_gen_tokens_lazy)),
+        "mean_specialist_tokens": float(np.mean(per_item_spec_tokens)),
+        "mean_total_system_tokens": float(np.mean(per_item_total_tokens_eager)),
+        "mean_total_system_tokens_lazy": float(np.mean(per_item_total_tokens_lazy)),
         "ask_rate_pct": 100.0 * ask_cnt / n,
         "defer_rate_pct": 100.0 * defer_cnt / n,
         "mean_wait": wait_sum / max(1, defer_cnt),
@@ -1866,6 +1938,11 @@ def simulate_stream(
         "post_parse_fail_cnt": post_parse_fail_cnt,
         "answer_parse_fallback_cnt": answer_parse_fallback_cnt,
         "per_item_utils": per_item_utils,
+        "per_item_generalist_tokens_eager": per_item_tokens,
+        "per_item_generalist_tokens_lazy": per_item_gen_tokens_lazy,
+        "per_item_specialist_tokens": per_item_spec_tokens,
+        "per_item_total_system_tokens": per_item_total_tokens_eager,
+        "per_item_total_system_tokens_lazy": per_item_total_tokens_lazy,
         "per_item_correct": np.array(rolling_acc, dtype=float),
         "rolling_acc": rolling_acc,
         "stage2_ovr_audit": {

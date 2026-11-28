@@ -10,7 +10,7 @@ import numpy as np
 from benchmark import build_cscw_benchmark, build_cscw_benchmark_v2, build_cscw_expansion_batch
 from benchmark_v3 import load_benchmark_v3_dataset
 from canonical_suites import assert_canonical_12_unique
-from controller import HeldOutCalibrator, parse_json_obj, probe_dataset, simulate_stream
+from controller import HeldOutCalibrator, build_real_specialist_token_maps, parse_json_obj, probe_dataset, simulate_stream
 from llm_client import RESULTS_DIR
 from mediq_test_disjoint import load_mediq_test_disjoint_dataset
 from overnight.overnight_lib import (
@@ -22,6 +22,13 @@ from overnight.overnight_lib import (
 from public_tri import load_public_tri_dataset, load_public_tri_holdout_dataset
 from run_all import block_paired_bootstrap
 from run_v2_and_public_tri import probe_dataset_profiled
+
+
+def _norm_v12(s: str) -> str:
+    s = re.sub(r"Patient #\d+", "Patient #ID", s)
+    s = re.sub(r"TX-\d+", "TX-ID", s)
+    s = re.sub(r"INC-\d+", "INC-ID", s)
+    return re.sub(r"SHP-\d+", "SHP-ID", s)
 
 
 def _norm_v3(s: str) -> str:
@@ -74,6 +81,7 @@ def _mean_metrics(
     c_ask: float = 1.5,
     c_def: float = 2.0,
     real_spec_ok: Optional[Dict[str, bool]] = None,
+    real_spec_tok: Optional[Dict[str, int]] = None,
     n_seeds: int = 5,
 ) -> Dict[str, Any]:
     runs = [
@@ -88,12 +96,18 @@ def _mean_metrics(
             seed=s,
             cal_probed=cal_p,
             real_specialist_ok=real_spec_ok,
+            real_specialist_tokens=real_spec_tok,
         )
         for s in range(n_seeds)
     ]
     return {
         "mean_utility": round(float(np.mean([r["mean_utility"] for r in runs])), 3),
         "mean_tokens": round(float(np.mean([r["mean_realized_tokens"] for r in runs])), 1),
+        "gen_eager": round(float(np.mean([r["mean_generalist_tokens_eager"] for r in runs])), 1),
+        "gen_lazy": round(float(np.mean([r["mean_generalist_tokens_lazy"] for r in runs])), 1),
+        "spec_tok": round(float(np.mean([r["mean_specialist_tokens"] for r in runs])), 1),
+        "total_eager": round(float(np.mean([r["mean_total_system_tokens"] for r in runs])), 1),
+        "total_lazy": round(float(np.mean([r["mean_total_system_tokens_lazy"] for r in runs])), 1),
         "per_item_utils_mean": np.mean([r["per_item_utils"] for r in runs], axis=0),
     }
 
@@ -194,11 +208,13 @@ def main() -> None:
         r["item"]["qid"]: ((r["post_ans"] if r["item"]["is_underspec"] else r["greedy_ans"]) == r["item"]["gold"])
         for r in ds_test_h
     }
+    ds_tok_h, _ = build_real_specialist_token_maps(ds_test_h)
     ds_test_pt = probe_dataset_profiled(test_pt, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1)
     ds_ok_pt = {
         r["item"]["qid"]: ((r["post_ans"] if r["item"]["is_underspec"] else r["greedy_ans"]) == r["item"]["gold"])
         for r in ds_test_pt
     }
+    ds_tok_pt, _ = build_real_specialist_token_maps(ds_test_pt)
     ds_cal_pt = probe_dataset_profiled(cal_pt, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1)
     q35_cal_pt = probe_dataset_profiled(cal_pt, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1)
     q35_test_pt = probe_dataset_profiled(test_pt, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1)
@@ -211,21 +227,23 @@ def main() -> None:
         r["item"]["qid"]: ((r["post_ans"] if r["item"]["is_underspec"] else r["greedy_ans"]) == r["item"]["gold"])
         for r in ds_test_m
     }
+    ds_tok_m, _ = build_real_specialist_token_maps(ds_test_m)
 
-    # Exact canonical 12 unique (dataset, generalist_model) suites
-    suites: List[Tuple[str, List[Dict[str, Any]], List[Dict[str, Any]], bool, Optional[Dict[str, bool]], bool, bool]] = [
-        ("v1-Clean / Qwen3.5", v1_cal_p, v1_test_p, False, None, False, False),
-        ("v1-Noisy / Qwen3.5", vn_cal_p, vn_test_p, False, None, False, False),
-        ("v2 / Qwen3.5", probe_dataset_profiled(cal_v2, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v2, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), True, None, False, False),
-        ("v2 / DeepSeek-V3.2", probe_dataset_profiled(cal_v2, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v2, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), True, None, False, False),
-        ("v2 / Hy4-preview", probe_dataset_profiled(cal_v2, "tencent/Hy4-preview", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v2, "tencent/Hy4-preview", tracker, dry_run=False, workers=1), True, None, False, False),
-        ("Public-Tri / Qwen3.5", q35_cal_pt, q35_test_pt, True, None, False, False),
-        ("Public-Tri / DeepSeek-V3.2", ds_cal_pt, ds_test_pt, True, None, False, False),
-        ("v3 / Qwen3.5", probe_dataset_profiled(cal_v3, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v3, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), True, None, False, False),
-        ("v3 / DeepSeek-V3.2", probe_dataset_profiled(cal_v3, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v3, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), True, None, False, False),
-        ("MediQ-Holdout / Q3.5->RealDS", probe_dataset_profiled(cal_h, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_h, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), True, ds_ok_h, False, True),
-        ("MediQ-Test-Disjoint Setup A (Q3.5->RealDS)", q35_cal_m, q35_test_m, True, ds_ok_m, False, True),
-        ("MediQ-Test-Disjoint Setup B (DeepSeek-V3.2)", ds_cal_m, ds_test_m, True, None, False, False),
+    # Exact canonical 12 unique (dataset, generalist_model) suites:
+    # (label, cal_p, test_p, live_acl, real_ok, real_tok, strat, is_det)
+    suites: List[Tuple[str, List[Dict[str, Any]], List[Dict[str, Any]], bool, Optional[Dict[str, bool]], Optional[Dict[str, int]], bool, bool]] = [
+        ("v1-Clean / Qwen3.5", v1_cal_p, v1_test_p, False, None, None, False, False),
+        ("v1-Noisy / Qwen3.5", vn_cal_p, vn_test_p, False, None, None, False, False),
+        ("v2 / Qwen3.5", probe_dataset_profiled(cal_v2, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v2, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), True, None, None, False, False),
+        ("v2 / DeepSeek-V3.2", probe_dataset_profiled(cal_v2, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v2, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), True, None, None, False, False),
+        ("v2 / Hy4-preview", probe_dataset_profiled(cal_v2, "tencent/Hy4-preview", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v2, "tencent/Hy4-preview", tracker, dry_run=False, workers=1), True, None, None, False, False),
+        ("Public-Tri / Qwen3.5", q35_cal_pt, q35_test_pt, True, None, None, False, False),
+        ("Public-Tri / DeepSeek-V3.2", ds_cal_pt, ds_test_pt, True, None, None, False, False),
+        ("v3 / Qwen3.5", probe_dataset_profiled(cal_v3, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v3, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), True, None, None, False, False),
+        ("v3 / DeepSeek-V3.2", probe_dataset_profiled(cal_v3, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_v3, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), True, None, None, False, False),
+        ("MediQ-Holdout / Q3.5->RealDS", probe_dataset_profiled(cal_h, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_h, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), True, ds_ok_h, ds_tok_h, False, True),
+        ("MediQ-Test-Disjoint Setup A (Q3.5->RealDS)", q35_cal_m, q35_test_m, True, ds_ok_m, ds_tok_m, False, True),
+        ("MediQ-Test-Disjoint Setup B (DeepSeek-V3.2)", ds_cal_m, ds_test_m, True, None, None, False, False),
     ]
     assert_canonical_12_unique([s[0] for s in suites])
 
@@ -244,8 +262,9 @@ def main() -> None:
     part_c_signal = {}
     part_e_rows = []
     part_f_rows = []
+    part_h_rows = []
 
-    for lbl, cp, tp, live_acl, real_ok, strat, is_det in suites:
+    for lbl, cp, tp, live_acl, real_ok, real_tok, strat, is_det in suites:
         eff_seeds = 1 if is_det else 5
         cb = HeldOutCalibrator(cp, stratify_post_clear=strat)
         acl_naor = "ACL-2026-VoI (Live)+Full-Defer+Naor" if live_acl else "ACL-2026-VoI+Full-Defer+Naor"
@@ -292,9 +311,19 @@ def main() -> None:
             if mk not in memo:
                 memo[mk] = _mean_metrics(
                     m_name, tp, cb, cp, cap=cap_v, di=di_v, c_ask=ca_v,
-                    real_spec_ok=real_ok, n_seeds=eff_seeds,
+                    real_spec_ok=real_ok, real_spec_tok=real_tok, n_seeds=eff_seeds,
                 )
             return memo[mk]
+
+        h_meths = [
+            "KL-PBD+ (Warm)",
+            "KL-PBD+ (Warm, 2C)",
+            "Tri-VoI-L2D",
+            "Calibrated-Cascade+MDP (2C-Self)",
+            "Joint-Greedy+MDP (2C-Self)",
+            acl_2c,
+            "Tri-VoI-MDP (Deploy-Self)",
+        ]
 
         for r_lbl, cap, di in [("Cap=2, c=1.5", 2, 2), ("Cap=1/3, c=1.5", 1, 3)]:
             vals_a = {m: _get_m(m, cap, di, 1.5)["mean_utility"] for m in ablation_methods}
@@ -366,6 +395,18 @@ def main() -> None:
                 "evoi_net_vs_best_own_2c": round(vals_e["Tri-VoI-MDP (Deploy-Self)"] - vals_e[best_own_k], 3),
                 "boot_p_vs_best_shared_2c": bp_shared["boot_p"],
                 "boot_p_vs_best_own_2c": bp_own["boot_p"],
+            })
+
+            part_h_rows.append({
+                "suite": lbl,
+                "regime": r_lbl,
+                "acl_2c_key": acl_2c,
+                "methods": {
+                    mh: {
+                        k: v for k, v in _get_m(mh, cap, di, 1.5).items() if k != "per_item_utils_mean"
+                    }
+                    for mh in h_meths
+                },
             })
 
         # Full 96-cell c_ask sweep across ALL 12 canonical unique suites (Shared-DP & OwnDP)
@@ -529,6 +570,31 @@ def main() -> None:
                     "boot_p_deploy_vs_best_2c_self_base_mdp": bp_2c["boot_p"],
                 })
 
+    # Unified de-numbered template-overlap ledger across ALL 4 synthetic benchmarks (v1-Clean, v1-Noisy, v2, v3)
+    def _overlap_stats(cal_its: List[Dict[str, Any]], test_its: List[Dict[str, Any]], norm_fn: Any) -> Dict[str, Any]:
+        cp_set = {norm_fn(it["prose"]) for it in cal_its}
+        ct_set = {(norm_fn(it["prose"]), it["missing_val"], it["gold"]) for it in cal_its}
+        ut_set = {norm_fn(it["prose"]) for it in test_its}
+        p_ov = sum(1 for it in test_its if norm_fn(it["prose"]) in cp_set)
+        t_ov = sum(1 for it in test_its if (norm_fn(it["prose"]), it["missing_val"], it["gold"]) in ct_set)
+        return {
+            "n_cal": len(cal_its),
+            "n_test": len(test_its),
+            "uniq_cal_prose": len(cp_set),
+            "uniq_test_prose": len(ut_set),
+            "test_prose_in_cal": p_ov,
+            "test_prose_in_cal_pct": round(100.0 * p_ov / max(1, len(test_its)), 1),
+            "exact_triple_in_cal": t_ov,
+            "exact_triple_in_cal_pct": round(100.0 * t_ov / max(1, len(test_its)), 1),
+        }
+
+    template_overlap_all_synthetic = {
+        "v1-Clean": _overlap_stats(cal_v1, test_v1, _norm_v12),
+        "v1-Noisy": _overlap_stats(noisy_cal, noisy_test, _norm_v12),
+        "v2": _overlap_stats(cal_v2, test_v2, _norm_v12),
+        "v3": overlap_audit,
+    }
+
     sqlite_audit = _audit_sqlite_post_missing()
     snap = tracker.snapshot()
     assert snap["live_calls"] == 0, f"Unexpected live API call! {snap}"
@@ -538,6 +604,7 @@ def main() -> None:
         "budget": snap,
         "canonical_suites_12": [s[0] for s in suites],
         "sqlite_post_missing_fallback_audit": sqlite_audit,
+        "template_overlap_all_synthetic": template_overlap_all_synthetic,
         "part_a_stepwise_ablation": part_a_rows,
         "part_b_fair_baseline_mdp": part_b_rows,
         "part_b_single_factor_2c_self": part_b_single_factor_rows,
@@ -548,6 +615,7 @@ def main() -> None:
         "part_f_c_ask_regime_map": part_f_rows,
         "part_f_summary_96_shared": part_f_summary_96_shared,
         "part_f_summary_96_owndp": part_f_summary_96_owndp,
+        "part_h_kl_pbd_2c_and_token_ledger": part_h_rows,
         "supplementary_ablation_suites": supp_ablation_rows,
     }
     (RESULTS_DIR / "attribution_and_dedup_audit.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -627,6 +695,23 @@ def main() -> None:
             f"| {r['suite']} | {r['cap_regime']} | {r['c_ask']:.1f} | {v['Calibrated-Cascade+MDP (2C-Self)']:.3f} | "
             f"{v['Joint-Greedy+MDP (2C-Self)']:.3f} | {v[a2c]:.3f} | {v['Tri-VoI-MDP (Deploy-Self)']:.3f} | "
             f"{r['evoi_net_vs_best_2c']:+.3f} | {r['evoi_net_vs_best_owndp']:+.3f} |"
+        )
+
+    md.extend([
+        "",
+        "## Part H: Equal-Budget 2-Call `KL-PBD+ (Warm, 2C)` vs. `5C KL-PBD+ (Warm)` & Split System Token Ledger (`12 Unique Suites`)",
+        "| Suite | Regime | `KL-PBD+ (W, 5C)` (Util / EagerTok) | `KL-PBD+ (W, 2C)` (Util / EagerTok) | `Tri-VoI-MDP` (Util / GenEager / GenLazy / Spec / TotEager) |",
+        "|:---|:---|---:|---:|:---:|",
+    ])
+    for r in part_h_rows:
+        mh = r["methods"]
+        kl5 = mh["KL-PBD+ (Warm)"]
+        kl2 = mh["KL-PBD+ (Warm, 2C)"]
+        mdp = mh["Tri-VoI-MDP (Deploy-Self)"]
+        md.append(
+            f"| {r['suite']} | {r['regime']} | {kl5['mean_utility']:.3f} / {kl5['gen_eager']:.0f} | "
+            f"{kl2['mean_utility']:.3f} / {kl2['gen_eager']:.0f} | "
+            f"{mdp['mean_utility']:.3f} / {mdp['gen_eager']:.0f} / {mdp['gen_lazy']:.0f} / {mdp['spec_tok']:.0f} / {mdp['total_eager']:.0f} |"
         )
 
     (RESULTS_DIR / "attribution_and_dedup_audit.md").write_text("\n".join(md) + "\n", encoding="utf-8")

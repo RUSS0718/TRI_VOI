@@ -1,0 +1,52 @@
+{
+  "deterministic_outputs": {
+    "attribution_and_dedup_audit.json": "456a68989300e019b777ec32afca8a81fb620352c65777e0809cab606132057d",
+    "deploy_self_canonical_upgrade.json": "2e078f1400fbed58dedb8e5d0ae5cac6055be830dd49b2fd883361aa95ad3885",
+    "ijcai2027_canonical_tables.md": "f00860f8ac3da1b866cd6f451a02695d889c82e1f02b50f35cb4109f86e18607",
+    "ijcai2027_canonical_tables.tex": "b318d0b0616d68fe960cae6e8f88d86f95b2fcee63a379fcbd5d2c6c20833625",
+    "mediq_test_disjoint_eval.json": "2d5e011aa3e34f23482eccbec367a9ede8ebfaeae18cb55d60212be1b18a4548",
+    "theory/theory_verification.json": "93d784f4072d28e65512874f1f3333f9269cacd1c520ab68300cbfdeaaa81cdf",
+    "theory/theory_verification.md": "4c5123d43d1e9dc313456a116d03bbbefcf01a88c949b21afd0d73e8e3720dda"
+  },
+  "figure_sizes": {
+    "figs/fig1_mdp_mechanism_and_regret.pdf": 36430,
+    "figs/fig1_mdp_mechanism_and_regret.png": 391789,
+    "figs/fig2_theory_verification.pdf": 50521,
+    "figs/fig2_theory_verification.png": 617327,
+    "figs/fig3_efficiency_and_c_ask_phase.pdf": 34011,
+    "figs/fig3_efficiency_and_c_ask_phase.png": 390380,
+    "figs/fig4_mediq_disjoint_clinical_blind.pdf": 31779,
+    "figs/fig4_mediq_disjoint_clinical_blind.png": 279020
+  },
+  "figures_expected_present": [
+    "figs/fig1_mdp_mechanism_and_regret.pdf",
+    "figs/fig1_mdp_mechanism_and_regret.png",
+    "figs/fig2_theory_verification.pdf",
+    "figs/fig2_theory_verification.png",
+    "figs/fig3_efficiency_and_c_ask_phase.pdf",
+    "figs/fig3_efficiency_and_c_ask_phase.png",
+    "figs/fig4_mediq_disjoint_clinical_blind.pdf",
+    "figs/fig4_mediq_disjoint_clinical_blind.png"
+  ],
+  "trajectories_sha256": {
+    "mediq_holdout__deepseek.json": "7b7d373b9181d7bffe0b70873b98288bce74bdabee488970441a6c85f5a2b5a4",
+    "mediq_holdout__qwen35.json": "0bd327d90a8a994e4becde3847c7f118d74005ce54bf8665df48ac08ee9b7c83",
+    "mediq_holdout__qwen8b.json": "e72769be4d413f486ce2e11b2c70b1b79b9171531fbc204bd95c054e6edb714a",
+    "mediq_test_disjoint__deepseek.json": "54c08517d40cc2fea49d34b8164ae7d417ee62e8f8f00db0a548b4c048bb12ef",
+    "mediq_test_disjoint__qwen35.json": "18cc796b1cc7feedd1db014441e045b547e774e6e8e38cb2c2a5caa3e83bdf4b",
+    "public_tri__deepseek.json": "1dbbdce606bdeacceb3be2c55044032717f5341764f68fe4a7bdc0233e6452ac",
+    "public_tri__qwen35.json": "16e50645daa708eab0d8d03f23840b950b3dd94d6aa30b21aac29f084749bfa3",
+    "public_tri__qwen8b.json": "86aceb6a817a6e069d582ff5cb4e1808e517b11e2162334484b0bae13afa9d29",
+    "v1_clean__deepseek.json": "f55c66bde851692fdf9c1ed5b9edd674e6c2bb44a53d1b0d1656ab5ecdd53400",
+    "v1_clean__glm45air.json": "90659b8b658ce36f470242de86267928e0ebfa9d2ab9d26bb40459f41431e950",
+    "v1_clean__hy4.json": "da96e70e4530bbef4a7bd7c78e75d4492190473ad5fc412ed3b7c29373e87cea",
+    "v1_clean__qwen35.json": "4ac21f7fcd3d9a411697c5d5c17766e63904b46798163f338a07a2c79e88934a",
+    "v1_clean__qwen8b.json": "1b3c6d5576e6301a9fd73356b3dceb9276b8280ed4aef59082351ae9da93b32f",
+    "v1_noisy__qwen35.json": "880e84ce97ed26df5b14fb30c375415f86241f9aa5b0a10d972e529662f537b7",
+    "v2__deepseek.json": "1a055e4988689ec91acdf64b91c70f798f75de641cf66a3fcc4c17a22f46f06c",
+    "v2__hy4.json": "2a7e78eeafeebeb731228904be1d2022296fcf9bfea1fabeed751236dec2753f",
+    "v2__qwen35.json": "538ad25959f143414db29ebefd97fce7c90e7fb2f4539351ffd8720c79552e23",
+    "v3__deepseek.json": "ff95bb7bf37f9cfaa989939e69a5beea95b953cb74d658d1d6bd678f13624d94",
+    "v3__qwen35.json": "fe7879f8376bdb59748f8a1eb8bbb25f0b5b86e7ed973a8ce9aec9e91af6e875"
+  }
+}

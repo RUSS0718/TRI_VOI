@@ -10,8 +10,8 @@ BASE_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = BASE_DIR / "results"
 
 
-def _load(rel: str) -> Dict[str, Any]:
-    return json.loads((RESULTS_DIR / rel).read_text(encoding="utf-8"))
+def _load(rel: str, results_dir: Path = RESULTS_DIR) -> Dict[str, Any]:
+    return json.loads((results_dir / rel).read_text(encoding="utf-8"))
 
 
 def _fmt_max_row_md(vals: List[float], idx: int, higher_is_better: bool = True, decimals: int = 3) -> str:
@@ -33,16 +33,17 @@ def _tex_escape(text: str) -> str:
     return s
 
 
-def main() -> None:
-    ext_v1 = _load("external_baselines_v1.json")
-    v2 = _load("benchmark_v2_metrics.json")
-    pt = _load("public_tri_metrics.json")
-    hard = _load("reviewer_hardening_suite.json")
-    hold = _load("zero_touch_holdout.json")
-    blind = _load("preregistered_blind_eval.json")
-    attr = _load("attribution_and_dedup_audit.json")
-    mtd = _load("mediq_test_disjoint_eval.json")
-    up = _load("deploy_self_canonical_upgrade.json")
+def generate_tables(results_dir: Path = RESULTS_DIR, reference_dir: Path | None = None) -> None:
+    ref_dir = reference_dir or results_dir
+    ext_v1 = _load("external_baselines_v1.json", ref_dir)
+    v2 = _load("benchmark_v2_metrics.json", ref_dir)
+    pt = _load("public_tri_metrics.json", ref_dir)
+    hard = _load("reviewer_hardening_suite.json", ref_dir)
+    hold = _load("zero_touch_holdout.json", ref_dir)
+    blind = _load("preregistered_blind_eval.json", ref_dir)
+    attr = _load("attribution_and_dedup_audit.json", results_dir)
+    mtd = _load("mediq_test_disjoint_eval.json", results_dir)
+    up = _load("deploy_self_canonical_upgrade.json", results_dir)
 
     sf_sev = [r for r in attr["part_b_single_factor_2c_self"] if r["regime"] == "Cap=1/3, c=1.5"]
     part_e = attr["part_e_matched_2c_self_attribution"]
@@ -54,7 +55,7 @@ def main() -> None:
     md = [
         "# IJCAI 2027 Canonical Tables (Zero-Oracle Unified Single Source of Truth)",
         "",
-        "Generated automatically by `generate_ijcai_tables.py` using canonical terminology (`Requester`, `Specialist`, `Benchmark v1-Clean`, `Benchmark v1-Noisy`, `Benchmark v2 (Implicit-Override)`, `Public-Tri`, `Benchmark v3`, `MediQ-Holdout`, `MediQ-Test-Disjoint`). **Primary Method across Sections 0–10: `Tri-VoI-MDP` (`Deploy-Self`, 100% Zero-Oracle)** — 2-Call coarse sufficient statistic + strictly local `post_missing` self-signal (zero access to simulator `oracle_revealed`) + finite-horizon periodic-drain Bellman DP shadow prices (**Theorem 4 & Proposition 5**). All cross-suite summaries aggregate strictly over the **12 deduplicated unique `(dataset, generalist_model)` suites** (including `Public-Tri / DeepSeek-V3.2`; supplementary ablations are separated into Section 9G). **Bolding marks true row/column best non-Oracle metric.**",
+        "Generated automatically by `generate_ijcai_tables.py` using canonical terminology (`Requester`, `Specialist`, `Benchmark v1-Clean`, `Benchmark v1-Noisy`, `Benchmark v2 (Implicit-Override)`, `Public-Tri`, `Benchmark v3`, `MediQ-Holdout`, `MediQ-Test-Disjoint`). **Primary Method across Sections 0–10: `Tri-VoI-MDP` (`Deploy-Self`, 100% Zero-Oracle)** — 2-Call coarse sufficient statistic + strictly local `post_missing` self-signal (zero access to simulator `oracle_revealed`) + finite-horizon periodic-drain Bellman DP shadow prices (**Theorem 4 & Propositions 5–5B**). All cross-suite summaries aggregate strictly over the **12 deduplicated unique `(dataset, generalist_model)` suites** (including `Public-Tri / DeepSeek-V3.2`; supplementary ablations are separated into Section 9G). **Ethics & Simulation Scope**: MediQ-derived suites (`Public-Tri`, `MediQ-Holdout`, `MediQ-Test-Disjoint`) evaluate *scope-of-practice / regulatory governance triage adapted from MediQ* with simulated specialist queues and utility/cost parameters (no real patient interventions or human-subject trials). **Bolding marks true row/column best non-Oracle metric.**",
         "",
     ]
 
@@ -411,26 +412,28 @@ def main() -> None:
             + f" | {w_str} |"
         )
 
-    # Section 6: Measured SQLite Tokens & SC Parity
+    # Section 6: Measured SQLite Tokens (Eager vs Lazy vs Offline Collection) & Equal-Budget KL-PBD+ (Warm, 2C)
     md.extend([
         "",
-        "## Section 6: Exact Measured SQLite Token Cost (`Tri-VoI-MDP` Zero-Oracle vs `Full` vs `2-Call`) & `KL-PBD+ (SC-Only)`",
-        "| Suite | Model | `Tri-VoI` Full | `Tri-VoI` 2-Call | `Tri-VoI-MDP` | Realized Tok (Full -> MDP, % Saved) | `KL-PBD+ (Warm)` | `KL-PBD+ (SC-Only)` |",
-        "|:---|:---|---:|---:|---:|---:|---:|---:|",
+        "## Section 6: Measured SQLite System Token Ledger & Equal-Budget `KL-PBD+ (Warm, 2C)` Parity",
+        "> **Token Ledger & Collection-Scope Note**: Per-item columns separate **cached-replay marginal generalist tokens** under `Eager` (computing `diag_init + greedy_act` upfront) vs. deployment `Lazy` execution (skipping `greedy_act` unless Stage-1 chooses `ACT`; note `KL-PBD` requires `greedy_act` for selective delayed-feedback completion checking so `Eager == Lazy`), from **offline benchmark collection total tokens** (`Total Collect`). Both apples-to-apples comparisons (`Eager->Eager` and `Lazy->Lazy`) are shown explicitly.",
+        "| Suite | Model | `Tri-VoI` Full (5C) | `Tri-VoI` 2-Call | `Tri-VoI-MDP` | `KL-PBD+ (W, 5C)` | `KL-PBD+ (W, 2C)` | `KL-PBD+ (SC)` | Gen Tok `Full->MDP` Eager (`-E%`) / Lazy (`-L%`) | `KL-2C` Tok | Offline Collect Tot |",
+        "|:---|:---|---:|---:|---:|---:|---:|---:|:---:|---:|---:|",
     ])
     for r in up["two_call_tok_rows"]:
-        pair = [r["tri_full_util"], r["tri_2call_util"], r["tri_mdp_util"], r["kl_pbd_warm"], r["kl_pbd_sc_only"]]
+        pair = [r["tri_full_util"], r["tri_2call_util"], r["tri_mdp_util"], r["kl_pbd_warm"], r["kl_pbd_warm_2c"], r["kl_pbd_sc_only"]]
         md.append(
             f"| {r['suite']} | {r['model']} | {_fmt_max_row_md(pair, 0, True)} | {_fmt_max_row_md(pair, 1, True)} | "
-            f"{_fmt_max_row_md(pair, 2, True)} | "
-            f"{r['realized_tok_full']:.0f} -> {r['realized_tok_mdp']:.0f} (-{r['mdp_tok_reduction_pct']:.1f}%) | "
-            f"{_fmt_max_row_md(pair, 3, True)} | {_fmt_max_row_md(pair, 4, True)} |"
+            f"{_fmt_max_row_md(pair, 2, True)} | {_fmt_max_row_md(pair, 3, True)} | {_fmt_max_row_md(pair, 4, True)} | {_fmt_max_row_md(pair, 5, True)} | "
+            f"{r['realized_tok_full']:.0f}->{r['realized_tok_mdp']:.0f} (`-{r['mdp_tok_reduction_pct']:.1f}%`) / "
+            f"{r['realized_tok_full_lazy']:.0f}->{r['realized_tok_mdp_lazy']:.0f} (`-{r['mdp_lazy_vs_full_lazy_pct']:.1f}%`) | "
+            f"{r['realized_tok_kl2c']:.0f} | {r['offline_collection_total_tokens']:,} |"
         )
 
-    # Section 7: Real-LLM Clinical Specialist (Public-Tri) & Semi-Synthetic
+    # Section 7: Real-LLM Scope-of-Practice Specialist (Public-Tri) & Semi-Synthetic
     md.extend([
         "",
-        "## Section 7: Genuine Real-LLM Specialist (`Public-Tri` Scope-Compliance + Pure Capability-Gap) vs. Semi-Synthetic (`v1/v2`)",
+        "## Section 7: Real-LLM Specialist (`Public-Tri` Scope-of-Practice Triage adapted from MediQ) vs. Semi-Synthetic (`v1/v2`)",
         "| Setup | Regime | `KL-PBD+ (Warm)` | `ACL+FD+Naor` | `Calib-Casc+Naor` | `Joint-Greedy+Naor` | `Tri-VoI-L2D` | `Tri-VoI-MDP` (Zero-Oracle) |",
         "|:---|:---|---:|---:|---:|---:|---:|---:|",
     ])
@@ -454,9 +457,9 @@ def main() -> None:
 
     md.extend([
         "",
-        "### Section 7b: Split Medical Accuracy vs. Mandatory Scope-Escalation Recall (`Public-Tri`, `Q3.5` -> `DeepSeek`)",
-        "| Regime | `KL-PBD+ (W)` (Util / RawAcc / EscRec) | `ACL+FD+N` | `CC+Naor` | `JG+Naor` | `Tri-VoI-L2D` | `Tri-VoI-MDP` (Zero-Oracle) |",
-        "|:---|---:|---:|---:|---:|---:|---:|",
+        "### Section 7b: Split Medical Accuracy vs. Mandatory Scope-Escalation Recall & System Token Ledger (`Public-Tri`, `Q3.5` -> `DeepSeek`)",
+        "| Regime | `KL-PBD+ (W)` (Util / RawAcc / EscRec) | `ACL+FD+N` | `CC+Naor` | `JG+Naor` | `Tri-VoI-L2D` | `Tri-VoI-MDP` (Zero-Oracle) | `MDP` Tokens (GenE/GenL/Spec/Tot) |",
+        "|:---|---:|---:|---:|---:|---:|---:|:---:|",
     ])
     for r_lbl, r_map in hard["real_llm_specialist"]["real_public_tri_qwen35_split_metrics"].items():
         base_keys = ["KL-PBD+ (Warm)", "ACL-2026-VoI (Live)+Full-Defer+Naor", "Calibrated-Cascade+Naor", "Joint-Greedy+Naor", "Tri-VoI-L2D"]
@@ -467,16 +470,28 @@ def main() -> None:
         for _, d in entries:
             s_u = f"**{d['mean_utility']:.3f}**" if abs(d["mean_utility"] - best_u) <= 1e-4 else f"{d['mean_utility']:.3f}"
             cells.append(f"{s_u} / {d['raw_answer_acc_pct']:.1f}% / {d['scope_escalation_recall_pct']:.1f}%")
-        md.append(f"| {r_lbl} | " + " | ".join(cells) + " |")
+        tok7 = (
+            f"{ds_sp['mean_generalist_tokens_eager']:.0f}/{ds_sp['mean_generalist_tokens_lazy']:.0f}/"
+            f"{ds_sp['mean_specialist_tokens']:.0f}/{ds_sp['mean_total_system_tokens']:.0f}"
+        )
+        md.append(f"| {r_lbl} | " + " | ".join(cells) + f" | {tok7} |")
 
-    # Section 8: Pre-Registered Generalization & Strictly Disjoint MediQ-Holdout
+    # Section 8: Retrospective Zero-Oracle Replay on Frozen Benchmark v3 & MediQ-Holdout
     snap = blind["budget"]
     ov = attr["part_d_v3_overlap_audit"]
+    tov_all = attr.get("template_overlap_all_synthetic", {})
+    ov_v1c = tov_all.get("v1-Clean", {})
+    ov_v1n = tov_all.get("v1-Noisy", {})
+    ov_v2 = tov_all.get("v2", {})
     md.extend([
         "",
-        f"## Section 8: Unseen-Domain Template Generalization (`Benchmark v3`) & Disjoint `MediQ-Holdout` (Zero-Oracle `Tri-VoI-MDP`, Historical Tag `prereg-blind-v3`, Spend `¥{snap['estimated_rmb']:.2f}`)",
+        f"## Section 8: Retrospective Zero-Oracle Replay on Frozen `Benchmark v3` & `MediQ-Holdout` (Data Freeze Tag `prereg-blind-v3`, Spend `¥{snap['estimated_rmb']:.2f}`)",
         "",
-        f"> **Transparency Note on `Benchmark v3` Content Overlap**: Because each unseen domain in `v3` spans `2×2×2=8` discrete attribute templates, de-numbered audit shows `{ov['test_prose_in_cal']}/{ov['n_test']}` (`{100*ov['test_prose_in_cal']/ov['n_test']:.1f}%`) test items share normalized prose with `cal` and `{ov['exact_triple_in_cal']}/{ov['n_test']}` (`{100*ov['exact_triple_in_cal']/ov['n_test']:.1f}%`) share exact `(prose, missing_val, gold)` triples (`uniq_test_prose={ov['uniq_test_prose']}`). Zero-overlap slices are reported in Section 9D.",
+        f"> **Provenance & Synthetic Template-Overlap Disclosure**: Data splits were frozen at `prereg-blind-v3` (when legacy Oracle-NoInfo MDP was active); Zero-Oracle `Deploy-Self` values below represent retrospective policy replay on the frozen trajectories (true prospective `Deploy-Self` blind evaluation is `MediQ-Test-Disjoint` in Section 10). Across all synthetic suites under uniform de-numbered templates: "
+        f"`v1-Clean`={ov_v1c.get('test_prose_in_cal', 162)}/{ov_v1c.get('n_test', 360)} ({ov_v1c.get('test_prose_in_cal_pct', 45.0):.1f}% prose, {ov_v1c.get('exact_triple_in_cal', 128)}/{ov_v1c.get('n_test', 360)} triple), "
+        f"`v1-Noisy`={ov_v1n.get('test_prose_in_cal', 15)}/{ov_v1n.get('n_test', 360)} ({ov_v1n.get('test_prose_in_cal_pct', 4.2):.1f}% literal rewritten prose over identical underlying tasks), "
+        f"`v2`={ov_v2.get('test_prose_in_cal', 89)}/{ov_v2.get('n_test', 180)} ({ov_v2.get('test_prose_in_cal_pct', 49.4):.1f}% prose, {ov_v2.get('exact_triple_in_cal', 76)}/{ov_v2.get('n_test', 180)} triple), and "
+        f"`v3`={ov['test_prose_in_cal']}/{ov['n_test']} ({100*ov['test_prose_in_cal']/ov['n_test']:.1f}% prose, {ov['exact_triple_in_cal']}/{ov['n_test']} triple; zero-overlap slices in Section 9D).",
         "",
         "### Suite A: `Benchmark v3` (4 Unseen Length-Matched Domains, Zero Protocol Code IDs, `N_cal=48, N_test=144`)",
         "| Model & Regime | `Direct-ACT` | `KL-PBD+ (Warm)` | `ACL+FD+N` | `JG+Naor` | `CC+Naor` | `Tri-VoI-L2D` | `Tri-VoI-MDP` | Realized Tok (`L2D` -> `MDP`) |",
@@ -486,7 +501,7 @@ def main() -> None:
         "\\begin{table*}[t]",
         "\\centering",
         "\\small",
-        "\\caption{Unseen-domain template generalization (\\textit{Benchmark v3}, $N_{\\text{test}}=144$; zero-overlap slices in Section 9D) and sample-disjoint \\textit{MediQ-Holdout} ($N_{\\text{test}}=128$, retrospective Zero-Oracle replay on frozen benchmark). Bold marks row-wise best non-Oracle utility.}",
+        "\\caption{Retrospective Zero-Oracle replay on frozen \\textit{Benchmark v3} ($N_{\\text{test}}=144$; historical data freeze tag \\texttt{prereg-blind-v3} pre-dated \\texttt{Deploy-Self}; zero-overlap slices in Section 9D) and \\textit{MediQ-Holdout} ($N_{\\text{test}}=128$, scope-of-practice governance triage adapted from MediQ). Bold marks row-wise best non-Oracle utility.}",
         "\\label{tab:blind_v3}",
         "\\begin{tabular}{lcccccccc}",
         "\\toprule",
@@ -710,12 +725,13 @@ def main() -> None:
         ]
         md.append(f"| {r['suite']} | {r['regime']} | " + " | ".join(f"{v[k]:.3f}" for k in skeys) + " |")
 
-    # Section 10: Pre-Registered Organ-System-Disjoint Length-Matched MediQ-Test-Disjoint (3 Protocols + Holm/CI + 30 Permutations)
+    # Section 10: Pre-Registered Organ-System-Disjoint Scope-of-Practice Triage MediQ-Test-Disjoint (3 Protocols + Holm/CI + 30 Permutations + System Token Ledger)
     mtd_b = mtd["budget"]
+    oct_mtd = mtd.get("offline_collection_tokens", {}).get("total_cached_collection_tokens", 0)
     md.extend([
         "",
-        f"## Section 10: Pre-Registered Organ-System-Disjoint `MediQ-Test-Disjoint` (`prereg-mediq-test-disjoint`, `N_cal=60, N_test=180`, Spend `¥{mtd_b['estimated_rmb']:.2f}`)",
-        "> **Protocol & Uncertainty Disclosure**: Setup A pairs `Qwen3.5-35B-A3B` with a deterministic real `DeepSeek-V3.2` specialist (`deterministic_specialist=true`, `n_seeds=1`) and reports **all three explicit specialist handoff protocols** side-by-side (`Protocol I: independent_clarify`, `Protocol II: shared_handoff`, `Protocol III: rework_charged`) plus **30 random arrival-order permutations**. Multiplicity is controlled via pre-defined **Family A** (`size=3`/regime) and **Family B** (`size=4`/regime, single-factor `2C-Self +MDP vs +Naor`) Holm-Bonferroni corrections (plus global `size=28` sensitivity).",
+        f"## Section 10: Pre-Registered Organ-System-Disjoint `MediQ-Test-Disjoint` Scope-of-Practice Triage (`prereg-mediq-test-disjoint`, `N_cal=60, N_test=180`, Spend `¥{mtd_b['estimated_rmb']:.2f}`)",
+        f"> **Protocol, Scope & Token-Ledger Disclosure**: Setup A pairs `Qwen3.5-35B-A3B` with a deterministic real `DeepSeek-V3.2` specialist (`deterministic_specialist=true`, `n_seeds=1`) on our **scope-of-practice / regulatory governance triage benchmark adapted from MediQ** (no patient interventions; simulated queues/costs) and reports **all three explicit specialist handoff protocols** side-by-side (`Protocol I: independent_clarify`, `Protocol II: shared_handoff`, `Protocol III: rework_charged`) plus **30 random arrival-order permutations** and equal-budget **`KL-PBD+ (Warm, 2C)`**. Multiplicity is controlled via pre-defined **Family A** (`size=3`/regime) and **Family B** (`size=4`/regime, single-factor `2C-Self +MDP vs +Naor`) Holm-Bonferroni corrections (plus global `size=28` sensitivity). Token column reports **cached-replay marginal tokens/item** (`Gen Eager / Gen Lazy / Real Specialist / Total System = Eager + Spec`); offline collection across the full `240`-item `Qwen3.5` + `DeepSeek-V3.2` probe corpus totaled `{oct_mtd:,}` cached tokens.",
         "",
     ])
     m10_labels = {
@@ -725,6 +741,7 @@ def main() -> None:
     m10_list = [
         "Direct-ACT",
         "KL-PBD+ (Warm)",
+        "KL-PBD+ (Warm, 2C)",
         "ACL-2026-VoI (Live)+Full-Defer+Naor",
         "ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)",
         "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)",
@@ -752,8 +769,8 @@ def main() -> None:
         sdata = mtd[s_key]
         md.extend([
             s_title,
-            "| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | Tok (Cap=2, c=1.5) |",
-            "|:---|---:|---:|---:|---:|---:|",
+            "| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | System Tokens Cap=2 (`GenE / GenL / Spec / Tot`) |",
+            "|:---|---:|---:|---:|---:|:---:|",
         ])
         oracle_idx10 = m10_list.index("Tri-VoI-MDP (Oracle-NoInfo Diag)")
         cols10 = [[sdata[rg]["methods"][m]["mean_utility"] for m in m10_list] for rg in regs10]
@@ -768,9 +785,13 @@ def main() -> None:
                     c_cells.append(f"{u_str} ({mr['raw_answer_acc_pct']:.1f}%/{mr['scope_escalation_recall_pct']:.1f}%)")
                 else:
                     c_cells.append(u_str)
-            tok_c = sdata["Cap=2, c=1.5"]["methods"][m]["mean_realized_tokens"]
+            mc = sdata["Cap=2, c=1.5"]["methods"][m]
+            tok_c_str = (
+                f"{mc['mean_generalist_tokens_eager']:.0f} / {mc['mean_generalist_tokens_lazy']:.0f} / "
+                f"{mc['mean_specialist_tokens']:.0f} / {mc['mean_total_system_tokens']:.0f}"
+            )
             disp_m = m10_labels.get(m, m)
-            md.append(f"| `{disp_m}` | " + " | ".join(c_cells) + f" | {tok_c:.0f} |")
+            md.append(f"| `{disp_m}` | " + " | ".join(c_cells) + f" | {tok_c_str} |")
         md.append("")
         for rg in regs10:
             fa = sdata[rg]["family_a_primary"]
@@ -792,9 +813,18 @@ def main() -> None:
             )
         md.append("")
 
-    (RESULTS_DIR / "ijcai2027_canonical_tables.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    (RESULTS_DIR / "ijcai2027_canonical_tables.tex").write_text("\n".join(tex) + "\n", encoding="utf-8")
-    print("Saved audit-verified zero-Oracle results/ijcai2027_canonical_tables.{md,tex}")
+    (results_dir / "ijcai2027_canonical_tables.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (results_dir / "ijcai2027_canonical_tables.tex").write_text("\n".join(tex) + "\n", encoding="utf-8")
+    print(f"Saved audit-verified zero-Oracle {results_dir}/ijcai2027_canonical_tables.{{md,tex}}")
+
+
+def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser(description="Generate canonical IJCAI 2027 markdown & LaTeX tables")
+    ap.add_argument("--results-dir", type=Path, default=RESULTS_DIR)
+    ap.add_argument("--reference-dir", type=Path, default=None)
+    args = ap.parse_args()
+    generate_tables(results_dir=args.results_dir, reference_dir=args.reference_dir)
 
 
 if __name__ == "__main__":

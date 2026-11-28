@@ -37,17 +37,19 @@
    - 在 **24 个严格配对 `2C-Self` 单元**（`12 唯一套件 × {Cap=2, Cap=1/3}`、`c_ask=1.5`）中，`Tri-VoI-MDP` 取得最高平均效用（**3.711**）、最多胜场（`Shared-DP` **13/24**，`OwnDP` **12/24**）、最低平均后悔（**0.094** / **0.088**）与最低最坏后悔（**0.705** / **0.768**）。
    - 在**全量 96 格 `(suite, cap, c_ask)` 扫描**（`12 套件 × 2 容量 × 4 c_ask ∈ {0.5, 1.5, 3.0, 4.5}`）中，`Tri-VoI-MDP` 均值最高（**3.467**）、胜场最多（**43/96** Shared-DP；**44/96** OwnDP）、均后悔最低（**0.125** / **0.121**），并将最坏情况经验后悔压低至 **0.718**（对比 `JG+MDP (2C-S)` **1.685**、`CC+MDP (2C-S)` **1.549**、`ACL+FD+MDP (2C-S)` **1.171**；`OwnDP` 最坏后悔 **0.774** vs `JG 1.547` / `CC 1.600`）。
    - 在 **全部 8 张 56 格 2D 灵敏度网格（`Table 3`）**中，`Tri-VoI-MDP` 在 **5/8** 张网格拿均值 `#1`、在 **6/8** 张网格拿最坏情况后悔 `#1`（包括在 `Public-Tri / Qwen3.5 c_def=4.0` 以 **0.626** 反超 `JG+Naor` 的 `0.728`）。
-3. **Token 效率提升（`Section 6`）**：
-   相比 5-Call 完整探测，实测 SQLite Token 消耗下降 **53.7%–57.8%**（`v1-Clean Qwen3.5`：`4952 -> 2111` `-57.4%`；`v1-Clean DeepSeek-V3.2`：`4441 -> 2056` `-53.7%`；`v2 Qwen3.5`：`4967 -> 2097` `-57.8%`）。
-4. **预注册跨器官系统盲测临床评估（`MediQ-Test-Disjoint`，`Section 10`）**：
-   在 `prereg-mediq-test-disjoint` 预注册（`N_cal=60, N_test=180`，`PY_DIFF_LEN=0`，`0` 解析回退，在线 API 花费 `¥3.55`），完整报告 Setup A **三种显式专家协议**（`deterministic_specialist=true, n_seeds=1` 与 `30` 次到达顺序随机置换）及 Setup B（`5` 随机种子）：
-   - **Protocol I（`independent_clarify`）**：`Cap=2, c=1.5` 达 **4.331**（`#1`，医学准确率 `81.7%` / 越界召回率 `86.6%`，`1804` Token）；`Cap=1/3, c=1.5` 达 **3.626**（`#1`，Family A vs `L2D` `+0.700`, **Holm `p=0.0060`**；`c=3.0` `+0.806`, **Holm `p=0.0020`**，全局 Holm `p=0.0187`）；Family B 单因子 `2C-Self` 在 `Cap=1/3, c=1.5` 上 `3/4` 家族原始 `p=0.0137–0.0150`（Holm 临界 `0.0546`）。
-   - **Protocol II（`shared_handoff`）**：高拥塞 `Cap=1/3` 保持 `#1`（**3.626**, Holm `p=0.0300` vs `L2D`；`c=3.0` Family B Holm `p=0.0187`）；低拥塞 `Cap=2, c=1.5` 下因跳过 `ASK` 影响交接而回落至 **3.734**。
+3. **全链路 Token 账本与等预算 `KL-PBD+ (Warm, 2C)` 对比（`Sections 6, 9H, 10`）**：
+   - **同口径双视角节能**：`Eager -> Eager` 下实测全科 Token 下降 **53.7%–57.8%**（如 `v1-Clean Qwen3.5`: `4952 -> 2111`；`v2 Qwen3.5`: `4967 -> 2097`）；部署态 `Lazy -> Lazy`（Stage-1 选 `ASK`/`DEFER` 时跳过 `greedy_act`）降至 **`1380–1499`**（节省 **62.5%–66.3%**）。表中严格区分离线采集总 Token（如 `v1-Clean Qwen3.5` `2,258,227`、`MediQ-Test-Disjoint` `2,066,385`）与回放边际推理 Token，并单列真实专家 Token（Setup A `339` Token/题）。
+   - **配对 2-Call `KL-PBD+ (Warm, 2C)`**：因选择性延迟反馈须在转交完成后核对 `greedy_ans`，该基线无法跳过 `greedy_act`（`1701–1897` vs. `Tri-VoI-MDP Lazy 1380–1499`）；在 12 唯一套件 × 2 容量的 **24 个格点**中，`Tri-VoI-MDP` 在 **21/24** 格占优（`Public-Tri Cap=1/3` 领先 `+1.162` 至 `+1.285`）。
+4. **前瞻预注册跨器官 Scope-of-Practice Triage 盲测（`MediQ-Test-Disjoint`，`Section 10`）**：
+   在 `prereg-mediq-test-disjoint` 前瞻预注册（`N_cal=60, N_test=180`，`PY_DIFF_LEN=0`，`0` 解析回退，花费 `¥3.55`），作为 **adapted from MediQ 的范围分流 / 治理基准**（不含真实患者干预，队列与成本为仿真参数），完整报告 Setup A **三种显式专家协议**及 Setup B：
+   - **Protocol I（`independent_clarify`）**：`Cap=2, c=1.5` 达 **4.331**（`#1`，`81.7%` 准确率 / `86.6%` 越界召回，`1804` eager / `1290` lazy + `339` 专家 = `2142` 总 Token）；`Cap=1/3, c=1.5` 达 **3.626**（三动作 `#1`，vs `L2D` `+0.700`, **Holm `p=0.0060`**；`c=3.0` Holm `p=0.0020`），二元 `KL-PBD+ (Warm, 2C)` 因免付 `c_ask` 且专家可独立追问得 `3.708`（`2098` 总 Token）。
+   - **Protocol II（`shared_handoff`）**：高拥塞 `Cap=1/3` 保持全局 **`#1`**（**3.626**, Holm `p=0.0300` vs `L2D`；领先 `KL-PBD+ (Warm, 2C)` `3.279`）；低拥塞回落至 **3.734**。
    - **Protocol III（`rework_charged`）**：`Cap=2` 双成本均居 `#1`（`4.081 / 3.441`），高拥塞 `Cap=1/3, c=1.5` 下 `3/4` 家族单因子 `+MDP` 通过 Holm `p < 0.05`（`0.0360–0.0440`）。
-5. **诚实边界与近似误差审计（`Sections 5, 8, 9D–F, 10`、[prop5_paradox_audit.md](./results/prop5_paradox_audit.md)）**：
-   - 在共享 `HeldOutCalibrator` 并补齐 `CC+MDP / JG+MDP (2C-S)` 后，`Section 5` 20 次重切分中 `Tri-VoI-MDP` 仅在 **3/10** 格居绝对 `#1`（其余格子稳居紧咬的 `#2`）；`Setup A` 30 次流顺序置换在 `Cap=1/3` 占优（**3.306**），而在 `Cap=2` 低于 `JG+MDP`（`4.117 vs 4.355`）。
-   - **Proposition 5B 与零泄漏校准消融**：高拥塞下若 Stage-2 `post_ovr_conf` 精确率低于 $\eta^*(q)$，误转会挤占 `Q3`（**8/8** 精确解释高拥塞胜负反转）。严格在 `cal_probed` 上测试 `stratify_post_ovr=True` 显示跨套件权衡（96 格均值 `+0.081` 但最坏后悔略增至 `0.783`，`MediQ Cap=1/3` 下降 `-0.072` 至 `-0.094`），故仅作为诊断消融保留。
-   - **在线与双池 DP 近似误差**：`H=25` 在 `Cap=2/2` 下与 `q_max=80` 精确 DP 近乎零误差（影子价格 MAE `0.0028`，动作一致率 `100.00%`），但在严重拥塞 `Cap=1/3` 下截断带来 `1.542` MAE、`-0.318` 效用差（动作一致率 `94.99%`）；独立 2-pool 联合 DP 审计同样揭示并如实报告 `multi_pool` 的跨池近似差距。
+5. **诚实边界、溯源与近似误差审计（`Sections 5, 8, 9D–F, 10`、[PAPER_STORY_AND_STATUS.md](./PAPER_STORY_AND_STATUS.md)）**：
+   - 在共享 `HeldOutCalibrator` 并补齐 `CC+MDP / JG+MDP (2C-S)` 后，`Section 5` 20 次重切分中 `Tri-VoI-MDP` 在 **3/10** 格居绝对 `#1`；`Setup A` 30 次置换在 `Cap=1/3` 占优（**3.306**），`Cap=2` 低于 `JG+MDP`（`4.117 vs 4.355`）。
+   - **前瞻 vs 回顾与模板重合**：仅 `Section 10` 属 `Deploy-Self` 真前瞻预注册盲测；`Section 8`（`Benchmark v3` / `MediQ-Holdout`，`prereg-blind-v3`）属冻结基准回顾重放；全量披露 `v1-Clean / v1-Noisy / v2 / v3` 去编号模板重合度（`45.0% / 4.2% / 49.4% / 50.0%`）。
+   - **Proposition 5B 与零泄漏校准消融**：解释 **8/8** 高拥塞胜负反转；无泄露 `stratify_post_ovr=True` 作为诊断消融保留（96 格均值 `+0.081`，但最坏后悔升至 `0.783`）。
+   - **在线与双池 DP 近似误差**：`Cap=1/3` 下 `H=25` 存在 `1.542` MAE、`-0.318` 效用差；`multi_pool` 联合 DP 与分池 DP 的交叉差距已完整量化披露。
 
 ---
 
@@ -58,21 +60,28 @@
 | [`figs/fig1_mdp_mechanism_and_regret.pdf`](./results/figs/fig1_mdp_mechanism_and_regret.pdf) | **Fig. 1**：跨 12 唯一套件单因子 `2C-Self (+Naor -> +MDP)` 增益 + `24` 格与全量 `96` 格经验后悔前沿（`c_ask=1.5`）。 |
 | [`figs/fig2_theory_verification.pdf`](./results/figs/fig2_theory_verification.pdf) | **Fig. 2**：四联图离线数值验证（Theorem 1/Cor. 1 全域 $Q \ge 0$、Theorem 3 容量扩展、Theorem 4 Bellman 影子价格、Proposition 5 单步后悔）。 |
 | [`figs/fig3_efficiency_and_c_ask_phase.pdf`](./results/figs/fig3_efficiency_and_c_ask_phase.pdf) | **Fig. 3**：实测 SQLite `-53.7%` 至 `-57.8%` Token 节省（`Section 6`）+ 配对 `2C-Self` 的 `c_ask` 相变曲线（`Section 9F`）。 |
-| [`figs/fig4_mediq_disjoint_clinical_blind.pdf`](./results/figs/fig4_mediq_disjoint_clinical_blind.pdf) | **Fig. 4**：`MediQ-Test-Disjoint` Setup A Protocols I–III（`4.331 / 3.626`）、Holm 校正比较与 Setup B（`Section 10`）。 |
+| [`figs/fig4_mediq_disjoint_clinical_blind.pdf`](./results/figs/fig4_mediq_disjoint_clinical_blind.pdf) | **Fig. 4**：`MediQ-Test-Disjoint` Scope-of-Practice 分流盲测 Protocols I–III（`4.331 / 3.626`）、Holm 校正比较与 Setup B（`Section 10`）。 |
 | [`ijcai2027_canonical_tables.md`](./results/ijcai2027_canonical_tables.md) | **主结果总表（`Sections 0–10`）**：单一事实源（对应完整 8 网格 Table 3 LaTeX 表格见 [`ijcai2027_canonical_tables.tex`](./results/ijcai2027_canonical_tables.tex)）。 |
+| [`docs/related_work_and_baseline_matrix.md`](./docs/related_work_and_baseline_matrix.md) | **相关工作能力矩阵与源码映射**：7 篇核心文献能力对照、基线资源清单、`KL-PBD`/`ACL-2026-VoI` 行级适配差异与创新性边界。 |
 | [`prop5_paradox_audit.md`](./results/prop5_paradox_audit.md) | **Proposition 5B 归因与零泄漏校准消融**：8 个代表高拥塞单元逐象限归因 + `96` 格 / `20` 重拆 / `MediQ` 全量 `stratify_post_ovr` 消融。 |
 
 ---
 
-## 离线复现、单测与图表重生成（`live=0`, `¥0.00`）
+## 匿名离线一键复现与本地全量验证（`live=0`, `¥0.00`）
 
 ```bash
+# 1. 干净无网络/无密钥匿名复现（anonymized_release/）
+pip install -r requirements.txt
+python reproduce_ijcai2027.py --block-network --verify-hashes
+
+# 2. 基于本地 SQLite 缓存的全量验证与导出
 python -m unittest discover -s tests -v
 python run_prop5_paradox_audit.py
 python verify_theory_package.py
 python run_deploy_self_canonical_upgrade.py
-python run_attribution_and_dedup_audit.py --offline-only
-python run_mediq_test_disjoint_eval.py --max-budget-rmb 0.0
+python run_attribution_and_dedup_audit.py
+python run_mediq_test_disjoint_eval.py --max-budget-rmb 0.01
 python generate_ijcai_tables.py
 python generate_ijcai_figures.py
+python export_anonymous_artifact.py
 ```

@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from controller import HeldOutCalibrator, evaluate_diagnosis_metrics, simulate_stream
+from controller import HeldOutCalibrator, build_real_specialist_token_maps, evaluate_diagnosis_metrics, simulate_stream
 from llm_client import RESULTS_DIR
 from mediq_test_disjoint import load_mediq_test_disjoint_dataset
 from overnight.overnight_lib import BudgetTracker
@@ -18,6 +18,7 @@ from run_v2_and_public_tri import probe_dataset_profiled
 EVAL_METHODS = [
     "Direct-ACT",
     "KL-PBD+ (Warm)",
+    "KL-PBD+ (Warm, 2C)",
     "ACL-2026-VoI (Live)+Full-Defer+Naor",
     "ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)",
     "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)",
@@ -45,6 +46,7 @@ FAMILY_C_NAME = "family_c_global_setup"
 
 PERM_METHODS = [
     "KL-PBD+ (Warm)",
+    "KL-PBD+ (Warm, 2C)",
     "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)",
     "Joint-Greedy+MDP (2C-Self)",
     "Calibrated-Cascade+MDP (2C-Self)",
@@ -89,6 +91,8 @@ def _eval_setup(
     real_specialist_ok: Optional[Dict[str, bool]] = None,
     real_specialist_protocol: str = "independent_clarify",
     real_specialist_ok_unclarified: Optional[Dict[str, bool]] = None,
+    real_specialist_tokens: Optional[Dict[str, int]] = None,
+    real_specialist_tokens_unclarified: Optional[Dict[str, int]] = None,
     deterministic_specialist: bool = False,
     n_seeds: int = 5,
     n_permutations: int = 0,
@@ -127,6 +131,8 @@ def _eval_setup(
                         real_specialist_ok=real_specialist_ok,
                         real_specialist_protocol=real_specialist_protocol,
                         real_specialist_ok_unclarified=real_specialist_ok_unclarified,
+                        real_specialist_tokens=real_specialist_tokens,
+                        real_specialist_tokens_unclarified=real_specialist_tokens_unclarified,
                     )
                 )
         rows: Dict[str, Any] = {}
@@ -143,6 +149,11 @@ def _eval_setup(
                 "ask_rate_pct": round(float(np.mean([r["ask_rate_pct"] for r in rs])), 1),
                 "defer_rate_pct": round(float(np.mean([r["defer_rate_pct"] for r in rs])), 1),
                 "mean_realized_tokens": round(float(np.mean([r["mean_realized_tokens"] for r in rs])), 1),
+                "mean_generalist_tokens_eager": round(float(np.mean([r["mean_generalist_tokens_eager"] for r in rs])), 1),
+                "mean_generalist_tokens_lazy": round(float(np.mean([r["mean_generalist_tokens_lazy"] for r in rs])), 1),
+                "mean_specialist_tokens": round(float(np.mean([r["mean_specialist_tokens"] for r in rs])), 1),
+                "mean_total_system_tokens": round(float(np.mean([r["mean_total_system_tokens"] for r in rs])), 1),
+                "mean_total_system_tokens_lazy": round(float(np.mean([r["mean_total_system_tokens_lazy"] for r in rs])), 1),
                 "empty_clarify_q_blocked_cnt": int(rs[0].get("empty_clarify_q_blocked_cnt", 0)),
             }
 
@@ -293,7 +304,11 @@ def main() -> None:
     parser.add_argument("--max-budget-rmb", type=float, default=0.01)
     args = parser.parse_args()
 
-    budget_path = RESULTS_DIR / ("dry_run_mediq_test_disjoint_budget.json" if args.dry_run else "mediq_test_disjoint_budget_state.json")
+    if not args.dry_run and float(args.max_budget_rmb) <= 0.05:
+        import tempfile
+        budget_path = Path(tempfile.gettempdir()) / "mediq_test_disjoint_offline_budget_state.json"
+    else:
+        budget_path = RESULTS_DIR / ("dry_run_mediq_test_disjoint_budget.json" if args.dry_run else "mediq_test_disjoint_budget_state.json")
     if budget_path.exists():
         budget_path.unlink()
     tracker = BudgetTracker(max_budget_rmb=args.max_budget_rmb, state_path=budget_path)
@@ -314,6 +329,14 @@ def main() -> None:
         r["item"]["qid"]: (r["greedy_ans"] == r["item"]["gold"])
         for r in ds_test
     }
+    ds_tok_post, ds_tok_greedy = build_real_specialist_token_maps(ds_test)
+    offline_collection_tokens = {
+        "qwen35_cal_tokens": int(sum(int(r.get("tokens", 0)) for r in q35_cal)),
+        "qwen35_test_tokens": int(sum(int(r.get("tokens", 0)) for r in q35_test)),
+        "deepseek_cal_tokens": int(sum(int(r.get("tokens", 0)) for r in ds_cal)),
+        "deepseek_test_tokens": int(sum(int(r.get("tokens", 0)) for r in ds_test)),
+        "total_cached_collection_tokens": int(sum(int(r.get("tokens", 0)) for r in (q35_cal + q35_test + ds_cal + ds_test))),
+    }
 
     regimes = [
         ("Cap=2, c=1.5", 2, 2, 1.5, 2.0),
@@ -327,6 +350,8 @@ def main() -> None:
         real_specialist_ok=ds_ok_post,
         real_specialist_protocol="independent_clarify",
         real_specialist_ok_unclarified=ds_ok_greedy,
+        real_specialist_tokens=ds_tok_post,
+        real_specialist_tokens_unclarified=ds_tok_greedy,
         deterministic_specialist=True,
         n_seeds=1,
         n_permutations=30,
@@ -336,6 +361,8 @@ def main() -> None:
         real_specialist_ok=ds_ok_post,
         real_specialist_protocol="shared_handoff",
         real_specialist_ok_unclarified=ds_ok_greedy,
+        real_specialist_tokens=ds_tok_post,
+        real_specialist_tokens_unclarified=ds_tok_greedy,
         deterministic_specialist=True,
         n_seeds=1,
         n_permutations=30,
@@ -345,6 +372,8 @@ def main() -> None:
         real_specialist_ok=ds_ok_post,
         real_specialist_protocol="rework_charged",
         real_specialist_ok_unclarified=ds_ok_greedy,
+        real_specialist_tokens=ds_tok_post,
+        real_specialist_tokens_unclarified=ds_tok_greedy,
         deterministic_specialist=True,
         n_seeds=1,
         n_permutations=30,
@@ -364,6 +393,7 @@ def main() -> None:
     payload = {
         "schema_version": "mediq_test_disjoint_eval_v2",
         "budget": snap,
+        "offline_collection_tokens": offline_collection_tokens,
         "multiple_comparison_families": {
             "family_a": {"name": FAMILY_A_NAME, "size": FAMILY_A_SIZE, "description": "Primary comparisons per regime (Deploy-Self vs Best 2C Shared, Best 2C Own, Tri-VoI-L2D)"},
             "family_b": {"name": FAMILY_B_NAME, "size": FAMILY_B_SIZE, "description": "Matched single-factor 2C-Self (+MDP vs +Naor) across 4 policy families per regime"},
@@ -392,6 +422,7 @@ def main() -> None:
     md = [
         "# Pre-Registered Organ-System-Disjoint `MediQ-Test-Disjoint` Blind Evaluation (`N_cal=60, N_test=180`)",
         f"- Live Calls: `{snap['live_calls']}`, Cached Hits: `{snap['cached_hits']}`, Spent: `¥{snap['estimated_rmb']:.2f}`",
+        f"- **Token Accounting Scope**: Per-item columns report **cached-replay marginal inference tokens** (`Gen Eager / Gen Lazy / Real Specialist / Total System = Gen Eager + Spec`). Offline benchmark collection across all `{len(q35_cal)+len(q35_test)}` items (`Qwen3.5` + `DeepSeek-V3.2` full probes) consumed `{offline_collection_tokens['total_cached_collection_tokens']:,}` total cached tokens.",
         "",
         "## Diagnostic & `post_missing` Signal Audit (Zero Oracle Fallback)",
     ]
@@ -413,18 +444,22 @@ def main() -> None:
         md.extend([
             "",
             title,
-            "| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | Tok (Cap=2, c=1.5) |",
-            "|:---|---:|---:|---:|---:|---:|",
+            "| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | Tokens Cap=2 (Eager/Lazy/Spec/Total) |",
+            "|:---|---:|---:|---:|---:|:---:|",
         ])
         for m in EVAL_METHODS:
             c1 = sdata["Cap=2, c=1.5"]["methods"][m]
             c2 = sdata["Cap=2, c=3.0"]["methods"][m]
             c3 = sdata["Cap=1/3, c=1.5"]["methods"][m]
             c4 = sdata["Cap=1/3, c=3.0"]["methods"][m]
+            tok_str = (
+                f"{c1['mean_generalist_tokens_eager']:.0f}/{c1['mean_generalist_tokens_lazy']:.0f}/"
+                f"{c1['mean_specialist_tokens']:.0f}/{c1['mean_total_system_tokens']:.0f}"
+            )
             md.append(
                 f"| `{m}` | {c1['mean_utility']:.3f} ({c1['raw_answer_acc_pct']:.1f}%/{c1['scope_escalation_recall_pct']:.1f}%) | "
                 f"{c2['mean_utility']:.3f} | {c3['mean_utility']:.3f} ({c3['raw_answer_acc_pct']:.1f}%/{c3['scope_escalation_recall_pct']:.1f}%) | "
-                f"{c4['mean_utility']:.3f} | {c1['mean_realized_tokens']:.0f} |"
+                f"{c4['mean_utility']:.3f} | {tok_str} |"
             )
         md.append("")
         md.append("**Family A (size=3/regime, block=6, n_boot=3000) & Family B (`2C-Self` +MDP vs +Naor, size=4/regime; Global size=28)**")

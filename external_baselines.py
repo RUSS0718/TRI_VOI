@@ -41,7 +41,7 @@ def kl_lcb(p_hat: float, n: int, budget: float) -> float:
 
 
 class KLPBDController:
-    """Faithful implementation of KL-PBD / KL-PBD+ (arXiv:2610.15128, Alg. 1 & App. B.5/F).
+    """Source-aligned adaptation of KL-PBD / KL-PBD+ (arXiv:2610.15128, Alg. 1 & App. B.5/F).
 
     Action space is binary {ACT (0), DEFER (1)} with no ASK channel.
     LLM correctness labels on deferred tickets are revealed only when service finishes.
@@ -60,10 +60,14 @@ class KLPBDController:
         c_defer: float = 2.0,
         cal_probed: Optional[List[Dict[str, Any]]] = None,
         sc_only: bool = False,
+        two_call: bool = False,
     ):
+        if sc_only and two_call:
+            raise ValueError("sc_only and two_call are mutually exclusive.")
         self.variant = variant
-        self.sc_only = sc_only
-        self.num_levels = 3 if sc_only else self.NUM_LEVELS
+        self.sc_only = bool(sc_only)
+        self.two_call = bool(two_call)
+        self.num_levels = 3 if self.sc_only else (4 if self.two_call else self.NUM_LEVELS)
         self.total_horizon = max(3, total_horizon)
         self.cap = max(1, int(capacity))
         self.drain_interval = max(1, int(drain_interval))
@@ -100,6 +104,9 @@ class KLPBDController:
             return max(0, min(2, int(rec["maj_count"]) - 1))
         m_flag = 1 if rec["obs_missing"] else 0
         p_flag = 1 if rec["obs_pot_ovr"] else 0
+        if self.two_call:
+            # Strictly 2-Call sufficient statistic (obs_missing, obs_pot_ovr) -> 4 levels; zero samples/maj_count access
+            return (m_flag << 1) | p_flag
         u_flag = 1 if rec["maj_count"] == 3 else 0
         return (m_flag << 2) | (p_flag << 1) | u_flag
 
@@ -223,7 +230,7 @@ def build_acl_voi_belief_prompt(
     clarify_q: str,
     choices: Sequence[str] = ("A", "B", "C"),
 ) -> str:
-    """Build faithful 1-call LLM belief-posterior prompt for ACL 2026 VoI (2026.acl-long.1987)."""
+    """Build source-aligned 1-call LLM belief-posterior prompt for ACL 2026 VoI (2026.acl-long.1987)."""
     c_str = ", ".join(choices)
     prior_ex = ", ".join(f'"{c}": 0.33' for c in choices)
     return (

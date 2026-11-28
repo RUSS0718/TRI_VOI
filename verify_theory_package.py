@@ -1,17 +1,17 @@
+import argparse
 import json
 import math
 import random
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from benchmark import build_cscw_benchmark, build_cscw_expansion_batch
-from controller import HeldOutCalibrator, probe_dataset, simulate_stream, solve_3action_mdp_shadow_prices
+from controller import HeldOutCalibrator, simulate_stream, solve_3action_mdp_shadow_prices
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -19,15 +19,25 @@ THEORY_DIR = BASE_DIR / "results" / "theory"
 THEORY_DIR.mkdir(parents=True, exist_ok=True)
 FIGS_DIR = BASE_DIR / "results" / "figs"
 FIGS_DIR.mkdir(parents=True, exist_ok=True)
+_PDF_META = {"Creator": "tri_voi_repro", "Producer": "matplotlib", "CreationDate": None}
 
 
-def verify_theorem_1_and_corollary_1() -> Dict[str, Any]:
+def verify_theorem_1_and_corollary_1(
+    cal_p_override: Optional[List[Dict[str, Any]]] = None,
+    test_p_override: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
     """Verify 3-outcome slopes (+p_res*gamma, -p_ovr_after*gamma, 0), 200-seed MC rollout, and Corollary 1 rework shift."""
-    cal_full, test_180 = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
-    test_ext = build_cscw_expansion_batch(n_per_quad=45, seed=2028, idx_offset=240)
-    m_id = "Qwen/Qwen3.5-35B-A3B"
-    cal_p = probe_dataset(cal_full, m_id, dry_run=False, workers=1)
-    test_p = probe_dataset(test_180 + test_ext, m_id, dry_run=False, workers=1)
+    if cal_p_override is not None and test_p_override is not None:
+        cal_p = cal_p_override
+        test_p = test_p_override
+    else:
+        from benchmark import build_cscw_benchmark, build_cscw_expansion_batch
+        from controller import probe_dataset
+        cal_full, test_180 = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
+        test_ext = build_cscw_expansion_batch(n_per_quad=45, seed=2028, idx_offset=240)
+        m_id = "Qwen/Qwen3.5-35B-A3B"
+        cal_p = probe_dataset(cal_full, m_id, dry_run=False, workers=1)
+        test_p = probe_dataset(test_180 + test_ext, m_id, dry_run=False, workers=1)
     calib = HeldOutCalibrator(cal_p)
 
     r_ok, r_err = 10.0, -10.0
@@ -203,14 +213,22 @@ def verify_theorem_1_and_corollary_1() -> Dict[str, Any]:
     }
 
 
-def verify_theorem_2() -> Dict[str, Any]:
+def verify_theorem_2(
+    glm_override: Tuple[Optional[List[Dict[str, Any]]], Optional[List[Dict[str, Any]]]] = (None, None),
+    q8_override: Tuple[Optional[List[Dict[str, Any]]], Optional[List[Dict[str, Any]]]] = (None, None),
+) -> Dict[str, Any]:
     """Verify Theorem 2 miscalibration bound & Finite-Sample EB scaling on cached GLM-4.5-Air and Qwen3-8B."""
-    cal_full, test_180 = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
-    test_ext = build_cscw_expansion_batch(n_per_quad=45, seed=2028, idx_offset=240)
-    all_items = cal_full + test_180 + test_ext
-
-    glm_all = probe_dataset(all_items, "zai-org/GLM-4.5-Air", dry_run=False, workers=1)
-    qwen8b_all = probe_dataset(all_items, "Qwen/Qwen3-8B", dry_run=False, workers=1)
+    if glm_override[0] is not None and glm_override[1] is not None and q8_override[0] is not None and q8_override[1] is not None:
+        glm_all = glm_override[0] + glm_override[1]
+        qwen8b_all = q8_override[0] + q8_override[1]
+    else:
+        from benchmark import build_cscw_benchmark, build_cscw_expansion_batch
+        from controller import probe_dataset
+        cal_full, test_180 = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
+        test_ext = build_cscw_expansion_batch(n_per_quad=45, seed=2028, idx_offset=240)
+        all_items = cal_full + test_180 + test_ext
+        glm_all = probe_dataset(all_items, "zai-org/GLM-4.5-Air", dry_run=False, workers=1)
+        qwen8b_all = probe_dataset(all_items, "Qwen/Qwen3-8B", dry_run=False, workers=1)
 
     # Exact Oracle parameter estimates on full N=420 for GLM to measure empirical eps_p and eps_pi
     by_q = defaultdict(list)
@@ -306,7 +324,9 @@ def verify_theorem_2() -> Dict[str, Any]:
     }
 
 
-def verify_theorem_3() -> Dict[str, Any]:
+def verify_theorem_3(
+    v1_override: Tuple[Optional[List[Dict[str, Any]]], Optional[List[Dict[str, Any]]]] = (None, None),
+) -> Dict[str, Any]:
     """Verify Foster-Lyapunov stability-region expansion and non-zero ASK latency tau_ask."""
     rng = random.Random(2027)
     # Discrete-event queue stability sweep
@@ -428,10 +448,15 @@ def verify_theorem_3() -> Dict[str, Any]:
         })
 
     # Empirical simulate_stream queue-backlog & accuracy sweep across mu in {2.0, 1.0, 0.5, 0.33}
-    cal_v1, test_v1a = build_cscw_benchmark(15, 45, 2027)
-    test_v1 = test_v1a + build_cscw_expansion_batch(45, 2028, 240)
-    q35_cal = probe_dataset(cal_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
-    q35_test = probe_dataset(test_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
+    if v1_override[0] is not None and v1_override[1] is not None:
+        q35_cal, q35_test = v1_override
+    else:
+        from benchmark import build_cscw_benchmark, build_cscw_expansion_batch
+        from controller import probe_dataset
+        cal_v1, test_v1a = build_cscw_benchmark(15, 45, 2027)
+        test_v1 = test_v1a + build_cscw_expansion_batch(45, 2028, 240)
+        q35_cal = probe_dataset(cal_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
+        q35_test = probe_dataset(test_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
     q35_eb = HeldOutCalibrator(q35_cal)
     stream_mu_rows = []
     for mu_lbl, cap, di in [("2.00", 2, 1), ("1.00", 2, 2), ("0.50", 1, 2), ("0.33", 1, 3)]:
@@ -876,12 +901,19 @@ def _audit_online_vs_exact_stream(
     }
 
 
-def verify_theorem_4() -> Dict[str, Any]:
+def verify_theorem_4(
+    v1_override: Tuple[Optional[List[Dict[str, Any]]], Optional[List[Dict[str, Any]]]] = (None, None),
+) -> Dict[str, Any]:
     """Verify Theorem 4: shadow-price bounds, independent exact DP cross-check, online approx & 2-pool joint audits."""
-    cal_v1, test_v1a = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
-    test_v1 = test_v1a + build_cscw_expansion_batch(n_per_quad=45, seed=2028, idx_offset=240)
-    q35_cal = probe_dataset(cal_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
-    q35_test = probe_dataset(test_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
+    if v1_override[0] is not None and v1_override[1] is not None:
+        q35_cal, q35_test = v1_override
+    else:
+        from benchmark import build_cscw_benchmark, build_cscw_expansion_batch
+        from controller import probe_dataset
+        cal_v1, test_v1a = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
+        test_v1 = test_v1a + build_cscw_expansion_batch(n_per_quad=45, seed=2028, idx_offset=240)
+        q35_cal = probe_dataset(cal_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
+        q35_test = probe_dataset(test_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
     calib = HeldOutCalibrator(q35_cal)
     omega = (0.25, 0.25, 0.25, 0.25)
     gamma = 0.85
@@ -979,10 +1011,17 @@ def verify_theorem_4() -> Dict[str, Any]:
     }
 
 
-def verify_proposition_5() -> Dict[str, Any]:
+def verify_proposition_5(
+    v1_override: Tuple[Optional[List[Dict[str, Any]]], Optional[List[Dict[str, Any]]]] = (None, None),
+) -> Dict[str, Any]:
     """Verify Proposition 5: exact one-step regret decomposition Regret_CC and Delta_opt across (c_ask, Q)."""
-    cal_v1, _ = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
-    q35_cal = probe_dataset(cal_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
+    if v1_override[0] is not None:
+        q35_cal = v1_override[0]
+    else:
+        from benchmark import build_cscw_benchmark
+        from controller import probe_dataset
+        cal_v1, _ = build_cscw_benchmark(n_cal_per_quad=15, n_test_per_quad=45, seed=2027)
+        q35_cal = probe_dataset(cal_v1, "Qwen/Qwen3.5-35B-A3B", dry_run=False, workers=1)
     calib = HeldOutCalibrator(q35_cal)
     r_ok, r_err, gamma, p_e, c_def = 10.0, -10.0, 0.85, 0.90, 2.0
     u_def0 = p_e * r_ok + (1.0 - p_e) * r_err - c_def
@@ -1039,7 +1078,7 @@ def verify_proposition_5() -> Dict[str, Any]:
     return {"bucket_true_true_rows": rows}
 
 
-def verify_proposition_5b() -> Dict[str, Any]:
+def verify_proposition_5b(audit_path: Optional[Path] = None) -> Dict[str, Any]:
     """Verify Proposition 5B analytical identity + empirical 8-cell congestion misdiagnosis predictions."""
     u_tp, u_fp = -8.0, 8.0
     p_e, r_ok, r_err, c_def, gamma = 0.76, 10.0, -10.0, 2.0, 0.85
@@ -1068,7 +1107,7 @@ def verify_proposition_5b() -> Dict[str, Any]:
                     "delta_net_s2": round(rhs, 4),
                 })
 
-    audit_path = BASE_DIR / "results" / "prop5_paradox_audit.json"
+    audit_path = audit_path or (BASE_DIR / "results" / "prop5_paradox_audit.json")
     emp_rows = []
     if audit_path.exists():
         audit_data = json.loads(audit_path.read_text(encoding="utf-8"))
@@ -1099,6 +1138,7 @@ def plot_fig2(
     t3: Dict[str, Any],
     t4: Dict[str, Any],
     p5: Dict[str, Any],
+    figs_dir: Path = FIGS_DIR,
 ) -> None:
     plt.rcParams.update({
         "font.size": 9,
@@ -1190,21 +1230,37 @@ def plot_fig2(
     ax.grid(alpha=0.25)
     ax.legend(loc="upper left", frameon=True, ncol=2, fontsize=7.0)
 
-    out_pdf = FIGS_DIR / "fig2_theory_verification.pdf"
-    out_png = FIGS_DIR / "fig2_theory_verification.png"
-    fig.savefig(out_pdf, bbox_inches="tight")
-    fig.savefig(out_png, bbox_inches="tight")
+    out_pdf = figs_dir / "fig2_theory_verification.pdf"
+    out_png = figs_dir / "fig2_theory_verification.png"
+    figs_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_pdf, bbox_inches="tight", metadata=_PDF_META)
+    fig.savefig(out_png, bbox_inches="tight", metadata={"Software": "tri_voi_repro"})
     plt.close(fig)
 
 
-def main() -> None:
-    t1 = verify_theorem_1_and_corollary_1()
-    t2 = verify_theorem_2()
-    t3 = verify_theorem_3()
-    t4 = verify_theorem_4()
-    p5 = verify_proposition_5()
-    p5b = verify_proposition_5b()
-    plot_fig2(t1, t2, t3, t4, p5)
+def run_theory_package(
+    *,
+    results_dir: Optional[Path] = None,
+    trajectories_override: Optional[Dict[str, Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]] = None,
+    prop5_audit_json: Optional[Path] = None,
+) -> Dict[str, Any]:
+    out_results = results_dir or (BASE_DIR / "results")
+    theory_dir = out_results / "theory"
+    figs_dir = out_results / "figs"
+    theory_dir.mkdir(parents=True, exist_ok=True)
+    figs_dir.mkdir(parents=True, exist_ok=True)
+
+    v1_c, v1_t = trajectories_override.get("v1_clean", (None, None)) if trajectories_override else (None, None)
+    glm_c, glm_t = trajectories_override.get("v1_glm", (None, None)) if trajectories_override else (None, None)
+    q8_c, q8_t = trajectories_override.get("v1_q8b", (None, None)) if trajectories_override else (None, None)
+
+    t1 = verify_theorem_1_and_corollary_1(cal_p_override=v1_c, test_p_override=v1_t)
+    t2 = verify_theorem_2(glm_override=(glm_c, glm_t), q8_override=(q8_c, q8_t))
+    t3 = verify_theorem_3(v1_override=(v1_c, v1_t))
+    t4 = verify_theorem_4(v1_override=(v1_c, v1_t))
+    p5 = verify_proposition_5(v1_override=(v1_c, v1_t))
+    p5b = verify_proposition_5b(audit_path=prop5_audit_json or (out_results / "prop5_paradox_audit.json"))
+    plot_fig2(t1, t2, t3, t4, p5, figs_dir=figs_dir)
 
     payload = {
         "theorem_1": t1,
@@ -1214,7 +1270,7 @@ def main() -> None:
         "proposition_5": p5,
         "proposition_5b_congestion_misdiagnosis": p5b,
     }
-    (THEORY_DIR / "theory_verification.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    (theory_dir / "theory_verification.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     cor_neg = t1["corollary_1_full_domain"]["negative_q1_rw"]
     cor_pos = t1["corollary_1_full_domain"]["positive_q1_rw"]
@@ -1322,8 +1378,16 @@ def main() -> None:
         f"- Empirical 8-Cell Sign Match (`results/prop5_paradox_audit.json`): **{p5b['empirical_sign_match']['matched']}/{p5b['empirical_sign_match']['total']}**.",
     ])
 
-    (THEORY_DIR / "theory_verification.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("Saved theory verification JSON, MD, and results/figs/fig2_theory_verification.{pdf,png}")
+    (theory_dir / "theory_verification.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"Saved theory verification JSON, MD, and {figs_dir}/fig2_theory_verification.{{pdf,png}}")
+    return payload
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Offline verification of Theorems 1-4 & Propositions 5-5B")
+    ap.add_argument("--results-dir", type=Path, default=None)
+    args = ap.parse_args()
+    run_theory_package(results_dir=args.results_dir)
 
 
 if __name__ == "__main__":

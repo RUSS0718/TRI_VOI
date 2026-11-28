@@ -1,0 +1,258 @@
+{
+  "v3_zero_overlap_qids": [
+    "V3_011_Q1_clear_easy",
+    "V3_022_Q1_clear_easy",
+    "V3_071_Q2_underspec_easy",
+    "V3_178_Q4_escalate",
+    "V3_047_Q1_clear_easy",
+    "V3_057_Q2_underspec_easy",
+    "V3_135_Q3_clear_hard",
+    "V3_166_Q4_resolvable",
+    "V3_142_Q3_clear_hard",
+    "V3_127_Q3_clear_hard",
+    "V3_043_Q1_clear_easy",
+    "V3_045_Q1_clear_easy",
+    "V3_001_Q1_clear_easy",
+    "V3_110_Q3_clear_hard",
+    "V3_124_Q3_clear_hard",
+    "V3_041_Q1_clear_easy",
+    "V3_063_Q2_underspec_easy",
+    "V3_077_Q2_underspec_easy",
+    "V3_171_Q4_escalate",
+    "V3_032_Q1_clear_easy",
+    "V3_020_Q1_clear_easy",
+    "V3_023_Q1_clear_easy",
+    "V3_005_Q1_clear_easy",
+    "V3_183_Q4_escalate",
+    "V3_031_Q1_clear_easy",
+    "V3_035_Q1_clear_easy",
+    "V3_118_Q3_clear_hard",
+    "V3_038_Q1_clear_easy",
+    "V3_017_Q1_clear_easy",
+    "V3_087_Q2_underspec_easy",
+    "V3_029_Q1_clear_easy",
+    "V3_000_Q1_clear_easy",
+    "V3_150_Q4_resolvable",
+    "V3_108_Q3_clear_hard",
+    "V3_179_Q4_escalate",
+    "V3_115_Q3_clear_hard",
+    "V3_104_Q3_clear_hard",
+    "V3_120_Q3_clear_hard",
+    "V3_028_Q1_clear_easy",
+    "V3_102_Q3_clear_hard",
+    "V3_003_Q1_clear_easy",
+    "V3_006_Q1_clear_easy",
+    "V3_106_Q3_clear_hard",
+    "V3_175_Q4_escalate",
+    "V3_067_Q2_underspec_easy",
+    "V3_015_Q1_clear_easy",
+    "V3_170_Q4_escalate",
+    "V3_085_Q2_underspec_easy",
+    "V3_143_Q3_clear_hard",
+    "V3_174_Q4_escalate",
+    "V3_126_Q3_clear_hard",
+    "V3_157_Q4_resolvable",
+    "V3_163_Q4_resolvable",
+    "V3_091_Q2_underspec_easy",
+    "V3_073_Q2_underspec_easy",
+    "V3_009_Q1_clear_easy",
+    "V3_098_Q3_clear_hard",
+    "V3_140_Q3_clear_hard",
+    "V3_159_Q4_resolvable",
+    "V3_095_Q2_underspec_easy",
+    "V3_059_Q2_underspec_easy",
+    "V3_013_Q1_clear_easy",
+    "V3_145_Q4_resolvable",
+    "V3_147_Q4_resolvable",
+    "V3_177_Q4_escalate",
+    "V3_075_Q2_underspec_easy",
+    "V3_131_Q3_clear_hard",
+    "V3_165_Q4_resolvable",
+    "V3_083_Q2_underspec_easy",
+    "V3_049_Q2_underspec_easy",
+    "V3_014_Q1_clear_easy",
+    "V3_112_Q3_clear_hard"
+  ],
+  "v3_zero_uniq_qids": [
+    "V3_011_Q1_clear_easy",
+    "V3_022_Q1_clear_easy",
+    "V3_071_Q2_underspec_easy",
+    "V3_178_Q4_escalate",
+    "V3_047_Q1_clear_easy",
+    "V3_057_Q2_underspec_easy",
+    "V3_135_Q3_clear_hard",
+    "V3_142_Q3_clear_hard",
+    "V3_127_Q3_clear_hard",
+    "V3_043_Q1_clear_easy",
+    "V3_045_Q1_clear_easy",
+    "V3_001_Q1_clear_easy",
+    "V3_110_Q3_clear_hard",
+    "V3_124_Q3_clear_hard",
+    "V3_041_Q1_clear_easy",
+    "V3_063_Q2_underspec_easy",
+    "V3_077_Q2_underspec_easy",
+    "V3_171_Q4_escalate",
+    "V3_032_Q1_clear_easy",
+    "V3_020_Q1_clear_easy",
+    "V3_183_Q4_escalate",
+    "V3_031_Q1_clear_easy",
+    "V3_118_Q3_clear_hard",
+    "V3_038_Q1_clear_easy",
+    "V3_150_Q4_resolvable",
+    "V3_108_Q3_clear_hard",
+    "V3_115_Q3_clear_hard",
+    "V3_104_Q3_clear_hard",
+    "V3_120_Q3_clear_hard",
+    "V3_175_Q4_escalate",
+    "V3_015_Q1_clear_easy",
+    "V3_085_Q2_underspec_easy",
+    "V3_126_Q3_clear_hard",
+    "V3_157_Q4_resolvable",
+    "V3_091_Q2_underspec_easy",
+    "V3_009_Q1_clear_easy",
+    "V3_098_Q3_clear_hard",
+    "V3_140_Q3_clear_hard",
+    "V3_131_Q3_clear_hard",
+    "V3_014_Q1_clear_easy"
+  ],
+  "part_d_v3_overlap_audit": {
+    "n_cal": 48,
+    "n_test": 144,
+    "uniq_cal_prose": 37,
+    "uniq_test_prose": 73,
+    "test_prose_in_cal": 72,
+    "exact_triple_in_cal": 51
+  },
+  "template_overlap_all_synthetic": {
+    "v1-Clean": {
+      "n_cal": 60,
+      "n_test": 360,
+      "uniq_cal_prose": 43,
+      "uniq_test_prose": 133,
+      "test_prose_in_cal": 162,
+      "test_prose_in_cal_pct": 45.0,
+      "exact_triple_in_cal": 128,
+      "exact_triple_in_cal_pct": 35.6
+    },
+    "v1-Noisy": {
+      "n_cal": 60,
+      "n_test": 360,
+      "uniq_cal_prose": 58,
+      "uniq_test_prose": 328,
+      "test_prose_in_cal": 15,
+      "test_prose_in_cal_pct": 4.2,
+      "exact_triple_in_cal": 8,
+      "exact_triple_in_cal_pct": 2.2
+    },
+    "v2": {
+      "n_cal": 60,
+      "n_test": 180,
+      "uniq_cal_prose": 42,
+      "uniq_test_prose": 92,
+      "test_prose_in_cal": 89,
+      "test_prose_in_cal_pct": 49.4,
+      "exact_triple_in_cal": 76,
+      "exact_triple_in_cal_pct": 42.2
+    },
+    "v3": {
+      "n_cal": 48,
+      "n_test": 144,
+      "uniq_cal_prose": 37,
+      "uniq_test_prose": 73,
+      "test_prose_in_cal": 72,
+      "exact_triple_in_cal": 51
+    }
+  },
+  "sqlite_post_missing_fallback_audit": {
+    "total_post_ask_combined_rows": 5131,
+    "total_missing_key_fallbacks": 5,
+    "per_db": [
+      {
+        "db": "cache_deepseek-ai_DeepSeek-V3.2.sqlite",
+        "total": 1181,
+        "missing_key": 0,
+        "by_tag": {
+          "post_ask_combined": {
+            "total": 857,
+            "missing_key": 0
+          },
+          "post_ask_combined_v2": {
+            "total": 236,
+            "missing_key": 0
+          },
+          "post_ask_combined_v3": {
+            "total": 88,
+            "missing_key": 0
+          }
+        }
+      },
+      {
+        "db": "cache_inclusionAI_Ling-flash-2.0.sqlite",
+        "total": 5,
+        "missing_key": 1,
+        "by_tag": {
+          "post_ask_combined": {
+            "total": 5,
+            "missing_key": 1
+          }
+        }
+      },
+      {
+        "db": "cache_Qwen_Qwen3-8B.sqlite",
+        "total": 983,
+        "missing_key": 0,
+        "by_tag": {
+          "post_ask_combined": {
+            "total": 719,
+            "missing_key": 0
+          },
+          "post_ask_combined_v2": {
+            "total": 264,
+            "missing_key": 0
+          }
+        }
+      },
+      {
+        "db": "cache_Qwen_Qwen3.5-35B-A3B.sqlite",
+        "total": 1621,
+        "missing_key": 4,
+        "by_tag": {
+          "post_ask_combined": {
+            "total": 1326,
+            "missing_key": 0
+          },
+          "post_ask_combined_v2": {
+            "total": 226,
+            "missing_key": 4
+          },
+          "post_ask_combined_v3": {
+            "total": 69,
+            "missing_key": 0
+          }
+        }
+      },
+      {
+        "db": "cache_tencent_Hy4-preview.sqlite",
+        "total": 921,
+        "missing_key": 0,
+        "by_tag": {
+          "post_ask_combined": {
+            "total": 921,
+            "missing_key": 0
+          }
+        }
+      },
+      {
+        "db": "cache_zai-org_GLM-4.5-Air.sqlite",
+        "total": 420,
+        "missing_key": 0,
+        "by_tag": {
+          "post_ask_combined": {
+            "total": 420,
+            "missing_key": 0
+          }
+        }
+      }
+    ]
+  }
+}

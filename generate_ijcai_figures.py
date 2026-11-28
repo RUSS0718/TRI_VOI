@@ -12,10 +12,11 @@ BASE_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = BASE_DIR / "results"
 FIGS_DIR = RESULTS_DIR / "figs"
 FIGS_DIR.mkdir(parents=True, exist_ok=True)
+_PDF_META = {"Creator": "tri_voi_repro", "Producer": "matplotlib", "CreationDate": None}
 
 
-def _load(rel: str) -> Dict[str, Any]:
-    return json.loads((RESULTS_DIR / rel).read_text(encoding="utf-8"))
+def _load(rel: str, results_dir: Path = RESULTS_DIR) -> Dict[str, Any]:
+    return json.loads((results_dir / rel).read_text(encoding="utf-8"))
 
 
 def _setup_rc() -> None:
@@ -32,13 +33,14 @@ def _setup_rc() -> None:
     })
 
 
-def _save_fig(fig: plt.Figure, stem: str) -> None:
-    fig.savefig(FIGS_DIR / f"{stem}.pdf", bbox_inches="tight")
-    fig.savefig(FIGS_DIR / f"{stem}.png", dpi=300, bbox_inches="tight")
+def _save_fig(fig: plt.Figure, stem: str, figs_dir: Path = FIGS_DIR) -> None:
+    figs_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(figs_dir / f"{stem}.pdf", bbox_inches="tight", metadata=_PDF_META)
+    fig.savefig(figs_dir / f"{stem}.png", dpi=300, bbox_inches="tight", metadata={"Software": "tri_voi_repro"})
     plt.close(fig)
 
 
-def plot_fig1_mdp_mechanism_and_regret(attr: Dict[str, Any]) -> None:
+def plot_fig1_mdp_mechanism_and_regret(attr: Dict[str, Any], figs_dir: Path = FIGS_DIR) -> None:
     """Fig 1: (a) Single-factor 12-suite +MDP gains at Cap=1/3, c_ask=1.5; (b) 24-cell & 96-cell minimax regret frontier."""
     _setup_rc()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 4.6), constrained_layout=True)
@@ -130,10 +132,10 @@ def plot_fig1_mdp_mechanism_and_regret(attr: Dict[str, Any]) -> None:
     ax2.grid(alpha=0.25)
     ax2.legend(loc="lower left", frameon=True, fontsize=7.0)
 
-    _save_fig(fig, "fig1_mdp_mechanism_and_regret")
+    _save_fig(fig, "fig1_mdp_mechanism_and_regret", figs_dir=figs_dir)
 
 
-def plot_fig3_efficiency_and_c_ask_phase(up: Dict[str, Any], attr: Dict[str, Any]) -> None:
+def plot_fig3_efficiency_and_c_ask_phase(up: Dict[str, Any], attr: Dict[str, Any], figs_dir: Path = FIGS_DIR) -> None:
     """Fig 3: (a) Exact SQLite token reduction; (b)-(c) Matched 2C-Self c_ask phase curves."""
     _setup_rc()
     fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.2), constrained_layout=True)
@@ -195,11 +197,11 @@ def plot_fig3_efficiency_and_c_ask_phase(up: Dict[str, Any], attr: Dict[str, Any
         ax_sub.grid(alpha=0.25)
         ax_sub.legend(loc="lower left", frameon=True, fontsize=7.2)
 
-    _save_fig(fig, "fig3_efficiency_and_c_ask_phase")
+    _save_fig(fig, "fig3_efficiency_and_c_ask_phase", figs_dir=figs_dir)
 
 
-def plot_fig4_mediq_disjoint_clinical_blind(mtd: Dict[str, Any]) -> None:
-    """Fig 4: Organ-system-disjoint MediQ-Test-Disjoint Setup A (Protocols I/II/III + Setup B)."""
+def plot_fig4_mediq_disjoint_clinical_blind(mtd: Dict[str, Any], figs_dir: Path = FIGS_DIR) -> None:
+    """Fig 4: Organ-system-disjoint MediQ-Test-Disjoint Scope-of-Practice Triage Setup A (Protocols I/II/III + Setup B)."""
     _setup_rc()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.8, 4.6), gridspec_kw={"width_ratios": [1.32, 1.0]}, constrained_layout=True)
 
@@ -295,17 +297,27 @@ def plot_fig4_mediq_disjoint_clinical_blind(mtd: Dict[str, Any]) -> None:
     ax2.grid(axis="y", alpha=0.25)
     ax2.legend(loc="lower right", frameon=True, fontsize=6.8)
 
-    _save_fig(fig, "fig4_mediq_disjoint_clinical_blind")
+    _save_fig(fig, "fig4_mediq_disjoint_clinical_blind", figs_dir=figs_dir)
+
+
+def generate_figures(results_dir: Path = RESULTS_DIR, figs_dir: Path | None = None) -> None:
+    out_figs = figs_dir or (results_dir / "figs")
+    attr = _load("attribution_and_dedup_audit.json", results_dir=results_dir)
+    up = _load("deploy_self_canonical_upgrade.json", results_dir=results_dir)
+    mtd = _load("mediq_test_disjoint_eval.json", results_dir=results_dir)
+    plot_fig1_mdp_mechanism_and_regret(attr, figs_dir=out_figs)
+    plot_fig3_efficiency_and_c_ask_phase(up, attr, figs_dir=out_figs)
+    plot_fig4_mediq_disjoint_clinical_blind(mtd, figs_dir=out_figs)
+    print(f"Saved {out_figs}/fig{{1_mdp_mechanism_and_regret,3_efficiency_and_c_ask_phase,4_mediq_disjoint_clinical_blind}}.{{pdf,png}}")
 
 
 def main() -> None:
-    attr = _load("attribution_and_dedup_audit.json")
-    up = _load("deploy_self_canonical_upgrade.json")
-    mtd = _load("mediq_test_disjoint_eval.json")
-    plot_fig1_mdp_mechanism_and_regret(attr)
-    plot_fig3_efficiency_and_c_ask_phase(up, attr)
-    plot_fig4_mediq_disjoint_clinical_blind(mtd)
-    print("Saved results/figs/fig{1_mdp_mechanism_and_regret,3_efficiency_and_c_ask_phase,4_mediq_disjoint_clinical_blind}.{pdf,png}")
+    import argparse
+    ap = argparse.ArgumentParser(description="Generate IJCAI 2027 Figures 1, 3, 4")
+    ap.add_argument("--results-dir", type=Path, default=RESULTS_DIR)
+    ap.add_argument("--figs-dir", type=Path, default=None)
+    args = ap.parse_args()
+    generate_figures(results_dir=args.results_dir, figs_dir=args.figs_dir)
 
 
 if __name__ == "__main__":

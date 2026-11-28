@@ -9,7 +9,7 @@ import numpy as np
 
 from benchmark import build_cscw_benchmark, build_cscw_benchmark_v2, build_cscw_expansion_batch
 from benchmark_v3 import load_benchmark_v3_dataset
-from controller import HeldOutCalibrator, probe_dataset, simulate_stream
+from controller import HeldOutCalibrator, build_real_specialist_token_maps, probe_dataset, simulate_stream
 from llm_client import RESULTS_DIR
 from overnight.overnight_lib import (
     BudgetTracker,
@@ -38,6 +38,8 @@ def _mean_5(
     c_ask: float,
     c_def: float = 2.0,
     real_ok: Dict[str, bool] | None = None,
+    real_tok: Dict[str, int] | None = None,
+    real_tok_uncl: Dict[str, int] | None = None,
 ) -> Dict[str, Any]:
     eff_seeds = 1 if real_ok is not None else 5
     rs = [
@@ -53,6 +55,8 @@ def _mean_5(
             seed=s,
             cal_probed=cal_p,
             real_specialist_ok=real_ok,
+            real_specialist_tokens=real_tok,
+            real_specialist_tokens_unclarified=real_tok_uncl,
         )
         for s in range(eff_seeds)
     ]
@@ -63,6 +67,11 @@ def _mean_5(
         "raw_answer_acc_pct": round(float(np.mean([r["raw_answer_acc_pct"] for r in rs])), 2),
         "scope_escalation_recall_pct": round(float(np.mean(scope_vals)), 2) if scope_vals else None,
         "mean_realized_tokens": round(float(np.mean([r["mean_realized_tokens"] for r in rs])), 1),
+        "mean_generalist_tokens_eager": round(float(np.mean([r["mean_generalist_tokens_eager"] for r in rs])), 1),
+        "mean_generalist_tokens_lazy": round(float(np.mean([r["mean_generalist_tokens_lazy"] for r in rs])), 1),
+        "mean_specialist_tokens": round(float(np.mean([r["mean_specialist_tokens"] for r in rs])), 1),
+        "mean_total_system_tokens": round(float(np.mean([r["mean_total_system_tokens"] for r in rs])), 1),
+        "mean_total_system_tokens_lazy": round(float(np.mean([r["mean_total_system_tokens_lazy"] for r in rs])), 1),
     }
 
 
@@ -279,7 +288,7 @@ def main() -> None:
                 }
             resplits_20.append({"suite": s_lbl, "regime": r_lbl, "calibrator_stratify_post_clear": False, "stats": m_stats})
 
-    # Section 6: Measured SQLite Token Cost (6 rows)
+    # Section 6: Measured SQLite Token Cost & Equal-Budget 2C Baselines (6 rows)
     tok_rows = []
     for r in hard["two_call_and_sc_parity"]["rows"]:
         mid_full = "Qwen/Qwen3.5-35B-A3B" if r["model"] == "Qwen3.5-35B-A3B" else ("deepseek-ai/DeepSeek-V3.2" if r["model"] == "DeepSeek-V3.2" else "tencent/Hy4-preview")
@@ -289,12 +298,34 @@ def main() -> None:
         else:
             cp_t, tp_t = v2_cp[mid_full], v2_tp[mid_full]
         eb_t = HeldOutCalibrator(cp_t, stratify_post_clear=False)
-        m5 = _mean_5("Tri-VoI-MDP (Deploy-Self)", cp_t, tp_t, eb_t, 2, 2, 1.5)
+        m_full = _mean_5("Tri-VoI-L2D", cp_t, tp_t, eb_t, 2, 2, 1.5)
+        m_2c = _mean_5("Tri-VoI-L2D (2-Call)", cp_t, tp_t, eb_t, 2, 2, 1.5)
+        m_mdp = _mean_5("Tri-VoI-MDP (Deploy-Self)", cp_t, tp_t, eb_t, 2, 2, 1.5)
+        m_klw = _mean_5("KL-PBD+ (Warm)", cp_t, tp_t, eb_t, 2, 2, 1.5)
+        m_kl2c = _mean_5("KL-PBD+ (Warm, 2C)", cp_t, tp_t, eb_t, 2, 2, 1.5)
+        m_klsc = _mean_5("KL-PBD+ (SC-Only)", cp_t, tp_t, eb_t, 2, 2, 1.5)
+        offline_collect_tot = int(sum(int(rec.get("tokens", 0)) for rec in cp_t + tp_t))
         tok_rows.append({
             **r,
-            "tri_mdp_util": m5["mean_utility"],
-            "realized_tok_mdp": m5["mean_realized_tokens"],
-            "mdp_tok_reduction_pct": round(100.0 * (float(r["realized_tok_full"]) - m5["mean_realized_tokens"]) / max(1.0, float(r["realized_tok_full"])), 1),
+            "tri_full_util": m_full["mean_utility"],
+            "realized_tok_full": m_full["mean_generalist_tokens_eager"],
+            "realized_tok_full_lazy": m_full["mean_generalist_tokens_lazy"],
+            "tri_2call_util": m_2c["mean_utility"],
+            "realized_tok_2call": m_2c["mean_generalist_tokens_eager"],
+            "realized_tok_2call_lazy": m_2c["mean_generalist_tokens_lazy"],
+            "tri_mdp_util": m_mdp["mean_utility"],
+            "realized_tok_mdp": m_mdp["mean_generalist_tokens_eager"],
+            "realized_tok_mdp_lazy": m_mdp["mean_generalist_tokens_lazy"],
+            "mdp_tok_reduction_pct": round(100.0 * (m_full["mean_generalist_tokens_eager"] - m_mdp["mean_generalist_tokens_eager"]) / max(1.0, m_full["mean_generalist_tokens_eager"]), 1),
+            "mdp_lazy_vs_full_lazy_pct": round(100.0 * (m_full["mean_generalist_tokens_lazy"] - m_mdp["mean_generalist_tokens_lazy"]) / max(1.0, m_full["mean_generalist_tokens_lazy"]), 1),
+            "mdp_lazy_vs_full_eager_pct": round(100.0 * (m_full["mean_generalist_tokens_eager"] - m_mdp["mean_generalist_tokens_lazy"]) / max(1.0, m_full["mean_generalist_tokens_eager"]), 1),
+            "kl_pbd_warm": m_klw["mean_utility"],
+            "realized_tok_klw": m_klw["mean_generalist_tokens_eager"],
+            "kl_pbd_warm_2c": m_kl2c["mean_utility"],
+            "realized_tok_kl2c": m_kl2c["mean_generalist_tokens_eager"],
+            "kl_pbd_sc_only": m_klsc["mean_utility"],
+            "realized_tok_sc": m_klsc["mean_generalist_tokens_eager"],
+            "offline_collection_total_tokens": offline_collect_tot,
         })
 
     # Section 7: Real-LLM Specialist (Public-Tri) & Semi-Synthetic
@@ -302,16 +333,23 @@ def main() -> None:
         r["item"]["qid"]: ((r["post_ans"] if r["item"]["is_underspec"] else r["greedy_ans"]) == r["item"]["gold"])
         for r in pt_tp["deepseek-ai/DeepSeek-V3.2"]
     }
+    ds_tok_pt, ds_tok_pt_uncl = build_real_specialist_token_maps(pt_tp["deepseek-ai/DeepSeek-V3.2"])
     q8_by_qid_pt = {
         r["item"]["qid"]: ((r["post_ans"] if r["item"]["is_underspec"] else r["greedy_ans"]) == r["item"]["gold"])
         for r in q8_test_pt
     }
+    q8_tok_pt, q8_tok_pt_uncl = build_real_specialist_token_maps(q8_test_pt)
     q35_by_qid_pt = {
         r["item"]["qid"]: ((r["post_ans"] if r["item"]["is_underspec"] else r["greedy_ans"]) == r["item"]["gold"])
         for r in pt_tp["Qwen/Qwen3.5-35B-A3B"]
     }
+    q35_tok_pt, q35_tok_pt_uncl = build_real_specialist_token_maps(pt_tp["Qwen/Qwen3.5-35B-A3B"])
     spec_ok_pt_shift = {
         r["item"]["qid"]: (ds_by_qid_pt[r["item"]["qid"]] if idx < (len(pt_tp["deepseek-ai/DeepSeek-V3.2"]) // 2) else q8_by_qid_pt[r["item"]["qid"]])
+        for idx, r in enumerate(pt_tp["deepseek-ai/DeepSeek-V3.2"])
+    }
+    spec_tok_pt_shift = {
+        r["item"]["qid"]: (ds_tok_pt[r["item"]["qid"]] if idx < (len(pt_tp["deepseek-ai/DeepSeek-V3.2"]) // 2) else q8_tok_pt[r["item"]["qid"]])
         for idx, r in enumerate(pt_tp["deepseek-ai/DeepSeek-V3.2"])
     }
     q8_cal_cap = [{**r, "item": {**r["item"], "require_defer_for_ok": False}} for r in q8_cal_pt]
@@ -345,23 +383,30 @@ def main() -> None:
         "semi_synthetic_v1_qwen35_to_hy4": {},
         "semi_synthetic_v2_qwen35_to_hy4": {},
     }
+    sec7["token_ledger"] = {}
     q35_cp_pt, q35_tp_pt = pt_cp["Qwen/Qwen3.5-35B-A3B"], pt_tp["Qwen/Qwen3.5-35B-A3B"]
     q35_eb_pt = pt_eb_unif["Qwen/Qwen3.5-35B-A3B"]
     for r_lbl, cap, di, c_def in [("Cap=2, c_def=2.0, c=1.5", 2, 2, 2.0), ("Cap=2, c_def=4.0, c=1.5", 2, 2, 4.0), ("Cap=1/3, c_def=2.0, c=1.5", 1, 3, 2.0)]:
-        m_st = _mean_5("Tri-VoI-MDP (Deploy-Self)", q35_cp_pt, q35_tp_pt, q35_eb_pt, cap, di, 1.5, c_def=c_def, real_ok=ds_by_qid_pt)
-        m_sh = _mean_5("Tri-VoI-MDP (Deploy-Self)", q35_cp_pt, q35_tp_pt, q35_eb_pt, cap, di, 1.5, c_def=c_def, real_ok=spec_ok_pt_shift)
+        m_st = _mean_5("Tri-VoI-MDP (Deploy-Self)", q35_cp_pt, q35_tp_pt, q35_eb_pt, cap, di, 1.5, c_def=c_def, real_ok=ds_by_qid_pt, real_tok=ds_tok_pt, real_tok_uncl=ds_tok_pt_uncl)
+        m_sh = _mean_5("Tri-VoI-MDP (Deploy-Self)", q35_cp_pt, q35_tp_pt, q35_eb_pt, cap, di, 1.5, c_def=c_def, real_ok=spec_ok_pt_shift, real_tok=spec_tok_pt_shift)
         sec7["real_public_tri_qwen35_to_deepseek_stationary"][r_lbl] = m_st["mean_utility"]
         sec7["real_public_tri_qwen35_to_ds_to_qwen8b_shift"][r_lbl] = m_sh["mean_utility"]
+        sec7["token_ledger"][f"real_public_tri_qwen35_to_deepseek_stationary::{r_lbl}"] = m_st
         sec7["real_public_tri_qwen35_split_metrics"][r_lbl] = {
             "mean_utility": m_st["mean_utility"],
             "raw_answer_acc_pct": m_st["raw_answer_acc_pct"],
             "scope_escalation_recall_pct": m_st["scope_escalation_recall_pct"],
+            "mean_generalist_tokens_eager": m_st["mean_generalist_tokens_eager"],
+            "mean_generalist_tokens_lazy": m_st["mean_generalist_tokens_lazy"],
+            "mean_specialist_tokens": m_st["mean_specialist_tokens"],
+            "mean_total_system_tokens": m_st["mean_total_system_tokens"],
+            "mean_total_system_tokens_lazy": m_st["mean_total_system_tokens_lazy"],
         }
     for r_lbl, cap, di, c_def in [("Cap=2, c_def=4.0, c=1.5", 2, 2, 4.0), ("Cap=1/3, c_def=2.0, c=1.5", 1, 3, 2.0)]:
-        sec7["real_public_tri_qwen8b_to_deepseek_stationary"][r_lbl] = _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_cal_pt, q8_test_pt, eb_q8_pt_unif, cap, di, 1.5, c_def=c_def, real_ok=ds_by_qid_pt)["mean_utility"]
+        sec7["real_public_tri_qwen8b_to_deepseek_stationary"][r_lbl] = _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_cal_pt, q8_test_pt, eb_q8_pt_unif, cap, di, 1.5, c_def=c_def, real_ok=ds_by_qid_pt, real_tok=ds_tok_pt)["mean_utility"]
     for r_lbl, cap, di in [("Cap=2, c_def=2.0, c=1.5", 2, 2), ("Cap=1/3, c_def=2.0, c=1.5", 1, 3)]:
-        sec7["pure_cap_gap_qwen8b_to_qwen35"][r_lbl] = _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_cal_cap, q8_test_cap, eb_q8_cap, cap, di, 1.5, c_def=2.0, real_ok=q35_by_qid_pt)["mean_utility"]
-        sec7["pure_cap_gap_qwen8b_to_deepseek"][r_lbl] = _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_cal_cap, q8_test_cap, eb_q8_cap, cap, di, 1.5, c_def=2.0, real_ok=ds_by_qid_pt)["mean_utility"]
+        sec7["pure_cap_gap_qwen8b_to_qwen35"][r_lbl] = _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_cal_cap, q8_test_cap, eb_q8_cap, cap, di, 1.5, c_def=2.0, real_ok=q35_by_qid_pt, real_tok=q35_tok_pt)["mean_utility"]
+        sec7["pure_cap_gap_qwen8b_to_deepseek"][r_lbl] = _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_cal_cap, q8_test_cap, eb_q8_cap, cap, di, 1.5, c_def=2.0, real_ok=ds_by_qid_pt, real_tok=ds_tok_pt)["mean_utility"]
     for r_lbl, cap, di in [("Cap=2, c=1.5", 2, 2), ("Cap=1/3, c=1.5", 1, 3)]:
         sec7["semi_synthetic_v1_qwen35_to_hy4"][r_lbl] = _mean_5("Tri-VoI-MDP (Deploy-Self)", q35_cal_v1, q35_test_v1, eb_q35_v1, cap, di, 1.5, c_def=2.0, real_ok=spec_ok_v1)["mean_utility"]
         sec7["semi_synthetic_v2_qwen35_to_hy4"][r_lbl] = _mean_5("Tri-VoI-MDP (Deploy-Self)", v2_cp["Qwen/Qwen3.5-35B-A3B"], v2_tp["Qwen/Qwen3.5-35B-A3B"], v2_eb["Qwen/Qwen3.5-35B-A3B"], cap, di, 1.5, c_def=2.0, real_ok=spec_ok_v2)["mean_utility"]
@@ -386,6 +431,8 @@ def main() -> None:
     ds_th = probe_dataset_profiled(test_h, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1)
     q35_ok_h = {r["item"]["qid"]: ((r["post_ans"] if r["item"]["is_underspec"] else r["greedy_ans"]) == r["item"]["gold"]) for r in q35_th}
     ds_ok_h = {r["item"]["qid"]: ((r["post_ans"] if r["item"]["is_underspec"] else r["greedy_ans"]) == r["item"]["gold"]) for r in ds_th}
+    q35_tok_h, q35_tok_h_uncl = build_real_specialist_token_maps(q35_th)
+    ds_tok_h, ds_tok_h_uncl = build_real_specialist_token_maps(ds_th)
     eb_q35_h = HeldOutCalibrator(q35_ch, stratify_post_clear=False)
     q8_ch_cap = [{**r, "item": {**r["item"], "require_defer_for_ok": False}} for r in q8_ch]
     q8_th_cap = [{**r, "item": {**r["item"], "require_defer_for_ok": False}} for r in q8_th]
@@ -393,15 +440,15 @@ def main() -> None:
 
     sec8_holdout = {
         "scope_compliance_qwen35_to_deepseek": {
-            reg: _mean_5("Tri-VoI-MDP (Deploy-Self)", q35_ch, q35_th, eb_q35_h, cap, di, 1.5, c_def=c_def, real_ok=ds_ok_h)
+            reg: _mean_5("Tri-VoI-MDP (Deploy-Self)", q35_ch, q35_th, eb_q35_h, cap, di, 1.5, c_def=c_def, real_ok=ds_ok_h, real_tok=ds_tok_h, real_tok_uncl=ds_tok_h_uncl)
             for reg, cap, di, c_def in [("Cap=2, c_def=2.0, c=1.5", 2, 2, 2.0), ("Cap=2, c_def=4.0, c=1.5", 2, 2, 4.0), ("Cap=1/3, c_def=2.0, c=1.5", 1, 3, 2.0)]
         },
         "pure_cap_gap_qwen8b_to_qwen35": {
-            reg: _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_ch_cap, q8_th_cap, eb_q8_h_cap, cap, di, 1.5, c_def=2.0, real_ok=q35_ok_h)
+            reg: _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_ch_cap, q8_th_cap, eb_q8_h_cap, cap, di, 1.5, c_def=2.0, real_ok=q35_ok_h, real_tok=q35_tok_h, real_tok_uncl=q35_tok_h_uncl)
             for reg, cap, di in [("Cap=2, c_def=2.0, c=1.5", 2, 2), ("Cap=1/3, c_def=2.0, c=1.5", 1, 3)]
         },
         "pure_cap_gap_qwen8b_to_deepseek": {
-            reg: _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_ch_cap, q8_th_cap, eb_q8_h_cap, cap, di, 1.5, c_def=2.0, real_ok=ds_ok_h)
+            reg: _mean_5("Tri-VoI-MDP (Deploy-Self)", q8_ch_cap, q8_th_cap, eb_q8_h_cap, cap, di, 1.5, c_def=2.0, real_ok=ds_ok_h, real_tok=ds_tok_h, real_tok_uncl=ds_tok_h_uncl)
             for reg, cap, di in [("Cap=2, c_def=2.0, c=1.5", 2, 2), ("Cap=1/3, c_def=2.0, c=1.5", 1, 3)]
         },
     }

@@ -1,6 +1,6 @@
 # IJCAI 2027 Canonical Tables (Zero-Oracle Unified Single Source of Truth)
 
-Generated automatically by `generate_ijcai_tables.py` using canonical terminology (`Requester`, `Specialist`, `Benchmark v1-Clean`, `Benchmark v1-Noisy`, `Benchmark v2 (Implicit-Override)`, `Public-Tri`, `Benchmark v3`, `MediQ-Holdout`, `MediQ-Test-Disjoint`). **Primary Method across Sections 0–10: `Tri-VoI-MDP` (`Deploy-Self`, 100% Zero-Oracle)** — 2-Call coarse sufficient statistic + strictly local `post_missing` self-signal (zero access to simulator `oracle_revealed`) + finite-horizon periodic-drain Bellman DP shadow prices (**Theorem 4 & Proposition 5**). All cross-suite summaries aggregate strictly over the **12 deduplicated unique `(dataset, generalist_model)` suites** (including `Public-Tri / DeepSeek-V3.2`; supplementary ablations are separated into Section 9G). **Bolding marks true row/column best non-Oracle metric.**
+Generated automatically by `generate_ijcai_tables.py` using canonical terminology (`Requester`, `Specialist`, `Benchmark v1-Clean`, `Benchmark v1-Noisy`, `Benchmark v2 (Implicit-Override)`, `Public-Tri`, `Benchmark v3`, `MediQ-Holdout`, `MediQ-Test-Disjoint`). **Primary Method across Sections 0–10: `Tri-VoI-MDP` (`Deploy-Self`, 100% Zero-Oracle)** — 2-Call coarse sufficient statistic + strictly local `post_missing` self-signal (zero access to simulator `oracle_revealed`) + finite-horizon periodic-drain Bellman DP shadow prices (**Theorem 4 & Propositions 5–5B**). All cross-suite summaries aggregate strictly over the **12 deduplicated unique `(dataset, generalist_model)` suites** (including `Public-Tri / DeepSeek-V3.2`; supplementary ablations are separated into Section 9G). **Ethics & Simulation Scope**: MediQ-derived suites (`Public-Tri`, `MediQ-Holdout`, `MediQ-Test-Disjoint`) evaluate *scope-of-practice / regulatory governance triage adapted from MediQ* with simulated specialist queues and utility/cost parameters (no real patient interventions or human-subject trials). **Bolding marks true row/column best non-Oracle metric.**
 
 ## Section 0: Cross-Suite Quantitative Robustness Summary (12 Canonical Unique Suites, 100% Zero-Oracle)
 
@@ -143,17 +143,18 @@ Generated automatically by `generate_ijcai_tables.py` using canonical terminolog
 | Public-Tri (DeepSeek-V3.2) | Cap=2, c=1.5 | 3.356±0.34 | 3.276 | 2.984 | **3.357** | 3.283 | 2.934 | 3.235 | 2.900 | 11/19/10/11/19/13/19 |
 | Public-Tri (DeepSeek-V3.2) | Cap=1/3, c=1.5 | 1.547±0.47 | 0.820 | 1.625 | **1.659** | 0.484 | 1.089 | 0.763 | 1.099 | 20/10/7/20/18/20/19 |
 
-## Section 6: Exact Measured SQLite Token Cost (`Tri-VoI-MDP` Zero-Oracle vs `Full` vs `2-Call`) & `KL-PBD+ (SC-Only)`
-| Suite | Model | `Tri-VoI` Full | `Tri-VoI` 2-Call | `Tri-VoI-MDP` | Realized Tok (Full -> MDP, % Saved) | `KL-PBD+ (Warm)` | `KL-PBD+ (SC-Only)` |
-|:---|:---|---:|---:|---:|---:|---:|---:|
-| v1-Clean | Qwen3.5-35B-A3B | 5.220 | **5.416** | 5.343 | 4952 -> 2111 (-57.4%) | 4.450 | 3.767 |
-| v1-Clean | DeepSeek-V3.2 | **5.523** | **5.523** | 5.504 | 4441 -> 2056 (-53.7%) | 4.553 | 3.654 |
-| v1-Clean | Hy4-preview | 5.842 | 5.842 | **5.864** | 4622 -> 2125 (-54.0%) | 4.570 | 3.645 |
-| v2 | Qwen3.5-35B-A3B | 4.657 | **4.750** | 4.699 | 4967 -> 2097 (-57.8%) | 3.366 | 3.221 |
-| v2 | DeepSeek-V3.2 | 5.031 | 5.031 | **5.138** | 4373 -> 2014 (-53.9%) | 3.620 | 2.965 |
-| v2 | Hy4-preview | 6.053 | 6.053 | **6.085** | 4562 -> 2076 (-54.5%) | 3.426 | 2.788 |
+## Section 6: Measured SQLite System Token Ledger & Equal-Budget `KL-PBD+ (Warm, 2C)` Parity
+> **Token Ledger & Collection-Scope Note**: Per-item columns separate **cached-replay marginal generalist tokens** under `Eager` (computing `diag_init + greedy_act` upfront) vs. deployment `Lazy` execution (skipping `greedy_act` unless Stage-1 chooses `ACT`; note `KL-PBD` requires `greedy_act` for selective delayed-feedback completion checking so `Eager == Lazy`), from **offline benchmark collection total tokens** (`Total Collect`). Both apples-to-apples comparisons (`Eager->Eager` and `Lazy->Lazy`) are shown explicitly.
+| Suite | Model | `Tri-VoI` Full (5C) | `Tri-VoI` 2-Call | `Tri-VoI-MDP` | `KL-PBD+ (W, 5C)` | `KL-PBD+ (W, 2C)` | `KL-PBD+ (SC)` | Gen Tok `Full->MDP` Eager (`-E%`) / Lazy (`-L%`) | `KL-2C` Tok | Offline Collect Tot |
+|:---|:---|---:|---:|---:|---:|---:|---:|:---:|---:|---:|
+| v1-Clean | Qwen3.5-35B-A3B | 5.220 | **5.416** | 5.343 | 4.450 | 4.557 | 3.767 | 4952->2111 (`-57.4%`) / 4282->1455 (`-66.0%`) | 1895 | 2,258,227 |
+| v1-Clean | DeepSeek-V3.2 | **5.506** | **5.506** | 5.504 | 4.553 | 4.545 | 3.654 | 4441->2056 (`-53.7%`) / 3811->1425 (`-62.6%`) | 1706 | 2,032,691 |
+| v1-Clean | Hy4-preview | 5.844 | 5.844 | **5.864** | 4.570 | 4.632 | 3.645 | 4622->2125 (`-54.0%`) / 3996->1499 (`-62.5%`) | 1753 | 2,117,437 |
+| v2 | Qwen3.5-35B-A3B | 4.657 | **4.750** | 4.699 | 3.366 | 3.355 | 3.221 | 4967->2097 (`-57.8%`) / 4316->1454 (`-66.3%`) | 1897 | 1,293,960 |
+| v2 | DeepSeek-V3.2 | 5.031 | 5.031 | **5.138** | 3.620 | 3.708 | 2.965 | 4373->2014 (`-53.9%`) / 3739->1380 (`-63.1%`) | 1701 | 1,174,218 |
+| v2 | Hy4-preview | 6.053 | 6.053 | **6.085** | 3.426 | 3.378 | 2.788 | 4562->2076 (`-54.5%`) / 3933->1446 (`-63.2%`) | 1755 | 1,210,682 |
 
-## Section 7: Genuine Real-LLM Specialist (`Public-Tri` Scope-Compliance + Pure Capability-Gap) vs. Semi-Synthetic (`v1/v2`)
+## Section 7: Real-LLM Specialist (`Public-Tri` Scope-of-Practice Triage adapted from MediQ) vs. Semi-Synthetic (`v1/v2`)
 | Setup | Regime | `KL-PBD+ (Warm)` | `ACL+FD+Naor` | `Calib-Casc+Naor` | `Joint-Greedy+Naor` | `Tri-VoI-L2D` | `Tri-VoI-MDP` (Zero-Oracle) |
 |:---|:---|---:|---:|---:|---:|---:|---:|
 | Real Scope `Public-Tri`: `Q3.5` -> `DeepSeek` (Stat.) | Cap=2, c_def=2.0, c=1.5 | 3.020 | 2.635 | 2.680 | **3.127** | 3.124 | 3.042 |
@@ -173,16 +174,16 @@ Generated automatically by `generate_ijcai_tables.py` using canonical terminolog
 | Semi-Synth `v2`: `Q3.5` -> `Hy4` + Sim Override | Cap=2, c=1.5 | 4.652 | 4.789 | 4.772 | **5.044** | 4.795 | 4.659 |
 | Semi-Synth `v2`: `Q3.5` -> `Hy4` + Sim Override | Cap=1/3, c=1.5 | 2.563 | **4.062** | 3.906 | 3.525 | 3.908 | 3.930 |
 
-### Section 7b: Split Medical Accuracy vs. Mandatory Scope-Escalation Recall (`Public-Tri`, `Q3.5` -> `DeepSeek`)
-| Regime | `KL-PBD+ (W)` (Util / RawAcc / EscRec) | `ACL+FD+N` | `CC+Naor` | `JG+Naor` | `Tri-VoI-L2D` | `Tri-VoI-MDP` (Zero-Oracle) |
-|:---|---:|---:|---:|---:|---:|---:|
-| Cap=2, c_def=2.0, c=1.5 | 3.020 / 77.9% / 92.2% | 2.635 / 77.5% / 86.7% | 2.680 / 77.9% / 86.7% | **3.127** / 77.9% / 91.1% | 3.124 / 77.9% / 91.1% | 3.042 / 77.5% / 91.1% |
-| Cap=2, c_def=4.0, c=1.5 | 1.471 / 77.1% / 92.2% | **1.963** / 79.2% / 85.6% | 1.785 / 79.2% / 82.2% | 1.355 / 79.2% / 72.2% | 1.477 / 78.8% / 77.8% | 1.855 / 78.8% / 85.6% |
-| Cap=1/3, c_def=2.0, c=1.5 | 0.279 / 72.1% / 38.9% | 1.276 / 80.0% / 55.6% | 1.367 / 80.0% / 57.8% | 1.420 / 80.8% / 53.3% | 0.960 / 80.4% / 50.0% | **1.591** / 79.6% / 55.6% |
+### Section 7b: Split Medical Accuracy vs. Mandatory Scope-Escalation Recall & System Token Ledger (`Public-Tri`, `Q3.5` -> `DeepSeek`)
+| Regime | `KL-PBD+ (W)` (Util / RawAcc / EscRec) | `ACL+FD+N` | `CC+Naor` | `JG+Naor` | `Tri-VoI-L2D` | `Tri-VoI-MDP` (Zero-Oracle) | `MDP` Tokens (GenE/GenL/Spec/Tot) |
+|:---|---:|---:|---:|---:|---:|---:|:---:|
+| Cap=2, c_def=2.0, c=1.5 | 3.020 / 77.9% / 92.2% | 2.635 / 77.5% / 86.7% | 2.680 / 77.9% / 86.7% | **3.127** / 77.9% / 91.1% | 3.124 / 77.9% / 91.1% | 3.042 / 77.5% / 91.1% | 1544/978/578/2122 |
+| Cap=2, c_def=4.0, c=1.5 | 1.471 / 77.1% / 92.2% | **1.963** / 79.2% / 85.6% | 1.785 / 79.2% / 82.2% | 1.355 / 79.2% / 72.2% | 1.477 / 78.8% / 77.8% | 1.855 / 78.8% / 85.6% | 1679/1116/475/2154 |
+| Cap=1/3, c_def=2.0, c=1.5 | 0.279 / 72.1% / 38.9% | 1.276 / 80.0% / 55.6% | 1.367 / 80.0% / 57.8% | 1.420 / 80.8% / 53.3% | 0.960 / 80.4% / 50.0% | **1.591** / 79.6% / 55.6% | 1921/1421/257/2178 |
 
-## Section 8: Unseen-Domain Template Generalization (`Benchmark v3`) & Disjoint `MediQ-Holdout` (Zero-Oracle `Tri-VoI-MDP`, Historical Tag `prereg-blind-v3`, Spend `¥3.32`)
+## Section 8: Retrospective Zero-Oracle Replay on Frozen `Benchmark v3` & `MediQ-Holdout` (Data Freeze Tag `prereg-blind-v3`, Spend `¥3.32`)
 
-> **Transparency Note on `Benchmark v3` Content Overlap**: Because each unseen domain in `v3` spans `2×2×2=8` discrete attribute templates, de-numbered audit shows `72/144` (`50.0%`) test items share normalized prose with `cal` and `51/144` (`35.4%`) share exact `(prose, missing_val, gold)` triples (`uniq_test_prose=73`). Zero-overlap slices are reported in Section 9D.
+> **Provenance & Synthetic Template-Overlap Disclosure**: Data splits were frozen at `prereg-blind-v3` (when legacy Oracle-NoInfo MDP was active); Zero-Oracle `Deploy-Self` values below represent retrospective policy replay on the frozen trajectories (true prospective `Deploy-Self` blind evaluation is `MediQ-Test-Disjoint` in Section 10). Across all synthetic suites under uniform de-numbered templates: `v1-Clean`=162/360 (45.0% prose, 128/360 triple), `v1-Noisy`=15/360 (4.2% literal rewritten prose over identical underlying tasks), `v2`=89/180 (49.4% prose, 76/180 triple), and `v3`=72/144 (50.0% prose, 51/144 triple; zero-overlap slices in Section 9D).
 
 ### Suite A: `Benchmark v3` (4 Unseen Length-Matched Domains, Zero Protocol Code IDs, `N_cal=48, N_test=144`)
 | Model & Regime | `Direct-ACT` | `KL-PBD+ (Warm)` | `ACL+FD+N` | `JG+Naor` | `CC+Naor` | `Tri-VoI-L2D` | `Tri-VoI-MDP` | Realized Tok (`L2D` -> `MDP`) |
@@ -473,29 +474,30 @@ Generated automatically by `generate_ijcai_tables.py` using canonical terminolog
 | Public-Tri / Q3.5->RealDS (strat=False) | Cap=2, c=1.5 | 2.479 | 2.513 | 3.297 | 3.086 | 2.686 | 3.256 | 3.042 |
 | Public-Tri / Q3.5->RealDS (strat=False) | Cap=1/3, c=1.5 | 1.381 | 1.531 | 1.416 | 1.726 | 1.434 | 1.181 | 1.591 |
 
-## Section 10: Pre-Registered Organ-System-Disjoint `MediQ-Test-Disjoint` (`prereg-mediq-test-disjoint`, `N_cal=60, N_test=180`, Spend `¥0.00`)
-> **Protocol & Uncertainty Disclosure**: Setup A pairs `Qwen3.5-35B-A3B` with a deterministic real `DeepSeek-V3.2` specialist (`deterministic_specialist=true`, `n_seeds=1`) and reports **all three explicit specialist handoff protocols** side-by-side (`Protocol I: independent_clarify`, `Protocol II: shared_handoff`, `Protocol III: rework_charged`) plus **30 random arrival-order permutations**. Multiplicity is controlled via pre-defined **Family A** (`size=3`/regime) and **Family B** (`size=4`/regime, single-factor `2C-Self +MDP vs +Naor`) Holm-Bonferroni corrections (plus global `size=28` sensitivity).
+## Section 10: Pre-Registered Organ-System-Disjoint `MediQ-Test-Disjoint` Scope-of-Practice Triage (`prereg-mediq-test-disjoint`, `N_cal=60, N_test=180`, Spend `¥0.00`)
+> **Protocol, Scope & Token-Ledger Disclosure**: Setup A pairs `Qwen3.5-35B-A3B` with a deterministic real `DeepSeek-V3.2` specialist (`deterministic_specialist=true`, `n_seeds=1`) on our **scope-of-practice / regulatory governance triage benchmark adapted from MediQ** (no patient interventions; simulated queues/costs) and reports **all three explicit specialist handoff protocols** side-by-side (`Protocol I: independent_clarify`, `Protocol II: shared_handoff`, `Protocol III: rework_charged`) plus **30 random arrival-order permutations** and equal-budget **`KL-PBD+ (Warm, 2C)`**. Multiplicity is controlled via pre-defined **Family A** (`size=3`/regime) and **Family B** (`size=4`/regime, single-factor `2C-Self +MDP vs +Naor`) Holm-Bonferroni corrections (plus global `size=28` sensitivity). Token column reports **cached-replay marginal tokens/item** (`Gen Eager / Gen Lazy / Real Specialist / Total System = Eager + Spec`); offline collection across the full `240`-item `Qwen3.5` + `DeepSeek-V3.2` probe corpus totaled `2,066,385` cached tokens.
 
 ### 10A-I. Setup A — Protocol I (`independent_clarify`, Deterministic Specialist + 30 Permutations)
-| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | Tok (Cap=2, c=1.5) |
-|:---|---:|---:|---:|---:|---:|
-| `Direct-ACT` | 0.667 (77.8%/0.0%) | 0.667 | 0.667 (77.8%/0.0%) | 0.667 | 806 |
-| `KL-PBD+ (Warm)` | 4.260 (81.1%/92.5%) | **4.260** | 3.196 (80.0%/59.7%) | 3.196 | 4118 |
-| `ACL-2026-VoI (Live)+Full-Defer+Naor` | 4.014 (81.1%/89.5%) | 3.710 | 2.611 (79.4%/73.1%) | 2.616 | 2206 |
-| `ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)` | 3.959 (80.6%/85.1%) | 3.656 | 3.419 (81.1%/79.1%) | 3.034 | 2206 |
-| `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` | 3.975 (80.6%/85.1%) | 3.671 | 3.441 (80.0%/73.1%) | **3.439** | 2206 |
-| `Joint-Greedy+Naor` | 4.330 (82.2%/89.5%) | 4.217 | 2.759 (80.0%/74.6%) | 2.231 | 4288 |
-| `Joint-Greedy+Naor (2C-Self)` | 4.103 (80.6%/86.6%) | 4.025 | 3.203 (81.1%/74.6%) | 2.772 | 1776 |
-| `Joint-Greedy+MDP (2C-Self)` | 4.211 (81.1%/86.6%) | 4.026 | 3.562 (80.6%/73.1%) | 3.342 | 1772 |
-| `Joint-Greedy+OwnDP (2C-Self)` | 4.211 (81.1%/86.6%) | 4.026 | 3.413 (80.6%/73.1%) | 3.240 | 1772 |
-| `Calibrated-Cascade+Naor` | 4.007 (81.1%/88.1%) | 3.574 | 2.925 (80.6%/77.6%) | 2.492 | 4391 |
-| `Calibrated-Cascade+Naor (2C-Self)` | 3.958 (80.6%/82.1%) | 3.524 | 3.347 (81.1%/79.1%) | 2.913 | 1906 |
-| `Calibrated-Cascade+MDP (2C-Self)` | 3.862 (80.0%/82.1%) | 3.429 | 3.625 (80.6%/74.6%) | 3.191 | 1906 |
-| `Calibrated-Cascade+OwnDP (2C-Self)` | 3.862 (80.0%/82.1%) | 3.429 | 3.625 (80.6%/74.6%) | 3.191 | 1906 |
-| `Tri-VoI-L2D` | 3.878 (80.6%/88.1%) | 3.781 | 2.925 (80.6%/77.6%) | 2.492 | 4354 |
-| `Tri-VoI-L2D (2C-Self)` | 4.143 (81.1%/85.1%) | 4.091 | 3.347 (81.1%/79.1%) | 2.974 | 1839 |
-| `MDP (Oracle-NoInfo Diag)` | 3.978 (81.1%/85.1%) | 3.940 | 3.536 (81.1%/74.6%) | 3.099 | 1853 |
-| `Tri-VoI-MDP (Zero-Oracle)` | **4.331** (81.7%/86.6%) | 4.091 | **3.626** (80.6%/74.6%) | 3.298 | 1804 |
+| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | System Tokens Cap=2 (`GenE / GenL / Spec / Tot`) |
+|:---|---:|---:|---:|---:|:---:|
+| `Direct-ACT` | 0.667 (77.8%/0.0%) | 0.667 | 0.667 (77.8%/0.0%) | 0.667 | 806 / 806 / 0 / 806 |
+| `KL-PBD+ (Warm)` | 4.260 (81.1%/92.5%) | **4.260** | 3.196 (80.0%/59.7%) | 3.196 | 4118 / 4118 / 496 / 4614 |
+| `KL-PBD+ (Warm, 2C)` | 4.121 (80.0%/91.0%) | 4.121 | **3.708** (81.1%/64.2%) | **3.708** | 1634 / 1634 / 465 / 2098 |
+| `ACL-2026-VoI (Live)+Full-Defer+Naor` | 4.014 (81.1%/89.5%) | 3.710 | 2.611 (79.4%/73.1%) | 2.616 | 2206 / 1629 / 332 / 2539 |
+| `ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)` | 3.959 (80.6%/85.1%) | 3.656 | 3.419 (81.1%/79.1%) | 3.034 | 2206 / 1702 / 278 / 2484 |
+| `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` | 3.975 (80.6%/85.1%) | 3.671 | 3.441 (80.0%/73.1%) | 3.439 | 2206 / 1706 / 274 / 2480 |
+| `Joint-Greedy+Naor` | 4.330 (82.2%/89.5%) | 4.217 | 2.759 (80.0%/74.6%) | 2.231 | 4288 / 3710 / 374 / 4661 |
+| `Joint-Greedy+Naor (2C-Self)` | 4.103 (80.6%/86.6%) | 4.025 | 3.203 (81.1%/74.6%) | 2.772 | 1776 / 1268 / 356 / 2132 |
+| `Joint-Greedy+MDP (2C-Self)` | 4.211 (81.1%/86.6%) | 4.026 | 3.562 (80.6%/73.1%) | 3.342 | 1772 / 1258 / 358 / 2130 |
+| `Joint-Greedy+OwnDP (2C-Self)` | 4.211 (81.1%/86.6%) | 4.026 | 3.413 (80.6%/73.1%) | 3.240 | 1772 / 1258 / 358 / 2130 |
+| `Calibrated-Cascade+Naor` | 4.007 (81.1%/88.1%) | 3.574 | 2.925 (80.6%/77.6%) | 2.492 | 4391 / 3814 / 310 / 4701 |
+| `Calibrated-Cascade+Naor (2C-Self)` | 3.958 (80.6%/82.1%) | 3.524 | 3.347 (81.1%/79.1%) | 2.913 | 1906 / 1402 / 257 / 2164 |
+| `Calibrated-Cascade+MDP (2C-Self)` | 3.862 (80.0%/82.1%) | 3.429 | 3.625 (80.6%/74.6%) | 3.191 | 1906 / 1406 / 252 / 2158 |
+| `Calibrated-Cascade+OwnDP (2C-Self)` | 3.862 (80.0%/82.1%) | 3.429 | 3.625 (80.6%/74.6%) | 3.191 | 1906 / 1406 / 252 / 2158 |
+| `Tri-VoI-L2D` | 3.878 (80.6%/88.1%) | 3.781 | 2.925 (80.6%/77.6%) | 2.492 | 4354 / 3777 / 339 / 4693 |
+| `Tri-VoI-L2D (2C-Self)` | 4.143 (81.1%/85.1%) | 4.091 | 3.347 (81.1%/79.1%) | 2.974 | 1839 / 1334 / 310 / 2148 |
+| `MDP (Oracle-NoInfo Diag)` | 3.978 (81.1%/85.1%) | 3.940 | 3.536 (81.1%/74.6%) | 3.099 | 1853 / 1344 / 321 / 2174 |
+| `Tri-VoI-MDP (Zero-Oracle)` | **4.331** (81.7%/86.6%) | 4.091 | 3.626 (80.6%/74.6%) | 3.298 | 1804 / 1290 / 339 / 2142 |
 
 - **Cap=2, c=1.5**: vs `Joint-Greedy+MDP (2C-Self)` = +0.120 `[-0.223,+0.476]` (holm=`0.9770`); vs `Tri-VoI-L2D` = +0.453 `[-0.357,+1.382]` (holm=`0.9297`); `Tri-VoI 2C-S +MDP vs +Naor` = +0.189 (holm=`1.0000`).
 - **Cap=2, c=3.0**: vs `Joint-Greedy+MDP (2C-Self)` = +0.065 `[-0.064,+0.282]` (holm=`1.0000`); vs `Tri-VoI-L2D` = +0.310 `[-0.371,+1.080]` (holm=`1.0000`); `Tri-VoI 2C-S +MDP vs +Naor` = +0.000 (holm=`1.0000`).
@@ -504,25 +506,26 @@ Generated automatically by `generate_ijcai_tables.py` using canonical terminolog
 - **30-Permutation Summary (`Deploy-Self`)**: `Cap=2` `4.117±0.30` `[3.609,4.535]`; `Cap=1/3` `3.306±0.15` `[3.078,3.533]`.
 
 ### 10A-II. Setup A — Protocol II (`shared_handoff`, Specialist Sees `greedy_ans` Without Prior `ASK`)
-| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | Tok (Cap=2, c=1.5) |
-|:---|---:|---:|---:|---:|---:|
-| `Direct-ACT` | 0.667 (77.8%/0.0%) | 0.667 | 0.667 (77.8%/0.0%) | 0.667 | 806 |
-| `KL-PBD+ (Warm)` | 3.668 (77.8%/91.0%) | 3.668 | 2.791 (77.8%/58.2%) | 2.791 | 4118 |
-| `ACL-2026-VoI (Live)+Full-Defer+Naor` | 4.014 (81.1%/89.5%) | **3.732** | 2.722 (80.0%/73.1%) | 2.752 | 2206 |
-| `ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)` | 3.848 (80.0%/85.1%) | 3.433 | 3.308 (80.6%/79.1%) | 2.842 | 2206 |
-| `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` | 3.864 (80.0%/85.1%) | 3.460 | 3.330 (79.4%/73.1%) | **3.328** | 2206 |
-| `Joint-Greedy+Naor` | 3.789 (79.4%/89.5%) | 3.649 | 2.871 (80.6%/74.6%) | 2.342 | 4297 |
-| `Joint-Greedy+Naor (2C-Self)` | 3.812 (78.9%/86.6%) | 3.483 | 3.092 (80.6%/74.6%) | 2.661 | 1808 |
-| `Joint-Greedy+MDP (2C-Self)` | 3.828 (78.9%/86.6%) | 3.378 | 3.362 (79.4%/73.1%) | 2.948 | 1808 |
-| `Joint-Greedy+OwnDP (2C-Self)` | 3.828 (78.9%/86.6%) | 3.378 | 3.301 (80.0%/73.1%) | 2.929 | 1808 |
-| `Calibrated-Cascade+Naor` | **4.118** (81.7%/88.1%) | 3.685 | 3.036 (81.1%/77.6%) | 2.603 | 4391 |
-| `Calibrated-Cascade+Naor (2C-Self)` | 3.958 (80.6%/82.1%) | 3.524 | 3.347 (81.1%/79.1%) | 2.913 | 1906 |
-| `Calibrated-Cascade+MDP (2C-Self)` | 3.862 (80.0%/82.1%) | 3.429 | 3.625 (80.6%/74.6%) | 3.191 | 1906 |
-| `Calibrated-Cascade+OwnDP (2C-Self)` | 3.862 (80.0%/82.1%) | 3.429 | 3.625 (80.6%/74.6%) | 3.191 | 1906 |
-| `Tri-VoI-L2D` | 3.876 (80.0%/89.5%) | 3.457 | 3.036 (81.1%/77.6%) | 2.603 | 4370 |
-| `Tri-VoI-L2D (2C-Self)` | 3.841 (79.4%/83.6%) | 3.460 | 3.347 (81.1%/79.1%) | 2.862 | 1839 |
-| `MDP (Oracle-NoInfo Diag)` | 3.776 (80.0%/85.1%) | 3.341 | 3.536 (81.1%/74.6%) | 3.099 | 1895 |
-| `Tri-VoI-MDP (Zero-Oracle)` | 3.734 (78.9%/85.1%) | 3.460 | **3.626** (80.6%/74.6%) | 3.196 | 1859 |
+| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | System Tokens Cap=2 (`GenE / GenL / Spec / Tot`) |
+|:---|---:|---:|---:|---:|:---:|
+| `Direct-ACT` | 0.667 (77.8%/0.0%) | 0.667 | 0.667 (77.8%/0.0%) | 0.667 | 806 / 806 / 0 / 806 |
+| `KL-PBD+ (Warm)` | 3.668 (77.8%/91.0%) | 3.668 | 2.791 (77.8%/58.2%) | 2.791 | 4118 / 4118 / 423 / 4541 |
+| `KL-PBD+ (Warm, 2C)` | 3.455 (76.7%/89.5%) | 3.455 | 3.279 (78.3%/65.7%) | 3.279 | 1634 / 1634 / 384 / 2018 |
+| `ACL-2026-VoI (Live)+Full-Defer+Naor` | 4.014 (81.1%/89.5%) | **3.732** | 2.722 (80.0%/73.1%) | 2.752 | 2206 / 1629 / 323 / 2529 |
+| `ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)` | 3.848 (80.0%/85.1%) | 3.433 | 3.308 (80.6%/79.1%) | 2.842 | 2206 / 1702 / 271 / 2478 |
+| `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` | 3.864 (80.0%/85.1%) | 3.460 | 3.330 (79.4%/73.1%) | **3.328** | 2206 / 1706 / 268 / 2474 |
+| `Joint-Greedy+Naor` | 3.789 (79.4%/89.5%) | 3.649 | 2.871 (80.6%/74.6%) | 2.342 | 4297 / 3720 / 340 / 4637 |
+| `Joint-Greedy+Naor (2C-Self)` | 3.812 (78.9%/86.6%) | 3.483 | 3.092 (80.6%/74.6%) | 2.661 | 1808 / 1304 / 301 / 2109 |
+| `Joint-Greedy+MDP (2C-Self)` | 3.828 (78.9%/86.6%) | 3.378 | 3.362 (79.4%/73.1%) | 2.948 | 1808 / 1308 / 298 / 2106 |
+| `Joint-Greedy+OwnDP (2C-Self)` | 3.828 (78.9%/86.6%) | 3.378 | 3.301 (80.0%/73.1%) | 2.929 | 1808 / 1308 / 298 / 2106 |
+| `Calibrated-Cascade+Naor` | **4.118** (81.7%/88.1%) | 3.685 | 3.036 (81.1%/77.6%) | 2.603 | 4391 / 3814 / 306 / 4697 |
+| `Calibrated-Cascade+Naor (2C-Self)` | 3.958 (80.6%/82.1%) | 3.524 | 3.347 (81.1%/79.1%) | 2.913 | 1906 / 1402 / 256 / 2163 |
+| `Calibrated-Cascade+MDP (2C-Self)` | 3.862 (80.0%/82.1%) | 3.429 | 3.625 (80.6%/74.6%) | 3.191 | 1906 / 1406 / 251 / 2157 |
+| `Calibrated-Cascade+OwnDP (2C-Self)` | 3.862 (80.0%/82.1%) | 3.429 | 3.625 (80.6%/74.6%) | 3.191 | 1906 / 1406 / 251 / 2157 |
+| `Tri-VoI-L2D` | 3.876 (80.0%/89.5%) | 3.457 | 3.036 (81.1%/77.6%) | 2.603 | 4370 / 3793 / 321 / 4690 |
+| `Tri-VoI-L2D (2C-Self)` | 3.841 (79.4%/83.6%) | 3.460 | 3.347 (81.1%/79.1%) | 2.862 | 1839 / 1338 / 286 / 2125 |
+| `MDP (Oracle-NoInfo Diag)` | 3.776 (80.0%/85.1%) | 3.341 | 3.536 (81.1%/74.6%) | 3.099 | 1895 / 1395 / 285 / 2181 |
+| `Tri-VoI-MDP (Zero-Oracle)` | 3.734 (78.9%/85.1%) | 3.460 | **3.626** (80.6%/74.6%) | 3.196 | 1859 / 1359 / 275 / 2134 |
 
 - **Cap=2, c=1.5**: vs `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` = -0.130 `[-0.382,+0.018]` (holm=`0.6638`); vs `Tri-VoI-L2D` = -0.141 `[-0.732,+0.461]` (holm=`0.6638`); `Tri-VoI 2C-S +MDP vs +Naor` = -0.106 (holm=`1.0000`).
 - **Cap=2, c=3.0**: vs `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` = -0.001 `[-0.587,+0.606]` (holm=`1.0000`); vs `Tri-VoI-L2D` = +0.003 `[-0.675,+0.749]` (holm=`1.0000`); `Tri-VoI 2C-S +MDP vs +Naor` = +0.000 (holm=`1.0000`).
@@ -531,25 +534,26 @@ Generated automatically by `generate_ijcai_tables.py` using canonical terminolog
 - **30-Permutation Summary (`Deploy-Self`)**: `Cap=2` `3.894±0.23` `[3.498,4.269]`; `Cap=1/3` `3.281±0.15` `[3.006,3.486]`.
 
 ### 10A-III. Setup A — Protocol III (`rework_charged`, Unclarified Underspecified Deferral Pays Rework Cost `c_ask`)
-| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | Tok (Cap=2, c=1.5) |
-|:---|---:|---:|---:|---:|---:|
-| `Direct-ACT` | 0.667 (77.8%/0.0%) | 0.667 | 0.667 (77.8%/0.0%) | 0.667 | 806 |
-| `KL-PBD+ (Warm)` | 3.760 (81.1%/92.5%) | 3.260 | 3.012 (80.0%/59.7%) | 2.829 | 4118 |
-| `ACL-2026-VoI (Live)+Full-Defer+Naor` | 3.805 (81.1%/89.5%) | 3.143 | 2.469 (79.4%/73.1%) | 2.316 | 2206 |
-| `ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)` | 3.801 (80.6%/85.1%) | 3.189 | 3.286 (81.1%/79.1%) | 2.751 | 2206 |
-| `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` | 3.817 (80.6%/85.1%) | 3.205 | 3.316 (80.0%/73.1%) | **3.156** | 2206 |
-| `Joint-Greedy+Naor` | 4.021 (82.2%/89.5%) | 3.417 | 2.634 (80.0%/74.6%) | 1.964 | 4288 |
-| `Joint-Greedy+Naor (2C-Self)` | 3.803 (80.6%/86.6%) | 3.292 | 3.069 (81.1%/74.6%) | 2.506 | 1776 |
-| `Joint-Greedy+MDP (2C-Self)` | 3.911 (81.1%/86.6%) | 3.276 | 3.429 (80.6%/73.1%) | 3.042 | 1772 |
-| `Joint-Greedy+OwnDP (2C-Self)` | 3.911 (81.1%/86.6%) | 3.276 | 3.296 (80.6%/73.1%) | 2.957 | 1772 |
-| `Calibrated-Cascade+Naor` | 3.857 (81.1%/88.1%) | 3.274 | 2.809 (80.6%/77.6%) | 2.259 | 4391 |
-| `Calibrated-Cascade+Naor (2C-Self)` | 3.858 (80.6%/82.1%) | 3.324 | 3.255 (81.1%/79.1%) | 2.730 | 1906 |
-| `Calibrated-Cascade+MDP (2C-Self)` | 3.763 (80.0%/82.1%) | 3.229 | **3.533** (80.6%/74.6%) | 3.008 | 1906 |
-| `Calibrated-Cascade+OwnDP (2C-Self)` | 3.763 (80.0%/82.1%) | 3.229 | **3.533** (80.6%/74.6%) | 3.008 | 1906 |
-| `Tri-VoI-L2D` | 3.670 (80.6%/88.1%) | 3.181 | 2.809 (80.6%/77.6%) | 2.259 | 4354 |
-| `Tri-VoI-L2D (2C-Self)` | 3.934 (81.1%/85.1%) | **3.441** | 3.255 (81.1%/79.1%) | 2.724 | 1839 |
-| `MDP (Oracle-NoInfo Diag)` | 3.794 (81.1%/85.1%) | 3.323 | 3.445 (81.1%/74.6%) | 2.899 | 1853 |
-| `Tri-VoI-MDP (Zero-Oracle)` | **4.081** (81.7%/86.6%) | **3.441** | 3.517 (80.6%/74.6%) | 3.048 | 1804 |
+| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | System Tokens Cap=2 (`GenE / GenL / Spec / Tot`) |
+|:---|---:|---:|---:|---:|:---:|
+| `Direct-ACT` | 0.667 (77.8%/0.0%) | 0.667 | 0.667 (77.8%/0.0%) | 0.667 | 806 / 806 / 0 / 806 |
+| `KL-PBD+ (Warm)` | 3.760 (81.1%/92.5%) | 3.260 | 3.012 (80.0%/59.7%) | 2.829 | 4118 / 4118 / 496 / 4614 |
+| `KL-PBD+ (Warm, 2C)` | 3.654 (80.0%/91.0%) | 3.187 | 3.516 (81.1%/64.2%) | **3.324** | 1634 / 1634 / 465 / 2098 |
+| `ACL-2026-VoI (Live)+Full-Defer+Naor` | 3.805 (81.1%/89.5%) | 3.143 | 2.469 (79.4%/73.1%) | 2.316 | 2206 / 1629 / 332 / 2539 |
+| `ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)` | 3.801 (80.6%/85.1%) | 3.189 | 3.286 (81.1%/79.1%) | 2.751 | 2206 / 1702 / 278 / 2484 |
+| `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` | 3.817 (80.6%/85.1%) | 3.205 | 3.316 (80.0%/73.1%) | 3.156 | 2206 / 1706 / 274 / 2480 |
+| `Joint-Greedy+Naor` | 4.021 (82.2%/89.5%) | 3.417 | 2.634 (80.0%/74.6%) | 1.964 | 4288 / 3710 / 374 / 4661 |
+| `Joint-Greedy+Naor (2C-Self)` | 3.803 (80.6%/86.6%) | 3.292 | 3.069 (81.1%/74.6%) | 2.506 | 1776 / 1268 / 356 / 2132 |
+| `Joint-Greedy+MDP (2C-Self)` | 3.911 (81.1%/86.6%) | 3.276 | 3.429 (80.6%/73.1%) | 3.042 | 1772 / 1258 / 358 / 2130 |
+| `Joint-Greedy+OwnDP (2C-Self)` | 3.911 (81.1%/86.6%) | 3.276 | 3.296 (80.6%/73.1%) | 2.957 | 1772 / 1258 / 358 / 2130 |
+| `Calibrated-Cascade+Naor` | 3.857 (81.1%/88.1%) | 3.274 | 2.809 (80.6%/77.6%) | 2.259 | 4391 / 3814 / 310 / 4701 |
+| `Calibrated-Cascade+Naor (2C-Self)` | 3.858 (80.6%/82.1%) | 3.324 | 3.255 (81.1%/79.1%) | 2.730 | 1906 / 1402 / 257 / 2164 |
+| `Calibrated-Cascade+MDP (2C-Self)` | 3.763 (80.0%/82.1%) | 3.229 | **3.533** (80.6%/74.6%) | 3.008 | 1906 / 1406 / 252 / 2158 |
+| `Calibrated-Cascade+OwnDP (2C-Self)` | 3.763 (80.0%/82.1%) | 3.229 | **3.533** (80.6%/74.6%) | 3.008 | 1906 / 1406 / 252 / 2158 |
+| `Tri-VoI-L2D` | 3.670 (80.6%/88.1%) | 3.181 | 2.809 (80.6%/77.6%) | 2.259 | 4354 / 3777 / 339 / 4693 |
+| `Tri-VoI-L2D (2C-Self)` | 3.934 (81.1%/85.1%) | **3.441** | 3.255 (81.1%/79.1%) | 2.724 | 1839 / 1334 / 310 / 2148 |
+| `MDP (Oracle-NoInfo Diag)` | 3.794 (81.1%/85.1%) | 3.323 | 3.445 (81.1%/74.6%) | 2.899 | 1853 / 1344 / 321 / 2174 |
+| `Tri-VoI-MDP (Zero-Oracle)` | **4.081** (81.7%/86.6%) | **3.441** | 3.517 (80.6%/74.6%) | 3.048 | 1804 / 1290 / 339 / 2142 |
 
 - **Cap=2, c=1.5**: vs `Joint-Greedy+MDP (2C-Self)` = +0.170 `[-0.191,+0.567]` (holm=`0.9607`); vs `Tri-VoI-L2D` = +0.411 `[-0.349,+1.275]` (holm=`0.9607`); `Tri-VoI 2C-S +MDP vs +Naor` = +0.147 (holm=`1.0000`).
 - **Cap=2, c=3.0**: vs `Joint-Greedy+MDP (2C-Self)` = +0.165 `[-0.002,+0.436]` (holm=`0.4059`); vs `Tri-VoI-L2D` = +0.260 `[-0.357,+0.950]` (holm=`0.4405`); `Tri-VoI 2C-S +MDP vs +Naor` = +0.000 (holm=`1.0000`).
@@ -558,25 +562,26 @@ Generated automatically by `generate_ijcai_tables.py` using canonical terminolog
 - **30-Permutation Summary (`Deploy-Self`)**: `Cap=2` `3.842±0.28` `[3.391,4.246]`; `Cap=1/3` `3.205±0.15` `[2.967,3.420]`.
 
 ### 10B. Setup B — Cross-Group Generalist (`DeepSeek-V3.2`, 5 Stochastic Seeds)
-| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | Tok (Cap=2, c=1.5) |
-|:---|---:|---:|---:|---:|---:|
-| `Direct-ACT` | -0.111 (76.1%/0.0%) | -0.111 | -0.111 (76.1%/0.0%) | -0.111 | 659 |
-| `KL-PBD+ (Warm)` | 3.901 (79.0%/97.3%) | 3.901 | 2.547 (77.0%/57.9%) | 2.547 | 3431 |
-| `ACL-2026-VoI (Live)+Full-Defer+Naor` | 3.894 (82.4%/92.5%) | 3.479 | 2.491 (83.0%/71.3%) | 2.070 | 2105 |
-| `ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)` | 3.578 (81.6%/90.7%) | 3.201 | 2.556 (83.8%/70.5%) | 2.307 | 2105 |
-| `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` | 3.520 (82.0%/90.5%) | 3.160 | **3.029** (82.9%/70.5%) | **2.711** | 2105 |
-| `Joint-Greedy+Naor` | 4.052 (82.1%/91.0%) | **3.960** | 2.251 (82.3%/67.5%) | 1.681 | 3532 |
-| `Joint-Greedy+Naor (2C-Self)` | 3.683 (81.4%/88.4%) | 3.726 | 2.411 (82.6%/69.0%) | 1.923 | 1548 |
-| `Joint-Greedy+MDP (2C-Self)` | 3.586 (81.3%/87.8%) | 3.705 | 2.684 (81.2%/68.7%) | 2.387 | 1540 |
-| `Joint-Greedy+OwnDP (2C-Self)` | 3.588 (81.3%/87.8%) | 3.705 | 2.947 (81.8%/71.3%) | 2.336 | 1541 |
-| `Calibrated-Cascade+Naor` | 3.809 (82.3%/90.4%) | 3.243 | 2.363 (83.0%/71.0%) | 1.796 | 3757 |
-| `Calibrated-Cascade+Naor (2C-Self)` | 3.354 (81.1%/88.1%) | 2.787 | 2.470 (83.3%/71.0%) | 1.904 | 1761 |
-| `Calibrated-Cascade+MDP (2C-Self)` | 3.284 (81.6%/87.2%) | 2.717 | 2.894 (82.6%/70.5%) | 2.364 | 1761 |
-| `Calibrated-Cascade+OwnDP (2C-Self)` | 3.318 (81.7%/87.5%) | 2.751 | 2.977 (83.1%/71.9%) | 2.410 | 1761 |
-| `Tri-VoI-L2D` | **4.182** (82.6%/91.6%) | 3.788 | 2.359 (83.0%/69.8%) | 1.771 | 3545 |
-| `Tri-VoI-L2D (2C-Self)` | 3.780 (81.8%/89.0%) | 3.641 | 2.357 (82.8%/70.2%) | 1.951 | 1566 |
-| `MDP (Oracle-NoInfo Diag)` | 3.688 (81.9%/87.8%) | 3.545 | 2.989 (82.6%/71.6%) | 2.633 | 1556 |
-| `Tri-VoI-MDP (Zero-Oracle)` | 3.684 (81.6%/88.7%) | 3.642 | 2.911 (82.6%/70.5%) | 2.609 | 1555 |
+| Method | Cap=2, c=1.5 | Cap=2, c=3.0 | Cap=1/3, c=1.5 | Cap=1/3, c=3.0 | System Tokens Cap=2 (`GenE / GenL / Spec / Tot`) |
+|:---|---:|---:|---:|---:|:---:|
+| `Direct-ACT` | -0.111 (76.1%/0.0%) | -0.111 | -0.111 (76.1%/0.0%) | -0.111 | 659 / 659 / 0 / 659 |
+| `KL-PBD+ (Warm)` | 3.901 (79.0%/97.3%) | 3.901 | 2.547 (77.0%/57.9%) | 2.547 | 3431 / 3431 / 0 / 3431 |
+| `KL-PBD+ (Warm, 2C)` | 3.632 (79.0%/93.1%) | 3.632 | 2.899 (77.4%/62.4%) | **2.899** | 1436 / 1436 / 0 / 1436 |
+| `ACL-2026-VoI (Live)+Full-Defer+Naor` | 3.894 (82.4%/92.5%) | 3.479 | 2.491 (83.0%/71.3%) | 2.070 | 2105 / 1557 / 0 / 2105 |
+| `ACL-2026-VoI (Live)+Full-Defer+Naor (2C-Self)` | 3.578 (81.6%/90.7%) | 3.201 | 2.556 (83.8%/70.5%) | 2.307 | 2105 / 1556 / 0 / 2105 |
+| `ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)` | 3.520 (82.0%/90.5%) | 3.160 | **3.029** (82.9%/70.5%) | 2.711 | 2105 / 1550 / 0 / 2105 |
+| `Joint-Greedy+Naor` | 4.052 (82.1%/91.0%) | **3.960** | 2.251 (82.3%/67.5%) | 1.681 | 3532 / 2988 / 0 / 3532 |
+| `Joint-Greedy+Naor (2C-Self)` | 3.683 (81.4%/88.4%) | 3.726 | 2.411 (82.6%/69.0%) | 1.923 | 1548 / 995 / 0 / 1548 |
+| `Joint-Greedy+MDP (2C-Self)` | 3.586 (81.3%/87.8%) | 3.705 | 2.684 (81.2%/68.7%) | 2.387 | 1540 / 983 / 0 / 1540 |
+| `Joint-Greedy+OwnDP (2C-Self)` | 3.588 (81.3%/87.8%) | 3.705 | 2.947 (81.8%/71.3%) | 2.336 | 1541 / 984 / 0 / 1541 |
+| `Calibrated-Cascade+Naor` | 3.809 (82.3%/90.4%) | 3.243 | 2.363 (83.0%/71.0%) | 1.796 | 3757 / 3198 / 0 / 3757 |
+| `Calibrated-Cascade+Naor (2C-Self)` | 3.354 (81.1%/88.1%) | 2.787 | 2.470 (83.3%/71.0%) | 1.904 | 1761 / 1200 / 0 / 1761 |
+| `Calibrated-Cascade+MDP (2C-Self)` | 3.284 (81.6%/87.2%) | 2.717 | 2.894 (82.6%/70.5%) | 2.364 | 1761 / 1199 / 0 / 1761 |
+| `Calibrated-Cascade+OwnDP (2C-Self)` | 3.318 (81.7%/87.5%) | 2.751 | 2.977 (83.1%/71.9%) | 2.410 | 1761 / 1198 / 0 / 1761 |
+| `Tri-VoI-L2D` | **4.182** (82.6%/91.6%) | 3.788 | 2.359 (83.0%/69.8%) | 1.771 | 3545 / 3000 / 0 / 3545 |
+| `Tri-VoI-L2D (2C-Self)` | 3.780 (81.8%/89.0%) | 3.641 | 2.357 (82.8%/70.2%) | 1.951 | 1566 / 1012 / 0 / 1566 |
+| `MDP (Oracle-NoInfo Diag)` | 3.688 (81.9%/87.8%) | 3.545 | 2.989 (82.6%/71.6%) | 2.633 | 1556 / 999 / 0 / 1556 |
+| `Tri-VoI-MDP (Zero-Oracle)` | 3.684 (81.6%/88.7%) | 3.642 | 2.911 (82.6%/70.5%) | 2.609 | 1555 / 998 / 0 / 1555 |
 
 - **Cap=2, c=1.5**: vs `Joint-Greedy+MDP (2C-Self)` = +0.098 `[-0.186,+0.395]` (holm=`0.9723`); vs `Tri-VoI-L2D` = -0.498 `[-1.049,+0.080]` (holm=`0.2359`); `Tri-VoI 2C-S +MDP vs +Naor` = -0.096 (holm=`1.0000`).
 - **Cap=2, c=3.0**: vs `Joint-Greedy+MDP (2C-Self)` = -0.063 `[-0.314,+0.157]` (holm=`1.0000`); vs `Tri-VoI-L2D` = -0.146 `[-0.744,+0.452]` (holm=`1.0000`); `Tri-VoI 2C-S +MDP vs +Naor` = +0.001 (holm=`1.0000`).
