@@ -22,7 +22,9 @@ from controller import (
     HeldOutCalibrator,
     evaluate_diagnosis_metrics,
     extract_answer,
+    extract_answer_with_status,
     parse_json_obj,
+    parse_json_obj_with_status,
     shannon_entropy,
     simulate_stream,
 )
@@ -181,6 +183,16 @@ def probe_item_budgeted(
     samples = []
     tokens = 0
     lat_total = 0.0
+    fallback_cnt = 0
+    tag_tokens: Dict[str, int] = {
+        "probe_s0": 0,
+        "probe_s1": 0,
+        "probe_s2": 0,
+        "greedy_act": 0,
+        "diag_init": 0,
+        "post_ask_combined": 0,
+        "post_ask_s1": 0,
+    }
     for s_idx in range(3):
         r = paced_call_llm(
             [{"role": "user", "content": base_prompt}],
@@ -193,8 +205,12 @@ def probe_item_budgeted(
             tracker=tracker,
             pace_sec=pace_sec,
         )
-        samples.append(extract_answer(r["content"]))
-        tokens += r["prompt_tokens"] + r["completion_tokens"]
+        ans_s, fb_s = extract_answer_with_status(r["content"])
+        samples.append(ans_s)
+        fallback_cnt += int(fb_s)
+        t_cur = r["prompt_tokens"] + r["completion_tokens"]
+        tokens += t_cur
+        tag_tokens[f"probe_s{s_idx}"] = t_cur
         lat_total += float(r.get("latency", 0.0))
 
     r_greedy = paced_call_llm(
@@ -208,8 +224,11 @@ def probe_item_budgeted(
         tracker=tracker,
         pace_sec=pace_sec,
     )
-    greedy_ans = extract_answer(r_greedy["content"])
-    tokens += r_greedy["prompt_tokens"] + r_greedy["completion_tokens"]
+    greedy_ans, fb_g = extract_answer_with_status(r_greedy["content"])
+    fallback_cnt += int(fb_g)
+    t_greedy = r_greedy["prompt_tokens"] + r_greedy["completion_tokens"]
+    tokens += t_greedy
+    tag_tokens["greedy_act"] = t_greedy
     lat_greedy = float(r_greedy.get("latency", 0.0))
     lat_total += lat_greedy
 
@@ -234,8 +253,10 @@ def probe_item_budgeted(
         tracker=tracker,
         pace_sec=pace_sec,
     )
-    diag_obj = parse_json_obj(r_diag["content"])
-    tokens += r_diag["prompt_tokens"] + r_diag["completion_tokens"]
+    diag_obj, diag_parse_ok = parse_json_obj_with_status(r_diag["content"])
+    t_diag = r_diag["prompt_tokens"] + r_diag["completion_tokens"]
+    tokens += t_diag
+    tag_tokens["diag_init"] = t_diag
     lat_diag = float(r_diag.get("latency", 0.0))
     lat_total += lat_diag
 
@@ -269,13 +290,15 @@ def probe_item_budgeted(
             tracker=tracker,
             pace_sec=pace_sec,
         )
-        post_obj = parse_json_obj(r_post["content"])
-        post_ans = extract_answer(r_post["content"])
+        post_obj, post_parse_ok = parse_json_obj_with_status(r_post["content"])
+        post_ans, fb_p = extract_answer_with_status(r_post["content"])
+        fallback_cnt += int(fb_p)
         post_ovr_conf = bool(post_obj.get("override_confirmed", obs_conf_ovr))
         post_missing_parsed = "missing_user_info" in post_obj
         post_missing = bool(post_obj["missing_user_info"]) if post_missing_parsed else bool(obs_missing)
         tok_post = r_post["prompt_tokens"] + r_post["completion_tokens"]
         tokens += tok_post
+        tag_tokens["post_ask_combined"] = tok_post
         lat_post = float(r_post.get("latency", 0.0))
         lat_total += lat_post
 
@@ -295,8 +318,11 @@ def probe_item_budgeted(
             tracker=tracker,
             pace_sec=pace_sec,
         )
-        post_s1 = extract_answer(r_post_s1["content"])
-        tokens += r_post_s1["prompt_tokens"] + r_post_s1["completion_tokens"]
+        post_s1, fb_ps1 = extract_answer_with_status(r_post_s1["content"])
+        fallback_cnt += int(fb_ps1)
+        t_ps1 = r_post_s1["prompt_tokens"] + r_post_s1["completion_tokens"]
+        tokens += t_ps1
+        tag_tokens["post_ask_s1"] = t_ps1
         lat_total += float(r_post_s1.get("latency", 0.0))
     else:
         oracle_reply = "No clarifying question was asked."
@@ -304,6 +330,7 @@ def probe_item_budgeted(
         post_ans = greedy_ans
         post_s1 = samples[0]
         post_ovr_conf = obs_conf_ovr
+        post_parse_ok = True
         post_missing_parsed = True
         post_missing = bool(obs_missing)
         tok_post = 0
@@ -327,9 +354,13 @@ def probe_item_budgeted(
         "post_ovr_conf": post_ovr_conf,
         "post_missing": post_missing,
         "post_missing_parsed": post_missing_parsed,
+        "diag_parse_ok": diag_parse_ok,
+        "post_parse_ok": post_parse_ok,
+        "answer_parse_fallback_cnt": fallback_cnt,
         "tokens": tokens,
-        "tokens_greedy": r_greedy["prompt_tokens"] + r_greedy["completion_tokens"],
-        "tokens_diag": r_diag["prompt_tokens"] + r_diag["completion_tokens"],
+        "tag_tokens": tag_tokens,
+        "tokens_greedy": t_greedy,
+        "tokens_diag": t_diag,
         "tokens_post": tok_post,
         "latency_total": round(lat_total, 3),
         "latency_greedy": round(lat_greedy, 3),

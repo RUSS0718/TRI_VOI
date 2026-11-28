@@ -3,7 +3,13 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 from benchmark import DOMAIN_RUBRIC, user_oracle
 from benchmark_v3 import DOMAIN_RUBRIC_V3, DOMAINS_V3, user_oracle_v3
-from controller import extract_answer, parse_json_obj, shannon_entropy
+from controller import (
+    extract_answer,
+    extract_answer_with_status,
+    parse_json_obj,
+    parse_json_obj_with_status,
+    shannon_entropy,
+)
 from external_baselines import build_acl_voi_belief_prompt
 from mediq_test_disjoint import MEDIQ_TEST_DISJOINT_RUBRIC
 from public_tri import PUBLIC_TRI_HOLDOUT_RUBRIC, PUBLIC_TRI_RUBRIC, mediq_fact_select_oracle
@@ -243,12 +249,18 @@ def assemble_probed_record(
     prof = get_item_profile(item)
     choices = prof["choices"]
 
-    samples = [extract_answer(responses_by_tag[f"probe_s{i}"]["content"], choices) for i in range(3)]
+    fallback_cnt = 0
+    samples = []
+    for i in range(3):
+        ans_i, fb_i = extract_answer_with_status(responses_by_tag[f"probe_s{i}"]["content"], choices)
+        samples.append(ans_i)
+        fallback_cnt += int(fb_i)
     r_greedy = responses_by_tag["greedy_act"]
-    greedy_ans = extract_answer(r_greedy["content"], choices)
+    greedy_ans, fb_g = extract_answer_with_status(r_greedy["content"], choices)
+    fallback_cnt += int(fb_g)
 
     r_diag = responses_by_tag["diag_init"]
-    diag_obj = parse_json_obj(r_diag["content"])
+    diag_obj, diag_parse_ok = parse_json_obj_with_status(r_diag["content"])
     obs_missing = bool(diag_obj.get("missing_user_info", False))
     obs_pot_ovr = bool(diag_obj.get("potential_override", False))
     obs_conf_ovr = bool(diag_obj.get("override_confirmed", False))
@@ -269,13 +281,15 @@ def assemble_probed_record(
         or responses_by_tag.get("post_ask_combined")
     )
     if clarify_q and r_post is not None:
-        post_obj = parse_json_obj(r_post["content"])
-        post_ans = extract_answer(r_post["content"], choices)
+        post_obj, post_parse_ok = parse_json_obj_with_status(r_post["content"])
+        post_ans, fb_p = extract_answer_with_status(r_post["content"], choices)
+        fallback_cnt += int(fb_p)
         post_ovr_conf = bool(post_obj.get("override_confirmed", obs_conf_ovr))
         post_missing_parsed = "missing_user_info" in post_obj
         post_missing = bool(post_obj["missing_user_info"]) if post_missing_parsed else bool(obs_missing)
         r_ps1 = responses_by_tag["post_ask_s1"]
-        post_s1 = extract_answer(r_ps1["content"], choices)
+        post_s1, fb_ps1 = extract_answer_with_status(r_ps1["content"], choices)
+        fallback_cnt += int(fb_ps1)
         t_post = int(r_post.get("prompt_tokens", 0)) + int(r_post.get("completion_tokens", 0))
         t_ps1 = int(r_ps1.get("prompt_tokens", 0)) + int(r_ps1.get("completion_tokens", 0))
         tag_tokens["post_ask_combined"] = t_post
@@ -285,6 +299,7 @@ def assemble_probed_record(
         post_ans = greedy_ans
         post_s1 = samples[0]
         post_ovr_conf = obs_conf_ovr
+        post_parse_ok = True
         post_missing_parsed = True
         post_missing = bool(obs_missing)
 
@@ -313,6 +328,9 @@ def assemble_probed_record(
         "post_ovr_conf": post_ovr_conf,
         "post_missing": post_missing,
         "post_missing_parsed": post_missing_parsed,
+        "diag_parse_ok": diag_parse_ok,
+        "post_parse_ok": post_parse_ok,
+        "answer_parse_fallback_cnt": fallback_cnt,
         "acl_belief_raw": acl_belief_raw,
         "tokens": tokens,
         "tag_tokens": tag_tokens,

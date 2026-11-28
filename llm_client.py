@@ -1,11 +1,12 @@
+import atexit
 import hashlib
 import json
 import os
 import re
 import sqlite3
+import sys
 import threading
 import time
-import winreg
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -20,6 +21,7 @@ RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 CALLS_LOG = RESULTS_DIR / "calls.jsonl"
 
 _LOCK = threading.Lock()
+_CONNS: Dict[str, sqlite3.Connection] = {}
 _THINK_RE = re.compile(r"<think>.*?(?:</think>|$)", re.DOTALL | re.IGNORECASE)
 
 
@@ -28,17 +30,20 @@ class SiliconFlowAuthOrBalanceError(RuntimeError):
 
 
 def load_api_key() -> str:
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as k:
-            val, _ = winreg.QueryValueEx(k, "API_KEY")
-            if isinstance(val, str) and val.strip():
-                return val.strip()
-    except OSError:
-        pass
     env_val = os.environ.get("API_KEY", "").strip()
     if env_val:
         return env_val
-    raise SiliconFlowAuthOrBalanceError("No API_KEY found in HKCU\\Environment or process env.")
+    if sys.platform == "win32":
+        try:
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as k:
+                val, _ = winreg.QueryValueEx(k, "API_KEY")
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+        except (ImportError, OSError):
+            pass
+    raise SiliconFlowAuthOrBalanceError("No API_KEY found in process env or Windows HKCU\\Environment.")
 
 
 def strip_thinking(text: str) -> str:
@@ -50,26 +55,49 @@ def _cache_path_for(model_id: str) -> Path:
     return RESULTS_DIR / f"cache_{safe}.sqlite"
 
 
+def _get_conn_locked(db_path: Path) -> sqlite3.Connection:
+    key_path = str(Path(db_path).resolve())
+    conn = _CONNS.get(key_path)
+    if conn is not None:
+        return conn
+    conn = sqlite3.connect(key_path, timeout=60.0, check_same_thread=False)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS cache_v1 (
+            key TEXT PRIMARY KEY,
+            model TEXT,
+            tag TEXT,
+            content TEXT,
+            finish_reason TEXT,
+            prompt_tokens INTEGER,
+            completion_tokens INTEGER,
+            latency REAL,
+            created_at REAL
+        )
+        """
+    )
+    conn.commit()
+    _CONNS[key_path] = conn
+    return conn
+
+
+def close_cache_connections() -> None:
+    """Close cached SQLite connections cleanly (safe on Windows temp DB cleanup)."""
+    with _LOCK:
+        for conn in _CONNS.values():
+            try:
+                conn.close()
+            except sqlite3.Error:
+                pass
+        _CONNS.clear()
+
+
+atexit.register(close_cache_connections)
+
+
 def _ensure_db(db_path: Path) -> None:
     with _LOCK:
-        conn = sqlite3.connect(str(db_path), timeout=60.0)
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS cache_v1 (
-                key TEXT PRIMARY KEY,
-                model TEXT,
-                tag TEXT,
-                content TEXT,
-                finish_reason TEXT,
-                prompt_tokens INTEGER,
-                completion_tokens INTEGER,
-                latency REAL,
-                created_at REAL
-            )
-            """
-        )
-        conn.commit()
-        conn.close()
+        _get_conn_locked(db_path)
 
 
 def _make_key(
@@ -96,14 +124,12 @@ def _make_key(
 
 
 def _cache_get(db_path: Path, key: str) -> Optional[Dict[str, Any]]:
-    _ensure_db(db_path)
     with _LOCK:
-        conn = sqlite3.connect(str(db_path), timeout=60.0)
+        conn = _get_conn_locked(db_path)
         row = conn.execute(
             "SELECT content, finish_reason, prompt_tokens, completion_tokens, latency FROM cache_v1 WHERE key=?",
             (key,),
         ).fetchone()
-        conn.close()
     if row is None:
         return None
     return {
@@ -127,9 +153,8 @@ def _cache_put(
     ct: int,
     dt: float,
 ) -> None:
-    _ensure_db(db_path)
     with _LOCK:
-        conn = sqlite3.connect(str(db_path), timeout=60.0)
+        conn = _get_conn_locked(db_path)
         conn.execute(
             """
             INSERT OR REPLACE INTO cache_v1
@@ -139,7 +164,6 @@ def _cache_put(
             (key, model_id, tag, content, finish_reason, pt, ct, dt, time.time()),
         )
         conn.commit()
-        conn.close()
 
 
 def _log_call(record: Dict[str, Any]) -> None:
