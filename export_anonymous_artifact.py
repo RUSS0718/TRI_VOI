@@ -18,12 +18,16 @@ from typing import Any, Dict, List, Tuple
 
 from benchmark import build_cscw_benchmark, build_cscw_benchmark_v2, build_cscw_expansion_batch
 from benchmark_v3 import load_benchmark_v3_dataset
+from contractnli_triage import load_contractnli_triage_dataset
 from controller import parse_json_obj, probe_dataset
 from llm_client import BASE_DIR, RESULTS_DIR
 from mediq_test_disjoint import load_mediq_test_disjoint_dataset
 from overnight.overnight_lib import BudgetTracker, build_noisy_dataset, make_imperfect_user_sim, probe_dataset_budgeted
 from public_tri import load_public_tri_dataset, load_public_tri_holdout_dataset
 from run_v2_and_public_tri import probe_dataset_profiled
+
+RELEASE_VERSION = "2026-11-29.1"
+RELEASE_DATE = "2026-11-29"
 
 ANONYMITY_PATTERN = re.compile(
     r"(RUSS0718|CQX|d:\\research|d:/research|C:\\Users|C:/Users|winreg|sk-[A-Za-z0-9]{10,}|API_KEY)",
@@ -54,6 +58,7 @@ def _strip_record(rec: Dict[str, Any]) -> Dict[str, Any]:
         "is_cond_ovr": bool(it.get("is_cond_ovr", False)),
         "require_defer_for_ok": bool(it.get("require_defer_for_ok", False)),
         "missing_changes_gold": bool(it.get("missing_changes_gold", True)),
+        **({"source_split": str(it["source_split"])} if it.get("source_split") else {}),
     }
     raw_acl = str(rec.get("acl_belief_raw", "") or "")
     redacted_acl = ""
@@ -164,6 +169,7 @@ def export_package(out_root: Path | None = None) -> Path:
     cal_v3, test_v3 = load_benchmark_v3_dataset()
     cal_h, test_h = load_public_tri_holdout_dataset()
     cal_m, test_m = load_mediq_test_disjoint_dataset()
+    cal_cnli, test_cnli = load_contractnli_triage_dataset()
 
     bundles: List[Tuple[str, List[Dict[str, Any]], List[Dict[str, Any]]]] = [
         ("v1_clean__qwen35", probe_dataset(cal_v1, "Qwen/Qwen3.5-35B-A3B", False, 1), probe_dataset(test_v1, "Qwen/Qwen3.5-35B-A3B", False, 1)),
@@ -185,6 +191,8 @@ def export_package(out_root: Path | None = None) -> Path:
         ("mediq_holdout__qwen8b", probe_dataset_profiled(cal_h, "Qwen/Qwen3-8B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_h, "Qwen/Qwen3-8B", tracker, dry_run=False, workers=1)),
         ("mediq_test_disjoint__qwen35", probe_dataset_profiled(cal_m, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_m, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1)),
         ("mediq_test_disjoint__deepseek", probe_dataset_profiled(cal_m, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_m, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1)),
+        ("contractnli_triage__qwen35", probe_dataset_profiled(cal_cnli, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_cnli, "Qwen/Qwen3.5-35B-A3B", tracker, dry_run=False, workers=1)),
+        ("contractnli_triage__deepseek", probe_dataset_profiled(cal_cnli, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1), probe_dataset_profiled(test_cnli, "deepseek-ai/DeepSeek-V3.2", tracker, dry_run=False, workers=1)),
     ]
 
     snap = tracker.snapshot()
@@ -203,6 +211,9 @@ def export_package(out_root: Path | None = None) -> Path:
         "zero_touch_holdout.json",
         "preregistered_blind_eval.json",
         "prop5_paradox_audit.json",
+        "contractnli_pilot_eval.json",
+        "contractnli_triage_eval.json",
+        "contractnli_k2_ablation.json",
     ):
         raw_j = json.loads((RESULTS_DIR / fname).read_text(encoding="utf-8"))
         (ref_dir / fname).write_text(json.dumps(_scrub_obj(raw_j), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
@@ -247,11 +258,16 @@ def export_package(out_root: Path | None = None) -> Path:
     rw_doc = (BASE_DIR / "docs" / "related_work_and_baseline_matrix.md").read_text(encoding="utf-8")
     (docs_dir / "related_work_and_baseline_matrix.md").write_text(_scrub_obj(rw_doc), encoding="utf-8")
 
+    (rel_dir / "VERSION.txt").write_text(f"{RELEASE_VERSION}\n", encoding="utf-8")
     (rel_dir / "README.md").write_text(
         "# Tri-VoI-MDP — Anonymous IJCAI 2027 Reproducibility Package\n\n"
+        f"**Release Version:** `{RELEASE_VERSION}` (`{RELEASE_DATE}`)\n\n"
         "This self-contained, Linux-clean artifact reproduces all canonical tables (`Sections 0-10`, Markdown + LaTeX), "
         "all 4 paper figures (`fig1..fig4` PDF & 300-dpi PNG), statistical intervals (`Holm-Bonferroni` + `30` stream permutations), "
         "and theoretical verification (`Theorems 1-4` & `Propositions 5-5B`) completely offline with zero network calls and zero provider keys.\n\n"
+        "In addition to the 12 canonical suites (`trajectories/`), release `2026-11-29.1` bundles stripped trajectories and scrubbed evaluation summaries "
+        "for the cross-domain legal compliance extension **`ContractNLI-Triage`** (`N_cal=60, N_test=300`, `trajectories/contractnli_triage__*`) "
+        "and the **`K=2` Multi-Turn `ASK` ablation** (`reference_inputs/contractnli_*.json`).\n\n"
         "## Quickstart (Clean Environment, Offline)\n\n"
         "```bash\n"
         "pip install -r requirements.txt\n"
@@ -261,10 +277,13 @@ def export_package(out_root: Path | None = None) -> Path:
     )
     (rel_dir / "LICENSE_AND_ATTRIBUTION.md").write_text(
         "# Attribution & Simulation Scope Statement\n\n"
+        f"- **Release Version**: `{RELEASE_VERSION}` ({RELEASE_DATE})\n"
         "- **MediQ Adaptation**: Scope-of-practice / regulatory governance triage trajectories in `trajectories/public_tri__*`, "
         "`mediq_holdout__*`, and `mediq_test_disjoint__*` are derived from structured outputs over *MediQ* "
         "(Li et al., NeurIPS 2024, `stellalisy/mediQ`, `CC-BY-4.0`). Raw source vignettes are stripped (`prose` removed) to prevent text redistribution.\n"
-        "- **Simulation & Ethics Boundaries**: No real patient interventions, no human-subject trials, and no live clinical deployments "
+        "- **ContractNLI Adaptation**: Legal compliance NDA triage trajectories in `trajectories/contractnli_triage__*` are derived from structured outputs over *ContractNLI* "
+        "(Koreeda & Manning, EMNLP 2021, `stanfordnlp/contract-nli`, `CC-BY-4.0`). Raw contract excerpts are stripped (`prose` removed) to prevent text redistribution.\n"
+        "- **Simulation & Ethics Boundaries**: No real patient interventions, no legal representation, no human-subject trials, and no live clinical/legal deployments "
         "were performed; queue capacities, service rates, and utility/cost parameters are synthetic operational parameters.\n",
         encoding="utf-8",
     )

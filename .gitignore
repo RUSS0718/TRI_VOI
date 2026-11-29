@@ -17,3 +17,4 @@ results/figs/dry_run_*
 results/overnight/dry_run_*
 results/overnight/figs/dry_run_*
 results/overnight/*.log
+data/raw_contractnli/

@@ -1,0 +1,18 @@
+{
+  "max_budget_rmb": 15.0,
+  "estimated_rmb": 1.693,
+  "live_calls": 840,
+  "cached_hits": 4026,
+  "dry_calls": 0,
+  "prompt_tokens": 779959,
+  "completion_tokens": 44375,
+  "elapsed_min": 13.88,
+  "by_model": {
+    "deepseek-ai/DeepSeek-V3.2": {
+      "live_calls": 840,
+      "prompt_tokens": 779959,
+      "completion_tokens": 44375,
+      "estimated_rmb": 1.693
+    }
+  }
+}

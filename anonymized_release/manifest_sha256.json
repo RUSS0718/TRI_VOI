@@ -28,7 +28,11 @@
     "figs/fig4_mediq_disjoint_clinical_blind.pdf",
     "figs/fig4_mediq_disjoint_clinical_blind.png"
   ],
+  "release_date": "2026-11-29",
+  "release_version": "2026-11-29.1",
   "trajectories_sha256": {
+    "contractnli_triage__deepseek.json": "46165e36d7822341de954e57833500ab22d97861ec864addf4d2db944ac044de",
+    "contractnli_triage__qwen35.json": "227b6f7fde039492791ddb7b7b5486bb57e5646bc427a8bc7ae2d45711ac2795",
     "mediq_holdout__deepseek.json": "7b7d373b9181d7bffe0b70873b98288bce74bdabee488970441a6c85f5a2b5a4",
     "mediq_holdout__qwen35.json": "0bd327d90a8a994e4becde3847c7f118d74005ce54bf8665df48ac08ee9b7c83",
     "mediq_holdout__qwen8b.json": "e72769be4d413f486ce2e11b2c70b1b79b9171531fbc204bd95c054e6edb714a",

@@ -1,0 +1,18 @@
+{
+  "max_budget_rmb": 2.5,
+  "estimated_rmb": 0.0209,
+  "live_calls": 20,
+  "cached_hits": 4485,
+  "dry_calls": 0,
+  "prompt_tokens": 25593,
+  "completion_tokens": 1053,
+  "elapsed_min": 0.52,
+  "by_model": {
+    "Qwen/Qwen3.5-35B-A3B": {
+      "live_calls": 20,
+      "prompt_tokens": 25593,
+      "completion_tokens": 1053,
+      "estimated_rmb": 0.0209
+    }
+  }
+}

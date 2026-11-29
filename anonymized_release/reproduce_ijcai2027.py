@@ -32,6 +32,9 @@ from generate_ijcai_figures import generate_figures
 from generate_ijcai_tables import generate_tables
 from verify_theory_package import run_theory_package
 
+RELEASE_VERSION = "2026-11-29.1"
+RELEASE_DATE = "2026-11-29"
+
 
 def _disable_outbound_network() -> None:
     def _blocked(*args: Any, **kwargs: Any) -> Any:
@@ -974,6 +977,8 @@ def _reproduce_all(release_dir: Path, out_dir: Path, workers: int, write_manifes
     manifest_path = release_dir / "manifest_sha256.json"
     if write_manifest:
         man = {
+            "release_version": RELEASE_VERSION,
+            "release_date": RELEASE_DATE,
             "deterministic_outputs": {rel: _sha256_file(out_dir / rel) for rel in deterministic_relpaths},
             "figures_expected_present": figure_relpaths,
             "figure_sizes": {rel: (out_dir / rel).stat().st_size for rel in figure_relpaths},

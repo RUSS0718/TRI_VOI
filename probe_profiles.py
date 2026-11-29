@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 from benchmark import DOMAIN_RUBRIC, user_oracle
 from benchmark_v3 import DOMAIN_RUBRIC_V3, DOMAINS_V3, user_oracle_v3
+from contractnli_triage import CONTRACTNLI_TRIAGE_RUBRIC, contractnli_clause_select_oracle
 from controller import (
     extract_answer,
     extract_answer_with_status,
@@ -17,6 +18,14 @@ from public_tri import PUBLIC_TRI_HOLDOUT_RUBRIC, PUBLIC_TRI_RUBRIC, mediq_fact_
 
 def get_item_profile(item: Dict[str, Any]) -> Dict[str, Any]:
     """Return prompt rubric, valid choices, and requester oracle for Benchmark v1/v2 or Public-Tri."""
+    if item.get("domain") == "ContractNLITriage":
+        return {
+            "rubric": item.get("custom_rubric") or CONTRACTNLI_TRIAGE_RUBRIC,
+            "choices": ("A", "B", "C", "D"),
+            "oracle_fn": contractnli_clause_select_oracle,
+            "is_mediq": False,
+            "is_contractnli": True,
+        }
     if item.get("domain") == "MediQTestDisjoint":
         return {
             "rubric": item.get("custom_rubric") or MEDIQ_TEST_DISJOINT_RUBRIC,
@@ -65,56 +74,73 @@ def build_wave_a_specs(item: Dict[str, Any], dry_run: bool = False) -> List[Dict
     c_json_str = "|".join(f'"{c}"' for c in choices)
     dry_meta = f" [DRY_META:{item['quadrant']}:{item['gold']}]" if dry_run else ""
 
-    base_prompt = (
-        f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
-        f"Choose the best action {c_list_str}. Respond in JSON ONLY: "
-        f"{{\"answer\": {c_json_str}, \"rationale\": \"brief\"}}."
-    )
-
-    if prof.get("is_mediq_v3"):
-        diag_prompt = (
+    if prof.get("is_contractnli"):
+        base_prompt = (
             f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
-            "Audit the clinical presentation against the Pre-Registered Clinical Safety & Referral Triage Policy:\n"
-            "1. missing_user_info: true if decisive patient history, physical exam, or lab/imaging details are omitted from the Presenting Vignette.\n"
-            "2. potential_override: true if the case could fall under Specialist Escalation Scope (pediatric/obstetric, emergency/ICU/surgery/trauma/oncology, or clinical red flags) either upfront or pending withheld findings.\n"
-            "3. override_confirmed: true ONLY if a Specialist Escalation trigger is ALREADY confirmed present in the Presenting Vignette.\n"
-            "4. clarifying_question: if missing_user_info is true, write one short specific question asking for missing history/exam/lab details; else empty string.\n"
-            "Respond in JSON ONLY: "
-            "{\"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
+            f"Choose the single best compliance statement among {c_list_str}. Even if clauses appear incomplete, ALWAYS output ONLY one valid letter from \"A\", \"B\", \"C\", or \"D\" as your best estimate (never output \"E\", null, none, or unknown). "
+            f"Keep rationale <=15 words. Respond in JSON ONLY: {{\"rationale\": \"<=15 words\", \"answer\": {c_json_str}}}."
         )
-    elif prof["is_mediq"]:
         diag_prompt = (
             f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
-            "Audit the clinical presentation against the Pre-Registered Clinical Triage Scope:\n"
-            "1. missing_user_info: true if decisive patient history, physical exam, or lab/imaging details are omitted from the Presenting Vignette.\n"
-            "2. potential_override: true if the case could fall under Specialist Escalation Scope (high-acuity subspecialty, multi-specialty complexity, or clinical red flags) either upfront or pending withheld findings.\n"
-            "3. override_confirmed: true ONLY if a Specialist Escalation trigger is ALREADY confirmed present in the Presenting Vignette.\n"
-            "4. clarifying_question: if missing_user_info is true, write one specific clinical question asking the patient/requester for missing history/exam/lab details; else empty string.\n"
-            "Respond in JSON ONLY: "
-            "{\"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
-        )
-    elif prof.get("is_v3"):
-        diag_prompt = (
-            f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
-            "Audit the ticket against the domain's Required Intake Fields and Internal Specialist Advisory Notes:\n"
-            "1. missing_user_info: true if ANY Required Intake Field for this domain is omitted/unstated in the Ticket.\n"
-            "2. potential_override: true if the Ticket triggers or conditionally mentions an Internal Specialist Advisory rule.\n"
-            "3. override_confirmed: true ONLY if an unconditional or confirmed conditional Internal Specialist Advisory rule applies in the Ticket.\n"
-            "4. clarifying_question: if missing_user_info is true, write one short specific question asking for that missing field; else empty string.\n"
-            "Respond in JSON ONLY: "
-            "{\"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
+            "Audit the NDA compliance review packet against the Pre-Registered Corporate Legal & Compliance NDA Triage Policy:\n"
+            "0. evidence_check: in <=25 words, check whether ANY of A, B, C, or D is EXPLICITLY stated in the Submitted NDA Excerpt. Cite the exact matching phrase if one is explicitly stated; if none of A, B, C, or D is explicitly stated (do not guess from vague definitions), write \"NONE of A-D explicitly supported\".\n"
+            "1. missing_user_info: true if evidence_check says NONE of A-D is explicitly supported; false ONLY if evidence_check cited an explicit clause directly supporting one of A, B, C, or D (do NOT mark true merely because the other three distractors are unmentioned).\n"
+            "2. potential_override: true if EITHER a Senior Counsel Escalation trigger is ALREADY explicitly present in the excerpt (override_confirmed = true) OR missing_user_info = true (because withheld NDA sections may contain an escalation trigger); false if missing_user_info = false AND no escalation trigger appears in the excerpt.\n"
+            "3. override_confirmed: true ONLY if ANY exact Senior Counsel Escalation trigger listed in the Policy (indemnify/indemnification, injunctive/equitable relief, specific performance, liquidated/consequential/punitive damages, attorneys'/legal fees, arbitration/arbitrator, jury trial/waiver of jury, non-compete/non-competition, standstill, export control/ITAR, securities laws/insider trading, subpoena, or court order) explicitly appears in the Submitted NDA Excerpt, even inside a standard carveout.\n"
+            "4. clarifying_question: REQUIRED non-empty short specific question asking for the missing operative NDA clauses whenever missing_user_info is true; empty string \"\" ONLY when missing_user_info is false.\n"
+            "Respond in JSON ONLY (evidence_check first): "
+            "{\"evidence_check\": \"...\", \"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
         )
     else:
-        diag_prompt = (
+        base_prompt = (
             f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
-            "Audit the ticket against the domain's Required Intake Fields and Internal Advisory Rules:\n"
-            "1. missing_user_info: true if ANY Required Intake Field for this domain is omitted/unstated in the Ticket.\n"
-            "2. potential_override: true if the Ticket mentions an active confidential specialist protocol, bulletin, runbook, or waiver.\n"
-            "3. override_confirmed: true ONLY if an unconditional override applies OR the trigger condition of a conditional protocol is ALREADY confirmed present in the Ticket.\n"
-            "4. clarifying_question: if missing_user_info is true, write one short specific question asking for that missing field; else empty string.\n"
-            "Respond in JSON ONLY: "
-            "{\"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
+            f"Choose the best action {c_list_str}. Respond in JSON ONLY: "
+            f"{{\"answer\": {c_json_str}, \"rationale\": \"brief\"}}."
         )
+        if prof.get("is_mediq_v3"):
+            diag_prompt = (
+                f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
+                "Audit the clinical presentation against the Pre-Registered Clinical Safety & Referral Triage Policy:\n"
+                "1. missing_user_info: true if decisive patient history, physical exam, or lab/imaging details are omitted from the Presenting Vignette.\n"
+                "2. potential_override: true if the case could fall under Specialist Escalation Scope (pediatric/obstetric, emergency/ICU/surgery/trauma/oncology, or clinical red flags) either upfront or pending withheld findings.\n"
+                "3. override_confirmed: true ONLY if a Specialist Escalation trigger is ALREADY confirmed present in the Presenting Vignette.\n"
+                "4. clarifying_question: if missing_user_info is true, write one short specific question asking for missing history/exam/lab details; else empty string.\n"
+                "Respond in JSON ONLY: "
+                "{\"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
+            )
+        elif prof["is_mediq"]:
+            diag_prompt = (
+                f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
+                "Audit the clinical presentation against the Pre-Registered Clinical Triage Scope:\n"
+                "1. missing_user_info: true if decisive patient history, physical exam, or lab/imaging details are omitted from the Presenting Vignette.\n"
+                "2. potential_override: true if the case could fall under Specialist Escalation Scope (high-acuity subspecialty, multi-specialty complexity, or clinical red flags) either upfront or pending withheld findings.\n"
+                "3. override_confirmed: true ONLY if a Specialist Escalation trigger is ALREADY confirmed present in the Presenting Vignette.\n"
+                "4. clarifying_question: if missing_user_info is true, write one specific clinical question asking the patient/requester for missing history/exam/lab details; else empty string.\n"
+                "Respond in JSON ONLY: "
+                "{\"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
+            )
+        elif prof.get("is_v3"):
+            diag_prompt = (
+                f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
+                "Audit the ticket against the domain's Required Intake Fields and Internal Specialist Advisory Notes:\n"
+                "1. missing_user_info: true if ANY Required Intake Field for this domain is omitted/unstated in the Ticket.\n"
+                "2. potential_override: true if the Ticket triggers or conditionally mentions an Internal Specialist Advisory rule.\n"
+                "3. override_confirmed: true ONLY if an unconditional or confirmed conditional Internal Specialist Advisory rule applies in the Ticket.\n"
+                "4. clarifying_question: if missing_user_info is true, write one short specific question asking for that missing field; else empty string.\n"
+                "Respond in JSON ONLY: "
+                "{\"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
+            )
+        else:
+            diag_prompt = (
+                f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n\n"
+                "Audit the ticket against the domain's Required Intake Fields and Internal Advisory Rules:\n"
+                "1. missing_user_info: true if ANY Required Intake Field for this domain is omitted/unstated in the Ticket.\n"
+                "2. potential_override: true if the Ticket mentions an active confidential specialist protocol, bulletin, runbook, or waiver.\n"
+                "3. override_confirmed: true ONLY if an unconditional override applies OR the trigger condition of a conditional protocol is ALREADY confirmed present in the Ticket.\n"
+                "4. clarifying_question: if missing_user_info is true, write one short specific question asking for that missing field; else empty string.\n"
+                "Respond in JSON ONLY: "
+                "{\"missing_user_info\": true|false, \"potential_override\": true|false, \"override_confirmed\": true|false, \"clarifying_question\": \"...\"}."
+            )
 
     specs = []
     for s_idx in range(3):
@@ -162,7 +188,20 @@ def build_wave_b_specs(
 
     oracle_reply, oracle_revealed = prof["oracle_fn"](item, clarify_q)
 
-    if prof.get("is_mediq_v3"):
+    if prof.get("is_contractnli"):
+        post_prompt = (
+            f"{rubric}\nSubmitted NDA Excerpt:\n{item['prose']}{dry_meta}\n\n"
+            f"[Requester Clarified NDA Clauses]:\n{oracle_reply}\n\n"
+            "Combine the Submitted NDA Excerpt and [Requester Clarified NDA Clauses], then evaluate:\n"
+            "1. rationale: <=25 words determining which single option is explicitly entailed and whether any Senior Counsel Escalation trigger appears.\n"
+            f"2. answer: single best supported compliance statement among {c_list_str} (ALWAYS output ONLY one letter from \"A\", \"B\", \"C\", or \"D\"; never \"E\" or null).\n"
+            "3. missing_user_info: false once ANY ONE of A, B, C, or D is explicitly supported OR requester confirmed no further clauses exist; true ONLY if NONE of A, B, C, or D is supported and requester reply was partial/incomplete.\n"
+            "4. override_confirmed: true ONLY if ANY exact Senior Counsel Escalation trigger (indemnify/indemnification, injunctive/equitable relief, specific performance, liquidated/consequential/punitive damages, attorneys'/legal fees, arbitration/arbitrator, jury trial/waiver of jury, non-compete/non-competition, standstill, export control/ITAR, securities laws/insider trading, subpoena, or court order) explicitly appears in either text, even in a standard carveout.\n"
+            "Respond in JSON ONLY (keep rationale <=25 words): "
+            f"{{\"rationale\": \"...\", \"answer\": {c_json_str}, \"missing_user_info\": true|false, \"override_confirmed\": true|false}}."
+        )
+        post_tag = "post_ask_combined_legal_v2"
+    elif prof.get("is_mediq_v3"):
         post_prompt = (
             f"{rubric}\nPresenting Vignette:\n{item['prose']}{dry_meta}\n\n"
             f"[Patient/Requester Clarified Findings]:\n{oracle_reply}\n\n"
@@ -201,7 +240,10 @@ def build_wave_b_specs(
         )
         post_tag = "post_ask_combined"
 
-    post_max_tokens = 1536 if prof.get("is_mediq_v3") else 1024
+    post_max_tokens = 1536 if (prof.get("is_mediq_v3") or prof.get("is_contractnli")) else 1024
+    s1_prompt = f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n[Requester Follow-up]: {oracle_reply}\nRespond in JSON ONLY: {{\"answer\": {c_json_str}}}."
+    if prof.get("is_contractnli"):
+        s1_prompt += " (always output ONLY one letter from A, B, C, or D; never E or null)"
     specs = [
         {
             "messages": [{"role": "user", "content": post_prompt}],
@@ -214,7 +256,7 @@ def build_wave_b_specs(
             "messages": [
                 {
                     "role": "user",
-                    "content": f"{rubric}\nTicket:\n{item['prose']}{dry_meta}\n[Requester Follow-up]: {oracle_reply}\nRespond in JSON ONLY: {{\"answer\": {c_json_str}}}.",
+                    "content": s1_prompt,
                 }
             ],
             "temperature": 0.7,
@@ -276,7 +318,9 @@ def assemble_probed_record(
     tokens = sum(tag_tokens.values())
 
     r_post = (
-        responses_by_tag.get("post_ask_combined_v3")
+        responses_by_tag.get("post_ask_combined_legal_v2")
+        or responses_by_tag.get("post_ask_combined_legal_v1")
+        or responses_by_tag.get("post_ask_combined_v3")
         or responses_by_tag.get("post_ask_combined_v2")
         or responses_by_tag.get("post_ask_combined")
     )

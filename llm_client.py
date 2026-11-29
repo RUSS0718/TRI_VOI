@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
@@ -23,10 +23,86 @@ CALLS_LOG = RESULTS_DIR / "calls.jsonl"
 _LOCK = threading.Lock()
 _CONNS: Dict[str, sqlite3.Connection] = {}
 _THINK_RE = re.compile(r"<think>.*?(?:</think>|$)", re.DOTALL | re.IGNORECASE)
+_KEY_LOCK = threading.Lock()
+_KEY_POOL: List[Tuple[str, str]] = []
+_KEY_IDX: int = 0
 
 
 class SiliconFlowAuthOrBalanceError(RuntimeError):
-    """Raised immediately on HTTP 401/402 from SiliconFlow."""
+    """Raised immediately when all configured API_KEY* entries fail with HTTP 401/402."""
+
+
+def _load_api_key_pool() -> List[Tuple[str, str]]:
+    """Collect deduplicated (env_name, secret_val) pairs from process env and Windows HKCU\\Environment."""
+    pool: List[Tuple[str, str]] = []
+    seen_vals: set = set()
+
+    def _add(name: str, val: str) -> None:
+        v = val.strip() if isinstance(val, str) else ""
+        if v and v not in seen_vals:
+            seen_vals.add(v)
+            pool.append((name, v))
+
+    # 1. Process env API_KEY first, then sorted API_KEY_*
+    if "API_KEY" in os.environ:
+        _add("API_KEY", os.environ.get("API_KEY", ""))
+    for k in sorted(k for k in os.environ if k.startswith("API_KEY_") and len(k) > len("API_KEY_")):
+        _add(k, os.environ.get(k, ""))
+
+    # 2. Windows HKCU\Environment API_KEY first, then sorted API_KEY_*
+    if sys.platform == "win32":
+        try:
+            import winreg
+
+            hkcu_vars: Dict[str, str] = {}
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as reg_k:
+                idx = 0
+                while True:
+                    try:
+                        n, v, _ = winreg.EnumValue(reg_k, idx)
+                        idx += 1
+                        if isinstance(v, str) and v.strip():
+                            hkcu_vars[n] = v.strip()
+                    except OSError:
+                        break
+            if "API_KEY" in hkcu_vars:
+                _add("HKCU:API_KEY", hkcu_vars["API_KEY"])
+            for k in sorted(k for k in hkcu_vars if k.startswith("API_KEY_") and len(k) > len("API_KEY_")):
+                _add(f"HKCU:{k}", hkcu_vars[k])
+        except (ImportError, OSError):
+            pass
+
+    return pool
+
+
+def _get_active_api_key() -> Tuple[str, str]:
+    global _KEY_POOL, _KEY_IDX
+    with _KEY_LOCK:
+        if not _KEY_POOL:
+            _KEY_POOL = _load_api_key_pool()
+            _KEY_IDX = 0
+        if _KEY_IDX < len(_KEY_POOL):
+            return _KEY_POOL[_KEY_IDX]
+    raise SiliconFlowAuthOrBalanceError("All configured API_KEY* entries in process env / HKCU\\Environment are exhausted or invalid.")
+
+
+def _rotate_api_key(failed_name: str, status_code: int) -> Optional[Tuple[str, str]]:
+    global _KEY_POOL, _KEY_IDX
+    with _KEY_LOCK:
+        if not _KEY_POOL:
+            _KEY_POOL = _load_api_key_pool()
+            _KEY_IDX = 0
+        if _KEY_IDX >= len(_KEY_POOL):
+            return None
+        cur_name, _ = _KEY_POOL[_KEY_IDX]
+        if cur_name == failed_name:
+            _KEY_IDX += 1
+            if _KEY_IDX >= len(_KEY_POOL):
+                return None
+            next_name, next_val = _KEY_POOL[_KEY_IDX]
+            print(f"[llm_client] HTTP {status_code} on {failed_name}; switching to {next_name}", flush=True)
+            return (next_name, next_val)
+        return _KEY_POOL[_KEY_IDX]
 
 
 def load_api_key() -> str:
@@ -266,7 +342,7 @@ def call_llm(
     if cached is not None:
         return cached
 
-    api_key = load_api_key()
+    key_name, api_key = _get_active_api_key()
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     payload: Dict[str, Any] = {
         "model": model_id,
@@ -277,26 +353,34 @@ def call_llm(
     if any(k in model_id.lower() for k in ["qwen3", "deepseek-v3.2", "glm-4.5", "glm-5", "hy4"]):
         payload["enable_thinking"] = False
 
-    for attempt in range(8):
+    transient_attempts = 0
+    while transient_attempts < 8:
         t0 = time.time()
         try:
             resp = requests.post(API_URL, headers=headers, json=payload, timeout=90)
         except requests.RequestException as exc:
-            if attempt == 7:
+            transient_attempts += 1
+            if transient_attempts >= 8:
                 raise RuntimeError(f"SiliconFlow request failed for {model_id}: {exc}") from exc
-            time.sleep(min(30.0, 2.5 * (2**attempt)))
+            time.sleep(min(30.0, 2.5 * (2 ** (transient_attempts - 1))))
             continue
 
         dt = time.time() - t0
         if resp.status_code in (401, 402):
-            raise SiliconFlowAuthOrBalanceError(f"SiliconFlow HTTP {resp.status_code}: {resp.text[:300]}")
+            rotated = _rotate_api_key(key_name, resp.status_code)
+            if rotated is not None:
+                key_name, api_key = rotated
+                headers["Authorization"] = f"Bearer {api_key}"
+                continue
+            raise SiliconFlowAuthOrBalanceError(f"SiliconFlow HTTP {resp.status_code} ({key_name}): {resp.text[:300]}")
         if resp.status_code == 400 and "enable_thinking" in resp.text.lower() and "enable_thinking" in payload:
             payload.pop("enable_thinking", None)
             continue
         if resp.status_code in (429, 500, 502, 503, 504):
-            if attempt == 7:
+            transient_attempts += 1
+            if transient_attempts >= 8:
                 raise RuntimeError(f"SiliconFlow HTTP {resp.status_code} ({model_id}): {resp.text[:300]}")
-            wait_s = min(62.0, 5.0 * (2**attempt)) if resp.status_code == 429 else min(30.0, 3.0 * (2**attempt))
+            wait_s = min(62.0, 5.0 * (2 ** (transient_attempts - 1))) if resp.status_code == 429 else min(30.0, 3.0 * (2 ** (transient_attempts - 1)))
             time.sleep(wait_s)
             continue
         if resp.status_code != 200:
