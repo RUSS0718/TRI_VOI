@@ -1,0 +1,37 @@
+{
+  "max_budget_rmb": 2.0,
+  "estimated_rmb": 0.0578,
+  "live_calls": 37,
+  "cached_hits": 0,
+  "prompt_tokens": 37327,
+  "completion_tokens": 2058,
+  "elapsed_min": 1.95,
+  "by_provider": {
+    "siliconflow": {
+      "live_calls": 15,
+      "prompt_tokens": 14935,
+      "completion_tokens": 876,
+      "estimated_rmb": 0.0035
+    },
+    "tokenrhythm": {
+      "live_calls": 22,
+      "prompt_tokens": 22392,
+      "completion_tokens": 1182,
+      "estimated_rmb": 0.0542
+    }
+  },
+  "by_model": {
+    "Qwen/Qwen3-8B": {
+      "live_calls": 15,
+      "prompt_tokens": 14935,
+      "completion_tokens": 876,
+      "estimated_rmb": 0.0035
+    },
+    "deepseek-v4.1-flash-1017": {
+      "live_calls": 22,
+      "prompt_tokens": 22392,
+      "completion_tokens": 1182,
+      "estimated_rmb": 0.0542
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "max_budget_rmb": 6.0,
+  "estimated_rmb": 2.2185,
+  "live_calls": 1000,
+  "cached_hits": 0,
+  "prompt_tokens": 969246,
+  "completion_tokens": 49391,
+  "elapsed_min": 34.53,
+  "by_provider": {
+    "tokenrhythm": {
+      "live_calls": 1000,
+      "prompt_tokens": 969246,
+      "completion_tokens": 49391,
+      "estimated_rmb": 2.2185
+    }
+  },
+  "by_model": {
+    "deepseek-v4.1-flash-1017": {
+      "live_calls": 986,
+      "prompt_tokens": 963386,
+      "completion_tokens": 28597,
+      "estimated_rmb": 2.1555
+    },
+    "glm-5.3-flash": {
+      "live_calls": 14,
+      "prompt_tokens": 5860,
+      "completion_tokens": 20794,
+      "estimated_rmb": 0.0629
+    }
+  }
+}

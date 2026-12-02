@@ -1,0 +1,25 @@
+{
+  "max_budget_rmb": 8.0,
+  "estimated_rmb": 0.542,
+  "live_calls": 2550,
+  "cached_hits": 0,
+  "prompt_tokens": 2369318,
+  "completion_tokens": 113547,
+  "elapsed_min": 23.68,
+  "by_provider": {
+    "siliconflow": {
+      "live_calls": 2550,
+      "prompt_tokens": 2369318,
+      "completion_tokens": 113547,
+      "estimated_rmb": 0.542
+    }
+  },
+  "by_model": {
+    "Qwen/Qwen3-8B": {
+      "live_calls": 2550,
+      "prompt_tokens": 2369318,
+      "completion_tokens": 113547,
+      "estimated_rmb": 0.542
+    }
+  }
+}

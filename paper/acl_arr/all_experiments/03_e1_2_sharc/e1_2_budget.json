@@ -1,0 +1,25 @@
+{
+  "max_budget_rmb": 14.0,
+  "estimated_rmb": 2.6737,
+  "live_calls": 1950,
+  "cached_hits": 300,
+  "prompt_tokens": 896862,
+  "completion_tokens": 109993,
+  "elapsed_min": 65.41,
+  "by_provider": {
+    "tokenrhythm": {
+      "live_calls": 1950,
+      "prompt_tokens": 896862,
+      "completion_tokens": 109993,
+      "estimated_rmb": 2.6737
+    }
+  },
+  "by_model": {
+    "deepseek-v4.1-flash-1017": {
+      "live_calls": 1950,
+      "prompt_tokens": 896862,
+      "completion_tokens": 109993,
+      "estimated_rmb": 2.6737
+    }
+  }
+}

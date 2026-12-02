@@ -1,0 +1,53 @@
+{
+  "pilot": {
+    "Qwen/Qwen3-8B": {
+      "n": 20,
+      "diag_parse_ok_pct": 100.0,
+      "post_parse_ok_pct": 100.0,
+      "obs_missing_underspec_pct": 91.7,
+      "obs_missing_clear_pct": 87.5,
+      "greedy_acc_all_pct": 70.0,
+      "greedy_acc_underspec_pct": 58.3,
+      "post_acc_underspec_pct": 66.7,
+      "ask_lift_underspec_pct": 8.3,
+      "oracle_reveal_underspec_pct": 100.0
+    },
+    "deepseek-v4.1-flash-1017": {
+      "n": 20,
+      "diag_parse_ok_pct": 100.0,
+      "post_parse_ok_pct": 100.0,
+      "obs_missing_underspec_pct": 83.3,
+      "obs_missing_clear_pct": 87.5,
+      "greedy_acc_all_pct": 50.0,
+      "greedy_acc_underspec_pct": 33.3,
+      "post_acc_underspec_pct": 83.3,
+      "ask_lift_underspec_pct": 50.0,
+      "oracle_reveal_underspec_pct": 100.0
+    }
+  },
+  "budget": {
+    "max_budget_rmb": 2.0,
+    "estimated_rmb": 0.2005,
+    "live_calls": 145,
+    "cached_hits": 160,
+    "prompt_tokens": 66565,
+    "completion_tokens": 8425,
+    "elapsed_min": 4.81,
+    "by_provider": {
+      "tokenrhythm": {
+        "live_calls": 145,
+        "prompt_tokens": 66565,
+        "completion_tokens": 8425,
+        "estimated_rmb": 0.2005
+      }
+    },
+    "by_model": {
+      "deepseek-v4.1-flash-1017": {
+        "live_calls": 145,
+        "prompt_tokens": 66565,
+        "completion_tokens": 8425,
+        "estimated_rmb": 0.2005
+      }
+    }
+  }
+}
