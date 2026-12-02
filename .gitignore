@@ -39,3 +39,9 @@ paper/figures_package/6_manuscript_design/
 paper/figures_package/7_readability/
 audit_reports/
 1E-12
+
+# ACL ARR caches, live call logs, and raw downloaded datasets
+paper/acl_arr/results/caches/
+paper/acl_arr/results/acl_calls.jsonl
+paper/acl_arr/data/raw_sharc/
+paper/acl_arr/data/raw_taubench/
