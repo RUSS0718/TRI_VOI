@@ -1,0 +1,220 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage{ijcai2027_style_en}
+
+\begin{document}
+
+\covoiTitleBlock
+  {The Value of Information Is Not Resource-Free: Congestion-Coupled Clarification and Deferral Under Limited Specialist Capacity}
+  {Anonymous Author(s) (IJCAI 2027 Double-Blind Submission)}
+
+\begin{abstract}
+Active clarification ($\mathrm{ASK}$) and specialist deferral ($\mathrm{DEFER}$) are typically studied in isolation: clarification methods~\cite{dong2026aclvoi,zhang2025intentsim} operate over $\{\mathrm{ACT}, \mathrm{ASK}\}$ without modeling specialist queue congestion, whereas queueing deferral methods~\cite{saketos2026klpbd,lykouris2024moderation} handle capacity constraints without disentangling missing premises from out-of-scope risk. We study their dynamic coupling under limited specialist capacity and show that \textbf{the value of information is not resource-free}: under mild-to-moderate congestion, clarification resolves simple tickets locally and relieves the queue, whereas under severe congestion, false-positive post-clarification escalations consume scarce service slots and starve genuinely mandatory cases, causing clarification utility to reverse. We propose \textbf{CoVoI}, an Oracle-Free framework that pairs a lightweight \texttt{2-Call} disentangled probe with periodic-drain Bellman shadow pricing over a three-branch post-clarification lookahead, augmented by zero-leakage adaptive granularity selection (\texttt{CoVoI-Adapt}) and a counterfactual Stage-2 safety gate (\texttt{CoVoI-Guard}). Theoretically, we characterize the three-regime non-monotonic EVOI transition, periodic-drain Bellman shadow-price bounds, and the high-congestion misdiagnosis reversal threshold $\eta^*(q)$. Under a unified exact periodic-drain selective feedback clock across clinical \texttt{MediQ-Test-Disjoint} ($N=180$), legal \texttt{ContractNLI-Triage} ($N=300$), and 12 stress suites, \textbf{CoVoI} reduces front-end generalist tokens by 52.5\%--66.3\% relative to \texttt{SC-Naor (5C)}, outperforms \texttt{KL-PBD+} by $+1.802$ net utility in severely congested legal triage while cutting mandatory misses from 47.3\% to 19.6\%, and lifts zero-leakage OOB reversal prediction accuracy from 60.7\% to \textbf{82.1\%} (AUROC \textbf{0.877--0.909}).\footnote{Full proofs, dataset details, reproducibility checklist, and extended ablations are provided in the Supplementary Material.}
+\end{abstract}
+
+\section{Introduction}
+In high-stakes triage such as clinical intake and commercial contract review, a front-end generalist LLM chooses among three actions for each incoming ticket: answer autonomously ($\mathrm{ACT}$), ask the requester for missing premises ($\mathrm{ASK}$), or escalate to a capacity-constrained specialist queue ($\mathrm{DEFER}$). Prior literature treats these decisions separately (Table~\ref{tab:capability_matrix}): interactive clarification~\cite{rao2018learning,zhang2025intentsim,dong2026aclvoi} optimizes local $\{\mathrm{ACT}, \mathrm{ASK}\}$ trade-offs without a congested specialist safety net, whereas learning-to-defer and queueing control~\cite{mozannar2020consistent,lykouris2024moderation,saketos2026klpbd} collapse uncertainty into scalar confidence bins, forcing easily clarifiable tickets into scarce specialist queues.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig1_teaser_coupling_en.pdf}
+  \caption{\textbf{Overview of our core finding, modular CoVoI controller, and headline empirical gains.} \textbf{A (Discovery)}: The expected value of clarification ($\mathrm{EVOI}$) is non-monotonic in specialist queue length $Q$—appreciating in Regime~I (blue shading, $Q < Q_1^*=5.32$) by resolving simple tickets locally for queue relief, then reversing in Regime~II (rose shading) as post-clarification escalations face severe congestion. \textbf{B (CoVoI Framework)}: A lightweight \texttt{2-Call} probe disentangles missing premises ($m_t$) from out-of-scope risk ($o_t$), feeds periodic-drain Bellman shadow prices $\Delta V_r(\phi', q)$ (lazily skipping $\mathcal{P}_{\mathrm{act}}$ when escalating or asking) to couple Stage-1 actions and three-branch Stage-2 exits, and layers zero-leakage 5-fold \texttt{CoVoI-Adapt} and congestion-gated ($\mu<1$) \texttt{CoVoI-Guard} into \texttt{CoVoI-Full}. \textbf{C (Headline Result)}: Under unified exact periodic-drain selective feedback on severely congested \texttt{ContractNLI} ($\mathrm{Cap}=1/3, c_{\mathrm{ask}}=1.5$), \textbf{CoVoI} ($2.92$) and \textbf{CoVoI-Full} ($3.24$) substantially outperform all external queue-only baselines (e.g., \texttt{KL-PBD+} in dusty rose at $1.12$) while matching the ungated internal ablation \texttt{Cascade*} (hatched sage, $2.92$) and cutting generalist tokens by up to $66\%$ vs.\ \texttt{SC-Naor}.}
+  \label{fig:teaser}
+\end{figure*}
+
+\input{tables/tab1_capability_en.tex}
+
+This paradigm split overlooks a fundamental mechanism: \textbf{under limited specialist capacity, the value of acquiring information is bidirectionally coupled to resource congestion}. Positively, under mild congestion, successful clarification replaces an expensive deferral, so the marginal gain of $\mathrm{ASK}$ rises with queue backlog (\emph{queue relief}). Negatively, under severe congestion, false-positive out-of-scope flags after clarification trigger wasteful Stage-2 deferrals that crowd out mandatory high-risk cases (\emph{queue starvation}), reversing the net value of clarification. We propose \textbf{CoVoI} (Congestion-Coupled Value of Information), making three contributions:
+\begin{enumerate}
+  \item \textbf{Coupled Formulation}: We formalize sequential $\{\mathrm{ACT},\allowbreak \mathrm{ASK},\allowbreak \mathrm{DEFER}\}$ control under periodic-drain specialist queues and three handoff protocols, unifying queue relief and starvation crowding-out.
+  \item \textbf{Phase Transition \& Threshold Theory}: We prove the three-regime piecewise-linear EVOI transition (Proposition~\ref{prop:three_regime}), periodic-drain Bellman shadow-price bounds with exact drain-aware saturation (Theorem~\ref{thm:bellman}), and the Stage-2 misdiagnosis reversal threshold $\eta^*(q)$ (Theorem~\ref{thm:regret_starve}).
+  \item \textbf{Lightweight Controller \& Cross-Domain Validation}: We build the Oracle-Free \texttt{2-Call} Bellman controller \textbf{CoVoI} and its integrated extension \texttt{CoVoI-Full} (\texttt{Adapt+Guard}), validating utility, token savings, and zero-leakage forward prediction under unified exact periodic-drain feedback on two public blind domains and 12 stress suites.
+\end{enumerate}
+
+\section{Related Work}
+Active feature acquisition and clarification~\cite{howard1966information,krause2009optimal,kaelbling1998pomdp,shim2018afa,janisch2019costly} have evolved into LLM Expected Value of Information (EVPI/VoI) criteria—including Rao and Daum{\'e}~\cite{rao2018learning}, IntentSim~\cite{zhang2025intentsim}, NetVoI~\cite{dong2026aclvoi}, and clinical MediQ~\cite{li2024mediq}—yet lack capacity-limited deferral channels and cross-ticket congestion pricing. Conversely, selective classification~\cite{geifman2017selective}, learning-to-defer~\cite{madras2018predict,mozannar2020consistent,keswani2021towards,charusaie2022sample,verma2022calibrated,verma2023multiple,mao2023twostage}, and congested queueing control (Naor tolls~\cite{naor1969regulation}, moderation queues~\cite{lykouris2024moderation}, varying experts~\cite{montreuil2026aistats}, and backward-DP KL-PBD+~\cite{saketos2026klpbd}) pair LLM calibration~\cite{kadavath2022mostly,wang2023selfconsistency,kuhn2023semantic} with deferral, but lack an $\mathrm{ASK}$ channel to separate missing premises from out-of-scope risk (Table~\ref{tab:capability_matrix}).
+
+\section{Problem Setup and Queue Dynamics}
+Consider a stream of $N$ tickets $\{x_t\}_{t=0}^{N-1}$. At step $t$, the controller chooses from $\{\mathrm{ACT}, \mathrm{ASK}, \mathrm{DEFER}\}$. A correct, compliant answer yields $R_+>0$, while an error or unescalated mandatory case incurs $R_-<0$ ($\Delta R := R_+ - R_-$). Clarification costs $c_{\mathrm{ask}}>0$; deferral incurs base fee $c_{\mathrm{defer}}\ge 0$ plus linear waiting penalty $\gamma q_t$ ($\gamma>0$). For offline evaluation only (never visible to the controller), items fall into four latent quadrants: $Q_1$ (complete, locally solvable), $Q_2$ (underspecified, solvable after clarification), $Q_3$ (complete, mandatory escalation), and $Q_4$ (underspecified, conditional escalation split into resolvable $Q_{4,\mathrm{res}}$ and mandatory $Q_{4,\mathrm{esc}}$). Any unescalated item in $Q_3 \cup Q_{4,\mathrm{esc}}$ incurs compliance loss $R_-$.
+
+The specialist pool drains $C \ge 1$ tickets every $I \ge 1$ steps (service rate $\mu = C/I$). At phase $\phi_t = t \bmod I$, the post-drain queue is $q_t = \max\{0, q_t^{\mathrm{pre}} - C\cdot\mathbf{1}[\phi_t=0]\}$; if a ticket is deferred, $q_{t+1}^{\mathrm{pre}} = q_t + 1$ and its exact FIFO completion step is $t_{\mathrm{ready}}^{\mathrm{exact}} = (\lfloor t/I \rfloor + \lceil (q_t+1)/C \rceil)I$ (we also audit the phase-free rate approximation $t_{\mathrm{ready}}^{\mathrm{rate}} = t + \max\{1, \lceil (q_t+1)/\mu \rceil\}$). We evaluate three handoff protocols: \textbf{Protocol I (Independent Clarify)}, where specialists re-ask unclarified tickets; \textbf{Protocol II (Shared Handoff)}, where specialists answer unclarified tickets from summaries alone; and \textbf{Protocol III (Rework-Charged)}, which adds rework fee $c_{\mathrm{ask}}$ when deferring unclarified underspecified tickets.
+
+\section{CoVoI: Disentanglement and Shadow Pricing}
+\subsection{2-Call Disentangled Probe and Local Posterior}
+Rather than 5-sample self-consistency, \textbf{CoVoI} uses at most two deterministic generalist calls. First, a diagnostic probe $\mathcal{P}_{\mathrm{diag}}(x_t)$ emits a $\le$25-word evidence check, a binary coarse state $b_t=(m_t, o_t)\in\{0,1\}^2$ (missing info $m_t$, potential out-of-scope $o_t$), and a clarification question $q_t^{\mathrm{ask}}$ when $m_t=1$. If Stage 1 selects $\mathrm{ASK}$ or $\mathrm{DEFER}$, the autonomous answering call $\mathcal{P}_{\mathrm{act}}(x_t)$ is \textbf{lazily skipped}. After receiving a user reply, $\mathcal{P}_{\mathrm{post}}$ outputs an answer and local state $(\tilde{m}_t, \tilde{o}_t)$, inducing a three-branch distribution $\pi_b=(p_{\mathrm{res},b}, p_{\mathrm{ovra},b}, p_{\mathrm{no},b})$: \textbf{clear} ($\tilde{m}_t=0,\tilde{o}_t=0$, payoff $u_{\mathrm{clear},b}$), \textbf{override-confirmed} ($\tilde{m}_t=0,\tilde{o}_t=1$, payoff $u_{\mathrm{ovr},b}$), and \textbf{no-info} ($\tilde{m}_t=1$, payoff $u_{\mathrm{no\_info},b}$). Bucket payoffs and transitions are estimated on a held-out calibration set $\mathcal{D}_{\mathrm{cal}}$ with Beta/Dirichlet shrinkage; online specialist reliability $\hat{p}_{e,t}$ updates strictly from delayed selective labels of completed deferrals (discount $\lambda=0.92$). No ground-truth quadrant, gold label, or oracle reveal flag is ever read at decision time.
+
+\begin{algorithm}[t]
+\caption{\textbf{CoVoI} Online Coupled Control Loop}
+\label{alg:covoi}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Stream $\{x_t\}_{t=0}^{N-1}$, calibration $\{u_{\cdot,b}, \pi_b\}$, $C, I, \gamma, c_{\mathrm{ask}}, c_{\mathrm{defer}}$
+\State Init $q^{\mathrm{pre}}\gets 0$, $\mathcal{F}\gets\varnothing$, reliability $\hat{p}_e$, bucket mix $\hat{\omega}$
+\For{$t = 0$ \textbf{to} $N-1$}
+  \State Update $\hat{p}_e$ from completed $(t_{\mathrm{ready}},y)\in\mathcal{F}$ ($t_{\mathrm{ready}}\le t$) and pop
+  \State Drain $q\gets\max\{0,\,q^{\mathrm{pre}}-C\mathbf{1}[t\bmod I=0]\}$; $h\gets N-t$
+  \State Probe $\mathcal{P}_{\mathrm{diag}}(x_t)$ for $b_t=(m_t,o_t)$ and $q_t^{\mathrm{ask}}$; update $\hat{\omega}$
+  \If{$|\hat{p}_e-\hat{p}_e^{\mathrm{cache}}|>0.015$ \textbf{or} $\|\hat{\omega}-\hat{\omega}^{\mathrm{cache}}\|_1>0.035$ \textbf{or} uninit}
+    \State Cache $\{V_r\}_{r=0}^{H_{\mathrm{cap}}}$ via Eqs.~(\ref{eq:bellman_dp})--(\ref{eq:ask_bellman}) ($H_{\mathrm{cap}}=25$)
+  \EndIf
+  \State $r\gets\min(H_{\mathrm{cap}}, h-1)$;\; $\bar{q}\gets\min(q, Q_{\max}-1)$;\; $\phi'\gets(t+1)\bmod I$
+  \State $\Delta V\gets V_r(\phi',\bar{q})-V_r(\phi',\bar{q}+1)$; eval $\widetilde{U}_{\mathrm{def},\cdot}(q)$ via Eq.~(\ref{eq:eff_defer})
+  \State $\mathrm{EVOI}_{\mathrm{DP}}\gets U_{\mathrm{ASK}}^{\mathrm{DP}}(b_t;q)-\max\{u_{\mathrm{act},b_t},\widetilde{U}_{\mathrm{def,pre},b_t}(q)\}$
+  \If{$m_t=1$ \textbf{and} $q_t^{\mathrm{ask}}\neq\varnothing$ \textbf{and} $\mathrm{EVOI}_{\mathrm{DP}}>0$}
+    \State Ask user; call $\mathcal{P}_{\mathrm{post}}$ for $(\tilde{m}_t,\tilde{o}_t)$, branch $s$, payoff $u_{s,b_t}$
+    \State $u_{\mathrm{def}}^{\mathrm{s2}}\gets\widetilde{U}_{\mathrm{def,pre},b_t}(q)$ if $\tilde{m}_t=1$ else $\widetilde{U}_{\mathrm{def,post}}(q)$
+    \If{$u_{\mathrm{def}}^{\mathrm{s2}} > u_{s,b_t}$}
+      \State Stage-2 $\mathrm{DEFER}$; $q^{\mathrm{pre}}\gets q+1$; push exact $t_{\mathrm{ready}}$ to $\mathcal{F}$
+    \Else
+      \State Stage-2 $\mathrm{ACT}$; $q^{\mathrm{pre}}\gets q$
+    \EndIf
+  \ElsIf{$\widetilde{U}_{\mathrm{def,pre},b_t}(q) > u_{\mathrm{act},b_t}$}
+    \State Stage-1 $\mathrm{DEFER}$ (skip $\mathcal{P}_{\mathrm{act}}$); $q^{\mathrm{pre}}\gets q+1$; push $t_{\mathrm{ready}}$ to $\mathcal{F}$
+  \Else
+    \State Call $\mathcal{P}_{\mathrm{act}}(x_t)$ for Stage-1 $\mathrm{ACT}$; $q^{\mathrm{pre}}\gets q$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Periodic-Drain 3-Action Bellman Pricing}
+Let remaining decision steps be $h = N - t \in \{1, \dots, N\}$ and next phase $\phi' = (\phi+1)\bmod I$. Denote post-clarification base deferral payoff $u_{\mathrm{def,post},0} := \hat{p}_e R_+ + (1-\hat{p}_e) R_- - c_{\mathrm{defer}}$ (with unclarified $u_{\mathrm{def,pre},b,0} \le u_{\mathrm{def,post},0}$), and let future continuation defer values be $D_{\mathrm{post}} := u_{\mathrm{def,post},0}-\gamma q + V_{h-1}(\phi',q+1)$ and $D_{\mathrm{pre},b} := u_{\mathrm{def,pre},b,0}-\gamma q + V_{h-1}(\phi',q+1)$. Starting from $V_0(\phi, q^{\mathrm{pre}}) \equiv 0$, the finite-horizon Bellman recursion is:
+{\small
+\begin{equation}
+\begin{aligned}
+V_h(\phi, q^{\mathrm{pre}}) = \sum_{b} \hat{\omega}_b \max\Big\{& u_{\mathrm{act},b} + V_{h-1}(\phi', q), \\[1pt]
+& D_{\mathrm{pre},b},\;\; Q_h^{\mathrm{ASK}}(\phi, q; b) \Big\},
+\end{aligned}
+\label{eq:bellman_dp}
+\end{equation}
+}
+where for askable buckets ($m(b)=1$), $Q_h^{\mathrm{ASK}}$ embeds Stage-2 deferral:
+{\small
+\begin{equation}
+\begin{aligned}
+Q_h^{\mathrm{ASK}}(\phi, q; b) =\;& p_{\mathrm{res},b}\max\bigl\{u_{\mathrm{clear},b} + V_{h-1}(\phi', q),\; D_{\mathrm{post}}\bigr\} \\[1pt]
+&\hspace{-3.4em} + p_{\mathrm{ovra},b}\max\bigl\{u_{\mathrm{ovr},b} + V_{h-1}(\phi', q),\; D_{\mathrm{post}}\bigr\} \\[1pt]
+&\hspace{-3.4em} + p_{\mathrm{no},b}\max\bigl\{u_{\mathrm{no\_info},b} + V_{h-1}(\phi', q),\; D_{\mathrm{pre},b}\bigr\} - c_{\mathrm{ask}}.
+\end{aligned}
+\label{eq:ask_bellman}
+\end{equation}
+}
+Defining the marginal shadow price $\Delta V_{h-1}(\phi', q) := V_{h-1}(\phi', q) - V_{h-1}(\phi', q+1)$ folds future congestion into effective deferral utility:
+\begin{equation}
+\widetilde{U}_{\mathrm{def},\cdot}(q) := u_{\mathrm{def},\cdot,0} - \gamma q - \Delta V_{h-1}(\phi', q),
+\label{eq:eff_defer}
+\end{equation}
+and the baseline-subtracted clarification value used in Algorithm~\ref{alg:covoi} is $U_{\mathrm{ASK}}^{\mathrm{DP}}(b; q) := Q_h^{\mathrm{ASK}}(\phi, q; b) - V_{h-1}(\phi', q)$. At the final step $t=N-1$ ($h=1$), Eqs.~(\ref{eq:bellman_dp})--(\ref{eq:eff_defer}) naturally query $V_0\equiv 0$ and $\Delta V_0\equiv 0$. For real-time rolling deployment, we truncate at $H_{\mathrm{cap}}=25$ and state cap $Q_{\max}=22$: recursion clamps $q+1$ to $Q_{\max}$, and online lookup clamps $\bar{q}=\min(q, Q_{\max}-1)$ (with $\max(0,\cdot)$ purely as a floating-point tie guard), achieving sub-millisecond lazy re-solves (Algorithm~\ref{alg:covoi}).
+
+\subsection{Zero-Leakage Adaptive Granularity and Safety Gate}
+\label{sec:adapt_guard}
+To handle finite-sample calibration variance and severe-congestion misdiagnosis without touching test data, we define two extensions whose combined deployment is denoted \textbf{CoVoI-Full}:
+\begin{itemize}
+  \item \textbf{5-Fold OOF Granularity Selection (\texttt{CoVoI-Adapt})}: Strictly within $\mathcal{D}_{\mathrm{cal}}$, 5-fold cross-validation constructs paired common-random-number (CRN) bootstrapped streams ($L=150$) comparing 4-bucket 2D against 2-bucket \texttt{CoVoI-Merged} (retaining only $m_t$) under the target $(C,I,c_{\mathrm{ask}})$ and protocol, locking in the granularity $g^*\in\{\mathrm{2D},\mathrm{1D}\}$ with higher out-of-fold (OOF) mean utility.
+  \item \textbf{Theorem-2 Isolated Safety Gate (\texttt{CoVoI-Guard})}: Active only under congestion ($\mu = C/I < 1$) to avoid conservative over-gating at ample capacity. Using 5-fold CRN streams ($L=180$) on $\mathcal{D}_{\mathrm{cal}}$, it holds Stage-1 actions and DP tables fixed while toggling only Stage-2 override-confirmed ($\tilde{m}_t=0,\tilde{o}_t=1$) deferral to estimate $\widehat{\Delta}_{\mathrm{net}}^{\mathrm{S2,OOB}}$. Stage-2 override deferral is disabled at test time iff $n_{\mathrm{cal,flagged}}\ge 3$ and $\widehat{\Delta}_{\mathrm{net}}^{\mathrm{S2,OOB}}<0$.
+\end{itemize}
+
+\section{Theoretical Characterization}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig2_theory_regimes_en.pdf}
+  \caption{\textbf{Analytical regimes, Bellman shadow prices, and queue relief under the unified Morandi encoding.} \textbf{a}, Proposition~\ref{prop:three_regime} closed-form EVOI (solid steel blue) closely matches 200-seed Monte Carlo rollouts (dashed sage squares, MAE $=0.026$) across Regimes I--III; under mild Protocol~III rework ($\Delta_{\mathrm{rw}}=2.0$, rose dash-dot triangles), the peak shifts leftward from $Q_1^*=5.32$ to $Q_1^{*,\mathrm{rw}}=2.97$, preserving all three regimes. \textbf{b}, Theorem~\ref{thm:bellman} shadow price $\Delta V_{25}(1, q)$ under $2/2$ periodic drain remains strictly positive ($0.807$) inside the rose sub-capacity zone ($q=1 < C$) and hits exact zero for $q\ge 41$, strictly bounded by the periodic tight bound ($40.5$) and period-free sufficient bound ($66.5$). \textbf{c}, As specialist service rate $\mu = C/I$ tightens, \textbf{CoVoI} (deep indigo) suppresses queue backlog $\bar{Q}$ relative to \texttt{SC-Naor} (silver) and defer-only routing (dusty rose), lifting realized net utility $U$ from $1.45$ to $3.02$ at $\mu=0.33$.}
+  \label{fig:theory}
+\end{figure*}
+
+We establish three core theoretical results (full proofs and truncation audits in Appendix A).
+
+\subsection{Non-Monotonic EVOI Response to Queue State}
+Under continuous relaxation $Q\in\mathbb{R}_{\ge 0}$ and standard ordering $U_{\mathrm{ovr}} < U_{\mathrm{no\_info}} \le U_{\mathrm{act}} < U_{\mathrm{clear}}$, let $Q_k^* = (U_{\mathrm{defer}}(0)-U_k)/\gamma$ with $Q_0^* < Q_1^* < Q_2^*$.
+
+\begin{proposition}[Three-Regime Piecewise-Linear EVOI and Rework Shift]
+\label{prop:three_regime}
+Under three-branch probabilities $(p_{\mathrm{res}},\allowbreak p_{\mathrm{ovra}},\allowbreak p_{\mathrm{no}})$ and $u_{\mathrm{no\_info}}=U_{\mathrm{act}}$, $\mathrm{EVOI}(\mathrm{ASK}; Q)$ on $Q > Q_0^*$ is continuous and piecewise linear across three regimes: \textbf{(I)} for $Q_0^* < Q < Q_1^*$, slope is $+p_{\mathrm{res}}\gamma > 0$ (queue relief) and $\partial\,\mathrm{EVOI}/\partial\hat{p}_e = -p_{\mathrm{res}}\Delta R < 0$; \textbf{(II)} for $Q_1^* < Q < Q_2^*$, slope is $-p_{\mathrm{ovra}}\gamma \le 0$ (congestion reversal); \textbf{(III)} for $Q > Q_2^*$, slope vanishes ($\partial\,\mathrm{EVOI}/\partial Q = 0$). Under Protocol III rework penalty $\Delta_{\mathrm{rw}} > 0$, $\Delta\mathrm{EVOI}_{\mathrm{rw}}(Q)\ge 0$ for all $Q\ge 0$ and $Q_1^*$ shifts left to $Q_1^{*,\mathrm{rw}} =\allowbreak Q_1^* - \Delta_{\mathrm{rw}}/\gamma$; if $u_{\mathrm{no\_info}} < U_{\mathrm{act}}$, one local kink appears inside $(Q_1^*,Q_2^*)$ without altering the three-regime structure.
+\end{proposition}
+
+\takeaway{Clarification appreciates with backlog under mild congestion by preventing deferrals, then declines past $Q_1^*$ as Stage-2 escalations face congestion (Figure~\ref{fig:theory}a).}
+
+\subsection{Periodic-Drain Bellman Shadow-Price Bounds}
+Define the minimum autonomous payoff $u_{\min}^{\mathrm{self}} :=\allowbreak \min_b\min\{u_{\mathrm{act},b},\allowbreak u_{\mathrm{clear},b},\allowbreak u_{\mathrm{ovr},b},\allowbreak u_{\mathrm{no\_info},b}\}$ and single-step threshold $Q_{\max}^{\mathrm{defer}} :=\allowbreak \gamma^{-1}\max\{0,\allowbreak u_{\mathrm{def,post},0} - u_{\min}^{\mathrm{self}}\}$.
+
+\begin{theorem}[Optimality, Coupling Bounds, and Tight Drain Saturation]
+\label{thm:bellman}
+Under stationary known parameters, for any remaining steps $h\ge 1$ and phase $\phi\in\{0,\dots,I-1\}$ (with deterministic tie-breaking):
+\begin{enumerate}
+  \item \textbf{Equivalence \& Dominance}: Eq.~(\ref{eq:eff_defer}) is isomorphic to exact Bellman optimality, and $V_h(\phi, q^{\mathrm{pre}})$ dominates any myopic threshold policy.
+  \item \textbf{Coupling Bounds \& Sub-Capacity Positivity}: $V_h(\phi, q^{\mathrm{pre}})$ is non-increasing in $q^{\mathrm{pre}}$. If $\gamma>0$ and the optimal policy $\pi^*_{q+1}$ from $(\phi', q+1)$ defers with positive probability before coupling with $(\phi', q)$, then $\Delta V_{h-1}(\phi', q) > 0$ (covering sub-capacity $q<C, I>1$ while avoiding tie degeneracy), and $0 \le \Delta V_{h-1}(\phi', q) \le\allowbreak \gamma\,\mathbb{E}_{\pi^*_q}[\sum_{s=0}^{h-2}\mathbf{1}(\mathrm{defer}_s)] \le \gamma(h-1)$.
+  \item \textbf{Tight Periodic-Drain Saturation}: Let $D(h-1,\phi') := \lfloor (h-2+\phi')/I \rfloor - \lfloor (\phi'-1)/I \rfloor \le \lceil (h-1)/I \rceil \le h-1$ be the exact drain count over the next $h-1$ steps from $\phi'$. Whenever $q > Q_{\max}^{\mathrm{defer}} + D(h-1,\phi')C$ (a fortiori $q > Q_{\max}^{\mathrm{defer}} + (h-1)C$), all four branches strictly abandon deferral and $\Delta V_{h-1}(\phi', q) \equiv 0$.
+\end{enumerate}
+\end{theorem}
+
+Note the gap between ideal known-$N$ DP and Algorithm~\ref{alg:covoi}'s online rolling truncation ($H_{\mathrm{cap}}=25, Q_{\max}=22$), audited in Appendix A.
+
+\subsection{Regret Decomposition and Misdiagnosis Threshold}
+\begin{theorem}[Matched-Budget Regret and Stage-2 Reversal Condition]
+\label{thm:regret_starve}
+Under shared calibration and shadow prices $\widetilde{U}_{\mathrm{def}}$: \textbf{(1)} \texttt{Cascade+DP} incurs blind-asking regret $[-\mathrm{EVOI}_{\mathrm{DP}}(b;q)]_+$, while \texttt{Joint-Greedy+DP} forfeits Stage-2 option value $\Delta_{\mathrm{opt}}(b;q) \ge 0$. \textbf{(2)} Given a post-clarification override flag ($\tilde{o}_t=1$) with true conditional precision $\eta_{\mathrm{ovr}} := \mathbb{P}(\text{true OOS}\mid\tilde{o}_t=1,b)$, autonomous payoffs $u_{\mathrm{tp}} < u_{\mathrm{fp}}$, objective immediate deferral payoff $u_{\mathrm{def,real}}(q) := p_e R_+ + (1-p_e)R_- - c_{\mathrm{defer}} - \gamma q$ (with true specialist accuracy $p_e$), and downstream starvation externality $\Delta V_{\mathrm{starve}}(q) \ge 0$, enabling Stage-2 deferral incurs local net loss ($\Delta_{\mathrm{net}}^{\mathrm{S2}}(q) < 0$) \textbf{if and only if}:
+\begin{equation}
+\eta_{\mathrm{ovr}} < \eta^*(q) := \frac{u_{\mathrm{fp}} - u_{\mathrm{def,real}}(q) + \Delta V_{\mathrm{starve}}(q)}{u_{\mathrm{fp}} - u_{\mathrm{tp}}}.
+\label{eq:eta_star}
+\end{equation}
+Thus $\frac{\partial\,\eta^*}{\partial\,\Delta V_{\mathrm{starve}}} > 0$ and $\bigl.\frac{\partial\,\eta^*}{\partial q}\bigr|_{\Delta V_{\mathrm{starve}}} > 0$; discretely, $\eta^*(q+1)-\eta^*(q) > 0$ iff total marginal congestion cost $\gamma q + \Delta V_{\mathrm{starve}}(q)$ strictly increases (empirically $\min_q\{\gamma+\Delta V(q+1)-\Delta V(q)\}=0.288>0$ prior to saturation).
+\end{theorem}
+
+\section{Experiments}
+\input{tables/tab2_public_domains_en.tex}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig3_public_domains_en.pdf}
+  \caption{\textbf{Public-domain evaluation across all 12 symmetric protocol-capacity settings ($c_{\mathrm{ask}}=1.5$, unified exact periodic-drain feedback).} Shaded background bands group Protocol~I (Independent Clarify) and Protocol~III (Rework-Charged), flanking Protocol~II (Shared Handoff), each evaluated under ample capacity ($2/2$) and severe congestion ($1/3$). On both \textbf{a}, clinical \texttt{MediQ-Test-Disjoint} ($N=180$, zero organ overlap) and \textbf{b}, legal \texttt{ContractNLI-Triage} ($N=300$), \textbf{CoVoI} (steel blue) and \textbf{CoVoI-Full} (deep indigo) consistently dominate external queue-only \texttt{KL-PBD+} (dusty rose), \texttt{NetVoI+DP} (silver), and \texttt{SC-Naor} (sand) under severe congestion, while avoiding the blind-asking cost of ungated \texttt{Cascade+DP} (sage green).}
+  \label{fig:public_domains}
+\end{figure*}
+
+We address four questions: \textbf{RQ1} (Public domains): how do decoupled baselines fail under unified exact feedback? \textbf{RQ2} (Ablation \& granularity): what are the contributions of disentanglement, Bellman pricing, and \texttt{CoVoI-Adapt}? \textbf{RQ3} (Reversal boundary): do controlled interventions, OOB prediction, and \texttt{CoVoI-Guard} predict and mitigate misdiagnosis reversal? \textbf{RQ4} (Robustness \& queues): how do worst-case regret, backlog, and delay timing behave?
+
+\subsection{Setup and Unified Exact-Drain Protocol}
+We evaluate on a two-tier benchmark: \textbf{(a) Clinical \texttt{MediQ-Test-Disjoint}} (adapted from MediQ~\cite{li2024mediq}, CC-BY-4.0; organ-disjoint $N_{\mathrm{cal}}=60, N_{\mathrm{test}}=180$); \textbf{(b) Legal \texttt{ContractNLI-Triage}} (adapted from ContractNLI~\cite{koreeda2021contractnli}, CC-BY-4.0; 400 non-overlapping NDA 4-way compliance items, $N_{\mathrm{cal}}=60, N_{\mathrm{test}}=300$, 15\% friction; split details in Appendix C). Setup A pairs generalist \texttt{Qwen3.5-35B-A3B} with real \texttt{DeepSeek-V3.2} specialist outputs; Setup B uses \texttt{DeepSeek-V3.2} with a drifting specialist simulator. Twelve controlled stress suites (some with 35\%--50\% template overlap) serve exclusively for factor attribution, sweeps, and gate audits.
+
+We set $R_+=10, R_-=-10, c_{\mathrm{defer}}=2.0, \gamma=0.85$, with ample capacity $\mathrm{Cap}=2/2$ ($\mu=1$) and severe congestion $\mathrm{Cap}=1/3$ ($\mu=1/3$). \textbf{Table~\ref{tab:public_domains} and Figures~\ref{fig:teaser}C, \ref{fig:public_domains}, \ref{fig:efficiency_phase}b place all 8 Oracle-Free methods}—\texttt{Direct-ACT}, \texttt{KL-PBD+}~\cite{saketos2026klpbd}, queue-extended \texttt{NetVoI+DP}~\cite{dong2026aclvoi}, 5-sample \texttt{SC-Naor (5C)}, matched ablations \texttt{Joint-Greedy+DP}/\texttt{Cascade+DP}, and \texttt{CoVoI}/\texttt{CoVoI-Full}—\textbf{on the identical exact periodic-drain selective feedback clock} $t_{\mathrm{ready}}^{\mathrm{exact}}$, eliminating feedback-timing confounds. Significance uses 3,000-draw block bootstrap (\texttt{block=6}) with Holm correction~\cite{holm1979simple} and 30 arrival permutations. All offline replays and anonymized packages pass SHA-256 zero-leakage audits (Appendices B--C).
+
+\subsection{RQ1: Public-Domain Evaluation Under Exact Feedback}
+Table~\ref{tab:public_domains} and Figure~\ref{fig:public_domains} report all 12 symmetric protocol-capacity columns (zero parse fallbacks):
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig4_efficiency_and_phase_en.pdf}
+  \caption{\textbf{Pareto dominance, adaptive cost backoff, and exact Stage-2 counterfactual reversal.} \textbf{a (2D Pareto Frontier)}: Plotting front-end generalist token speedup vs.\ \texttt{SC-Naor (5C)} against severely congested \texttt{ContractNLI} utility ($\mathrm{Cap}=1/3$), \textbf{CoVoI-Full} ($2.94\times$ speedup, $3.24$ utility) and \textbf{CoVoI} ($2.78\times$, $2.92$, blue stars) occupy the upper-right Pareto frontier (dashed envelope), strictly dominating \texttt{KL-PBD+} (rose), \texttt{NetVoI+DP} (lavender), and \texttt{Cascade+DP} (sage). \textbf{b (Clarification Cost Sweep)}: As $c_{\mathrm{ask}}$ rises under both ample ($2/2$, solid) and congested ($1/3$, dashed) \texttt{ContractNLI} Protocol~I, \textbf{CoVoI} automatically backs off from asking to preserve $4.38$ at $c_{\mathrm{ask}}=4.5$, whereas ungated \texttt{Cascade+DP} collapses to $2.23$. \textbf{c (Controlled Stage-2 Reversal)}: Injecting Stage-2 FPR isolates Theorem~\ref{thm:regret_starve}'s counterfactual switch $\Delta_{\mathrm{net}}^{\mathrm{S2}}$; severely congested \texttt{CNLI (1/3)} and \texttt{v1 (1/3)} cross from positive relief (blue zone) into negative starvation (rose zone) right at the dotted analytical thresholds $\eta^*_{\mathrm{CNLI}}=0.76$ and $\bar{\eta}^*_{\mathrm{v1}}=0.73$, while uncongested \texttt{CNLI (2/2)} remains positive across all FPR levels.}
+  \label{fig:efficiency_phase}
+\end{figure*}
+
+First, \textbf{under severe congestion, \textbf{CoVoI} and \textbf{CoVoI-Full} outperform every external baseline}. Defer-free \texttt{Direct-ACT} scores only 0.667 and -3.133. Under unified exact drain, \texttt{KL-PBD+} drops to 3.501 on clinical P-I(1/3), whereas \textbf{CoVoI} reaches \textbf{3.611} ($p_{\mathrm{Holm}}=0.0021$ vs.\ \texttt{SC-Naor} 2.872; 30/30 permutations). On congested legal triage, \texttt{KL-PBD+} mis-defers 22.0\% of easy tickets and collapses to 1.117 / 0.214 / 0.942 across Protocols I--III (47.3\% mandatory misses), whereas \textbf{CoVoI} achieves \textbf{2.919 / 2.935 / 2.894} (30/30 vs.\ \texttt{KL-PBD+}) and \textbf{CoVoI-Full} further rises to \textbf{3.241 / 3.241 / 3.221} ($p_{\mathrm{Holm}}=0.0009$ across all three protocols); both \textbf{CoVoI} and \textbf{CoVoI-Full} cut mandatory misses from 47.3\% to \textbf{19.6\%}. Under Setup B ($\mathrm{Cap}=1/3$), \textbf{CoVoI} leads both clinical (\textbf{2.927} vs.\ 2.307, $p_{\mathrm{raw}}=0.031$) and legal (\textbf{2.045} vs.\ \texttt{KL-PBD+} 0.204, $p_{\mathrm{Holm}}<0.0001$), and replicates its lead on the official \texttt{test-108} split (2.644 vs.\ 0.255/1.469).
+
+Second, \textbf{honest boundaries and the wide-bandwidth \texttt{Cascade+DP} trade-off}. At ample capacity, static rules remain competitive (clinical P-II(2/2): \texttt{SC-Naor} 3.876 vs.\ 3.734; legal P-I(2/2): 4.483 vs.\ \texttt{CoVoI} 4.343 / \texttt{CoVoI-Full} 4.441). In particular, on legal P-II(2/2) and P-III(2/2), ungated \texttt{Cascade+DP} edges out \textbf{CoVoI} (4.211 vs.\ 3.565; 4.187 vs.\ 3.758) because when $c_{\mathrm{ask}}=1.5$ is cheap and unclarified deferral is penalized, unconditional asking incidentally rescues a few Stage-1 misses. However, this comes at a \textbf{+44.5\%} Lazy token surge over \textbf{CoVoI} (2101 vs.\ 1454) and catastrophic collapse when $c_{\mathrm{ask}}=4.5$ (Figure~\ref{fig:efficiency_phase}b: 2.228 vs.\ \textbf{CoVoI} 4.384). Conversely, on congested legal P-II(1/3), \textbf{CoVoI} (2.935) surpasses even the ground-truth \texttt{Oracle-State Myopic} baseline (2.712).
+
+\subsection{RQ2: \texorpdfstring{$2\times 2$}{2x2} Ablation and Adaptive Granularity}
+\input{tables/tab3_mechanism_regret_en.tex}
+Table~\ref{tab:mechanism_regret}(A) shows that adding Bellman DP under matched calibration yields strictly positive gains across \textbf{12/12} suites (mean \textbf{+0.362} for \textbf{CoVoI}; 11/12 end-to-end wins over \texttt{SC-Naor (5C)}). On the Pareto frontier (Figure~\ref{fig:efficiency_phase}a), \textbf{CoVoI} achieves up to \textbf{2.78$\times$--2.94$\times$} Lazy token speedup (\textbf{52.5\%--58.3\%} Eager and \textbf{63.1\%--66.0\%} Lazy cuts: 3739--4282 $\rightarrow$ \textbf{1304--1455}; 62.5\%--66.3\% across 12 suites), with \texttt{CoVoI-Full} reaching \textbf{2.94$\times$} (\textbf{1377} tokens) and \textbf{3.241} utility on congested legal triage.
+
+A strict $2\times 2$ ablation isolates two effects: structured 2-Call diagnosis lifts \texttt{1D-SC (Naor)} by $+1.654$ (2.511 $\rightarrow$ 4.165), and Bellman DP adds dynamic pricing gains (4.295--4.337). Crucially, 4-bucket 2D and 2-bucket \texttt{CoVoI-Merged} exhibit a finite-sample bias-variance trade-off: at ample capacity ($\mathrm{Cap}=2/2$), \textbf{CoVoI (2D)} leads via explicit $o_t$-guided direct deferral (4.850 vs.\ 4.728), whereas under severe congestion with small calibration sets ($N_{\mathrm{cal}}=60$), lower-variance \texttt{CoVoI-Merged} is stronger (3.945 vs.\ 3.740). Zero-leakage \textbf{CoVoI-Adapt} selects the better granularity with 75.0\% accuracy in both capacity regimes, smoothly tracks the upper envelope across $N_{\mathrm{cal}}\in\{24,36,48,60\}$, and outperforms both fixed granularities across 24-cell (\textbf{3.726} vs.\ 3.711/3.686) and 96-cell (\textbf{3.489}, \textbf{34/96} wins, mean regret \textbf{0.201}) sweeps (full 7-policy details in Supplementary Material).
+
+\subsection{RQ3 \& RQ4: Reversal Gate and Queue Audits}
+\paragraph{RQ3 (Controlled Reversal, OOB Prediction, and \texttt{CoVoI-Guard})}
+Controlled FPR intervention (Figure~\ref{fig:efficiency_phase}c) directly measures Theorem~\ref{thm:regret_starve}'s counterfactual Stage-2 switch $\Delta_{\mathrm{net}}^{\mathrm{S2}}$: under $\mathrm{Cap}=1/3$, \texttt{ContractNLI} flips from $+0.116$ to $-0.371$ at $\mathrm{FPR}=5\%$ ($\eta^*\approx 0.76$), and \texttt{v1-Clean} crosses zero cleanly at $\bar{\eta}^*\approx 0.73$ ($+0.206 \to -0.081$), achieving 7/8 and 8/8 sign agreement, whereas $\mathrm{Cap}=2/2$ stays strictly positive ($+0.533 \to +0.244$). Across 14 suites (28 severe-congestion cells, 17 wins / 11 losses), post-hoc verification matches \textbf{25/28 (89.3\%}, BA 88.0\%). For zero-leakage forward prediction, static plug-in scores 17/28 (60.7\%, AUC 0.663) and naive OOB (\texttt{OOB\_JG}) 19/28 (AUC 0.754), whereas our Theorem-2 isolated estimator $\widehat{\Delta}_{\mathrm{net}}^{\mathrm{S2,OOB}}$ (§\ref{sec:adapt_guard}) jumps to \textbf{23/28 (82.1\%}, BA \textbf{82.3\%}, AUC \textbf{0.877}; and \textbf{23/28}, BA \textbf{83.7\%}, AUC \textbf{0.909} for end-to-end $\mathrm{CoVoI}$ vs.\ $\mathrm{JG+DP}$). Deploying congestion-gated \textbf{CoVoI-Guard} triggers on 13/28 severe-congestion cells, raising mean utility from 2.708 to \textbf{2.771} (mean gain \textbf{+0.136} on triggered cells), slashing worst loss vs.\ \texttt{JG+DP} by \textbf{66.7\%} ($-0.705 \to -0.235$), with zero false triggers on clean public domains.
+
+\paragraph{RQ4 (Worst-Case Regret, Physical Queues, and Delay Sensitivity)}
+In the matched 4-policy pool (Table~\ref{tab:mechanism_regret}B), \textbf{CoVoI} leads 24-cell (\textbf{3.711}), 96-cell (\textbf{3.467, WR 0.718}), and exact-drain Legal P-I (\textbf{3.494, WR 0.022}) (on P-III, \texttt{Cascade+DP} edges ahead at 2.987 vs.\ 2.924 via wide-bandwidth blind asking). In the extended 7-policy pool with congestion-gated $\mu<1$ triggering, \textbf{CoVoI-Guard} achieves the highest 96-cell mean utility (\textbf{3.503}) and lowest mean regret (\textbf{0.186}; 52/96 wins and WR 0.764 in the 4-policy pool). Physical queue telemetry confirms \textbf{CoVoI} reduces legal high-congestion mean backlog by \textbf{32.3\%} vs.\ \texttt{SC-Naor} (3.710 vs.\ 5.480) with only 8.7\% unnecessary \texttt{Q1+Q2} deferrals (vs.\ 22.0\% for \texttt{KL-PBD+}). Across 4 suites $\times$ 2 capacities, exact-drain vs.\ rate-approximation gaps stay within $[-0.093, +0.133]$.
+
+\section{Limitations and Conclusion}
+\paragraph{Limitations}
+First, although both public benchmarks derive from real CC-BY-4.0 corpora, out-of-scope annotations, 15\% user friction, and queue payoffs are controlled simulations; synthetic suites serve strictly for mechanism audits. Second, online DP truncation incurs a $-0.318$ gap under severe congestion; sparse calibration triggers (0--1 flagged items on \texttt{MediQ}) or severe distribution shift (\texttt{MediQ-Holdout} $\mathrm{Cap}=2/2, c=4.5$ leaves a 1.874 regret peak) still bound historical estimator power, and multi-turn clarification ($K=2$) awaits richer multi-turn calibration data.
+
+\paragraph{Conclusion}
+We demonstrated that \textbf{the value of information is not resource-free} under limited specialist capacity and introduced \textbf{CoVoI} and \textbf{CoVoI-Full}, coupling lightweight \texttt{2-Call} disentangled probes with periodic-drain Bellman pricing and zero-leakage adaptive/safety extensions. Across unified exact-drain public benchmarks and 12 stress suites, our framework cuts generalist tokens by 52.5\%--66.3\%, relieves congested specialist queues, and boosts zero-leakage reversal prediction to 82.1\% while curbing worst-case deployment losses.
+
+\clearpage
+
+\section*{Ethical Statement}
+This work constructs scope-governance and capacity-constrained triage simulations adapted from public NeurIPS 2024 MediQ~\cite{li2024mediq} and EMNLP 2021 ContractNLI~\cite{koreeda2021contractnli} corpora (both licensed under \texttt{CC-BY-4.0}). No real clinical interventions, legal advice, or human-subject experiments are conducted; all LLM evaluations run offline on de-identified public text with zero personally identifiable information. Our framework studies congestion-misdiagnosis coupling in human-AI triage; real-world high-stakes deployment must retain domain-certified human oversight and regulatory safeguards.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

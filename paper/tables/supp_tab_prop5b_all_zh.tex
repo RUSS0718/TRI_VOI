@@ -1,0 +1,41 @@
+\begin{table}[h]
+\centering\scriptsize\setlength{\tabcolsep}{2.2pt}
+\caption{WP3 实验：全量 14 个唯一套件（28 个 $\mathrm{Cap}=1/3$ 单元）定理 2 零泄漏前瞻预测与 \texttt{CoVoI-Guard} 闭环门控审计。仅从校准集做定理 2 隔离的 5 折 OOB 反事实 \texttt{OOB\_S2} 将前瞻预测从静态代入 17/28（BA 61.2\%）与朴素 OOB 19/28（AUC 0.754）跃升至 \textbf{23/28（82.1\%, BA 82.3\%, AUC 0.877}），预测 \texttt{CoVoI vs JG+DP} 同样达 \textbf{23/28（BA 83.7\%, AUC 0.909}）；闭环 \texttt{CoVoI-Guard} 触发 13/28 格并将均效用从 2.708 提至 2.771（最坏相对损失 -0.705 $\rightarrow$ -0.235）。}
+\label{tab:supp_prop5b_all}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{套件 ($c_{\mathrm{ask}}$)} & $\Delta_{\mathrm{JG}}$ & $\Delta_{\mathrm{S2}}$ & $n_{\mathrm{cal}}$ & \textbf{$\widehat{\Delta}^{\mathrm{S2,OOB}}$} & \textbf{预测一致(S2/JG)} & \textbf{Guard触发} & \textbf{Guard净增} \\
+\midrule
+v1-Clean / Q3.5 (1.5) & +0.490 & +0.461 & 5 & +0.397 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+v1-Clean / Q3.5 (3.0) & +0.350 & +0.347 & 5 & +0.316 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+v1-Noisy / Q3.5 (1.5) & -0.018 & -0.048 & 8 & -0.155 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.048 \\
+v1-Noisy / Q3.5 (3.0) & +0.014 & -0.053 & 8 & -0.003 & $\checkmark$ / $\star$ & 关闭S2 & +0.053 \\
+v2 / Q3.5 (1.5) & +0.563 & +0.586 & 5 & +0.367 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+v2 / Q3.5 (3.0) & +0.501 & +0.535 & 5 & +0.251 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+v2 / DS (1.5) & +0.313 & +0.395 & 6 & -0.125 & $\star$ / $\star$ & 关闭S2 & -0.395 \\
+v2 / DS (3.0) & +0.077 & +0.221 & 6 & -0.096 & $\star$ / $\star$ & 关闭S2 & -0.221 \\
+v2 / Hy4 (1.5) & +0.555 & +0.535 & 8 & +0.409 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+v2 / Hy4 (3.0) & +0.290 & +0.615 & 8 & +0.223 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+Public-Tri / Q3.5->DS (1.5) & -0.135 & -0.254 & 7 & -0.537 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.254 \\
+Public-Tri / Q3.5->DS (3.0) & -0.319 & -0.118 & 7 & -0.668 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.118 \\
+Public-Tri / DS (1.5) & -0.705 & -0.730 & 5 & -0.228 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.730 \\
+Public-Tri / DS (3.0) & -0.611 & -0.803 & 5 & -0.284 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.803 \\
+v3 / Q3.5 (1.5) & -0.134 & -0.139 & 13 & -0.119 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.139 \\
+v3 / Q3.5 (3.0) & -0.012 & -0.038 & 13 & -0.178 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.038 \\
+v3 / DS (1.5) & -0.371 & -0.345 & 14 & -0.466 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.345 \\
+v3 / DS (3.0) & -0.488 & -0.518 & 14 & -0.394 & $\checkmark$ / $\checkmark$ & 关闭S2 & +0.518 \\
+MediQ-Holdout / Q3.5->DS (1.5) & +0.433 & +0.668 & 5 & -0.344 & $\star$ / $\star$ & 关闭S2 & -0.668 \\
+MediQ-Holdout / Q3.5->DS (3.0) & +0.234 & +0.257 & 5 & +0.000 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+MediQ-Disjoint / Q3.5->DS (1.5) & +0.064 & -0.047 & 1 & +0.009 & $\star$ / $\checkmark$ & -- & +0.000 \\
+MediQ-Disjoint / Q3.5->DS (3.0) & -0.044 & -0.121 & 1 & -0.016 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+MediQ-Disjoint / DS (1.5) & +0.227 & +0.043 & 0 & +0.000 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+MediQ-Disjoint / DS (3.0) & +0.222 & +0.036 & 0 & +0.000 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+ContractNLI / Q3.5->DS (1.5) & +0.106 & +0.116 & 9 & +0.138 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+ContractNLI / Q3.5->DS (3.0) & -0.031 & -0.087 & 9 & +0.077 & $\star$ / $\star$ & -- & +0.000 \\
+ContractNLI / DS (1.5) & +0.634 & +0.446 & 8 & +0.602 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+ContractNLI / DS (3.0) & +0.674 & +0.365 & 8 & +0.428 & $\checkmark$ / $\checkmark$ & -- & +0.000 \\
+\midrule
+\multicolumn{8}{@{}p{0.96\textwidth}}{\textbf{前瞻预测汇总（全 28 格）}：静态代入 17/28 (BA 61.2\%, AUC 0.663) $\rightarrow$ 朴素 OOB\_JG 19/28 (BA 70.3\%, AUC 0.754) $\rightarrow$ \textbf{定理 2 OOB\_S2：S2 靶点 23/28 (BA 82.3\%, AUC 0.877) / 端到端 JG 靶点 23/28 (BA 83.7\%, AUC 0.909) / 精确排空 22/28 (AUC 0.909)}。} \\
+\bottomrule
+\end{tabular}
+\end{table}

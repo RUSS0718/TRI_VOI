@@ -1,0 +1,5 @@
+﻿dataset,sc_naor_eager_tok,sc_naor_lazy_tok,covoi_eager_tok,covoi_lazy_tok,eager_reduction_pct,lazy_reduction_pct
+v1-Clean,4952.0,4282.2,2111.0,1455.4,57.4,66.0
+v2 (DS),4372.9,3738.9,2014.2,1380.3,53.9,63.1
+MediQ-Test-Disjoint,4354.0,3777.0,1813.6,1304.1,58.3,65.5
+ContractNLI-Triage,4873.5,4045.5,2313.5,1453.9,52.5,64.1

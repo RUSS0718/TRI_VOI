@@ -18,3 +18,24 @@ results/overnight/dry_run_*
 results/overnight/figs/dry_run_*
 results/overnight/*.log
 data/raw_contractnli/
+
+# LaTeX intermediate build artifacts
+paper/**/*.aux
+paper/**/*.log
+paper/**/*.out
+paper/**/*.bbl
+paper/**/*.blg
+paper/**/*.toc
+paper/**/*.lof
+paper/**/*.lot
+paper/**/*.fls
+paper/**/*.fdb_latexmk
+paper/**/*.synctex.gz
+
+# Cloned third-party plotting skill repo & local internal audit reports
+paper/tools/nature-figure-craft/
+paper/figure_design_preview/
+paper/figures_package/6_manuscript_design/
+paper/figures_package/7_readability/
+audit_reports/
+1E-12

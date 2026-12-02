@@ -1,0 +1,15 @@
+\begin{table}[h]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption{Theorem 1 online truncation ($H_{\mathrm{cap}}=25, Q_{\max}=22$ lazy-cache vs.\ exact full-horizon DP) and two-pool marginal vs.\ joint DP audit ($H=20$).}
+\label{tab:supp_truncation}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Audit Comparison} & \textbf{Online/Marg.} & \textbf{Exact/Joint} & \textbf{Gap} & \textbf{Shadow MAE} & \textbf{Action Agree.} \\
+\midrule
+Single-pool truncation (Cap=2/2) & 5.343 & 5.332 & +0.0111 & 0.0028 & 100.00\% \\
+Single-pool truncation (Cap=1/3) & 4.048 & 4.366 & -0.3178 & 1.5422 & 94.99\% \\
+Two-pool joint vs.\ marg.\ (pre-drift $V_0$) & 121.8642 & 121.8642 & -0.0000 & S:3.841/J:0.817 & 86.81\% \\
+Two-pool joint vs.\ marg.\ (drifted $p_J=0.60$) & 112.6561 & 112.6583 & -0.0022 & S:1.132/J:1.122 & 97.22\% \\
+\bottomrule
+\end{tabular}
+\end{table}

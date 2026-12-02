@@ -1,0 +1,225 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage{ijcai2027_style_zh}
+
+\begin{document}
+
+\covoiTitleBlock
+  {信息价值并非独立于资源状态：受限专家队列下的动态耦合澄清与转交决策}
+  {The Value of Information Is Not Resource-Free: Congestion-Coupled Clarification and Deferral Under Limited Specialist Capacity}
+  {匿名作者（IJCAI 2027 双盲审稿中文排版稿）}
+
+\begin{abstract}
+主动澄清（$\mathrm{ASK}$）与专家转交（$\mathrm{DEFER}$）常被孤立研究：交互澄清方法~\cite{dong2026aclvoi,zhang2025intentsim}仅面向 $\{\mathrm{ACT}, \mathrm{ASK}\}$ 而忽略专家队列拥塞；排队转交~\cite{saketos2026klpbd,lykouris2024moderation}虽刻画容量约束却未解耦“缺失前提”与“越界风险”。本文揭示有限专家资源下两者的双向动态耦合——\textbf{信息价值并非独立于资源状态}：轻中度拥塞下澄清可通过队列泄压而增效，而极端拥塞下假阳性越界引发的二阶段误转交会挤占高危刚需任务并导致澄清收益反转。据此提出无上帝视角控制框架 \textbf{CoVoI}：利用轻量 \texttt{2-Call} 诊断解耦缺信息与越界信号，结合周期排空 Bellman 影子价格联合规划一阶段触发与二阶段转交，并配备零泄漏粒度自适应（\texttt{CoVoI-Adapt}）与反事实安全门控（\texttt{CoVoI-Guard}）。理论证明单步信息价值三区间相变、周期排空影子价格紧界及高拥塞误诊反转阈值 $\eta^*(q)$。在统一精确周期排空选择性反馈协议下，于临床 \texttt{MediQ-Test-Disjoint}（$N=180$）与法律 \texttt{ContractNLI-Triage}（$N=300$）盲测集及 12 个压力套件上，\textbf{CoVoI} 较 \texttt{SC-Naor (5C)} 削减 52.5\%--66.3\% 前端 Token，高拥塞法律域领先 \texttt{KL-PBD+} $+1.802$ 净效用并将刚需漏转率从 47.3\% 降至 19.6\%；基于定理~\ref{thm:regret_starve} 隔离的 OOB 前瞻准确率从 60.7\% 跃升至 \textbf{82.1\%}（AUROC \textbf{0.877--0.909}）。\footnote{完整证明、构题细则、可复现清单及全套补充消融见补充材料。}
+\end{abstract}
+
+\section{引言}
+在医疗分诊与商业合同合规审阅中，前端全科模型（Generalist）可在自主作答（$\mathrm{ACT}$）、向用户追问缺失前提（$\mathrm{ASK}$）与转交受限专家队列（$\mathrm{DEFER}$）间抉择。然而，现有工作长期割裂（表~\ref{tab:capability_matrix}）：交互澄清文献~\cite{rao2018learning,zhang2025intentsim,dong2026aclvoi}聚焦 $\{\mathrm{ACT}, \mathrm{ASK}\}$ 局部权衡，忽略追问后仍可能发现条款越界而需外部专家兜底；学习转交与排队控制文献~\cite{mozannar2020consistent,lykouris2024moderation,saketos2026klpbd}则将不确定性压为一维置信分箱，被迫把仅因少一句话而触发不确定的简单工单直接送入稀缺队列。
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig1_teaser_coupling_zh.pdf}
+  \caption{\textbf{CoVoI} 在统一精确排空反馈与跨成本扫频中保持主线稳健优势。\textbf{a}, \texttt{ContractNLI} 严重拥塞（统一精确反馈，$\mathrm{Cap}=1/3, c_{\mathrm{ask}}=1.5$）下 \textbf{CoVoI} 显著领先全部外部基线，且在省去盲问开销下与无门控同源上界（斜纹消融 \texttt{Cascade+DP}）持平；\textbf{b}, 跨澄清成本 96 格与法律协议 I 8 格扫频中，\textbf{CoVoI} 取得最低经验最坏后悔。}
+  \label{fig:teaser}
+\end{figure}
+
+\input{tables/tab1_capability_zh.tex}
+
+这种割裂忽略了一个核心机制：\textbf{受限专家资源下，信息获取的价值与系统队列状态双向耦合}。一方面，温和拥塞下追问成功可替代一次专家占用，令 $\mathrm{ASK}$ 收益随队列增长而上升（\emph{队列泄压}）；另一方面，极度拥堵时若澄清后误报越界并触发二阶段误转交，将挤占高危刚需任务的排空配额（\emph{队列饥饿挤占}），使追问净收益发生反转。为此，本文提出无上帝视角（Oracle-Free）框架 \textbf{CoVoI}，主要贡献如下：
+\begin{enumerate}
+  \item \textbf{双向耦合建模}：形式化周期排空专家队列下的 $\{\mathrm{ACT}, \mathrm{ASK}, \mathrm{DEFER}\}$ 序贯决策与三类交接协议，统一刻画“队列泄压”与“误诊挤占”物理机理。
+  \item \textbf{非单调相变与临界理论}：建立完整三分支信息价值相变（命题~\ref{prop:three_regime}）、周期排空三动作 Bellman 影子价格双向界与排空紧饱和界（定理~\ref{thm:bellman}），以及高拥塞二阶段误诊反转阈值 $\eta^*(q)$（定理~\ref{thm:regret_starve}）。
+  \item \textbf{轻量化控制器与跨领域实证}：构建 \texttt{2-Call} 解耦与动态定价框架 \textbf{CoVoI} 及其自适应完整版 \texttt{CoVoI-Full}（集成 \texttt{CoVoI-Adapt} 与 \texttt{CoVoI-Guard}），在统一精确周期排空选择性反馈的双公开盲测域与 12 个压力套件上验证效用、Token 效率与零泄漏前瞻稳健性。
+\end{enumerate}
+
+\section{相关工作}
+面向测试期交互获取特征与提问的工作~\cite{howard1966information,krause2009optimal,kaelbling1998pomdp,shim2018afa,janisch2019costly}先后演化出面向大模型的期望信息价值准则，如 Rao 与 Daum{\'e}~\cite{rao2018learning}、IntentSim~\cite{zhang2025intentsim}、NetVoI~\cite{dong2026aclvoi} 与临床问询基准 MediQ~\cite{li2024mediq}，但均缺少受限专家转交通道及跨工单排队定价。反之，选择性分类~\cite{geifman2017selective} 与 Learning-to-Defer~\cite{madras2018predict,mozannar2020consistent,keswani2021towards,charusaie2022sample,verma2022calibrated,verma2023multiple,mao2023twostage} 及拥塞队列控制（如 Naor 定价~\cite{naor1969regulation}、审核队列~\cite{lykouris2024moderation}、漂移感知~\cite{montreuil2026aistats} 与后向 DP 算法 KL-PBD+~\cite{saketos2026klpbd}）虽结合大模型置信校准~\cite{kadavath2022mostly,wang2023selfconsistency,kuhn2023semantic}，却无主动澄清通道以区分“缺失前提”与“越界风险”（表~\ref{tab:capability_matrix}）。
+
+\section{问题建模与周期队列动力学}
+考虑长度为 $N$ 的工单流 $\{x_t\}_{t=0}^{N-1}$。每步可选 $\{\mathrm{ACT}, \mathrm{ASK}, \mathrm{DEFER}\}$：正确合规作答收益 $R_+>0$，错误或越界漏转损失 $R_-<0$（$\Delta R := R_+ - R_-$）；主动澄清代价 $c_{\mathrm{ask}}>0$；转交产生基础费 $c_{\mathrm{defer}}\ge 0$ 与即时等待惩罚 $\gamma q_t$（$\gamma>0$）。样本在离线评估上划分为四个潜类（控制器不可见）：$Q_1$（完备自答）、$Q_2$（残缺可自答）、$Q_3$（完备越界刚需）与 $Q_4$（残缺含条件越界，含可局部解决 $Q_{4,\mathrm{res}}$ 与强制升级 $Q_{4,\mathrm{esc}}$），$Q_3\cup Q_{4,\mathrm{esc}}$ 未转交均计合规损失 $R_-$。
+
+设专家池每 $I\ge 1$ 步排空一次，单批容量 $C\ge 1$（服务率 $\mu = C/I$）。在相位 $\phi_t = t \bmod I$，步初排空后 $q_t = \max\{0, q_t^{\mathrm{pre}} - C\cdot\mathbf{1}[\phi_t=0]\}$；若入队则 $q_{t+1}^{\mathrm{pre}} = q_t + 1$，FIFO 精确完成步为 $t_{\mathrm{ready}}^{\mathrm{exact}} = (\lfloor t/I \rfloor + \lceil (q_t+1)/C \rceil)I$（另审计速率近似 $t_{\mathrm{ready}}^{\mathrm{rate}} = t + \max\{1, \lceil (q_t+1)/\mu \rceil\}$）。考察三类交接规则：\textbf{协议 I（独立重问）}允许专家自主补问；\textbf{协议 II（共享交接）}限制未澄清工单仅凭摘要作答；\textbf{协议 III（返工扣费）}对未澄清直转残缺工单加收协调罚费 $c_{\mathrm{ask}}$。
+
+\section{CoVoI：不确定性解耦与耦合控制}
+\subsection{2-Call 源解耦探针与本地三分支后验}
+不同于 5 采样自我一致性探测，\textbf{CoVoI} 至多执行两次确定性调用：首先通过诊断探测 $\mathcal{P}_{\mathrm{diag}}(x_t)$ 输出不超过 25 词证据核查、二元粗状态 $b_t=(m_t,o_t)\in\{0,1\}^2$（缺信息 $m_t$、疑似越界 $o_t$）及可选问句 $q_t^{\mathrm{ask}}$；若决定 $\mathrm{ASK}/\mathrm{DEFER}$ 则\textbf{惰性跳过}作答调用 $\mathcal{P}_{\mathrm{act}}(x_t)$。发起 $\mathrm{ASK}$ 取回回复后，$\mathcal{P}_{\mathrm{post}}$ 输出答案与本地状态 $(\tilde{m}_t, \tilde{o}_t)$，构成互斥三分支分布 $\pi_b = (p_{\mathrm{res},b}, p_{\mathrm{ovra},b}, p_{\mathrm{no},b})$：\textbf{清晰分支}（$\tilde{m}_t=0,\tilde{o}_t=0$，收益 $u_{\mathrm{clear},b}$）、\textbf{越界确认分支}（$\tilde{m}_t=0,\tilde{o}_t=1$，收益 $u_{\mathrm{ovr},b}$）与\textbf{澄清失效分支}（$\tilde{m}_t=1$，收益 $u_{\mathrm{no\_info},b}$）。桶内期望在留出校准集 $\mathcal{D}_{\mathrm{cal}}$ 上以 Beta/Dirichlet 先验平滑估计；专家可靠度 $\hat{p}_{e,t}$ 仅由延迟到达的转交真值标签驱动（折扣 $\lambda=0.92$）。决策期严格零上帝视角。
+
+\begin{algorithm}[t]
+\caption{\textbf{CoVoI} 在线耦合控制与延迟反馈循环}
+\label{alg:covoi}
+\footnotesize
+\begin{algorithmic}[1]
+\Require 工单流 $\{x_t\}_{t=0}^{N-1}$，校准表 $\{u_{\cdot,b}, \pi_b\}$，参数 $C, I, \gamma, c_{\mathrm{ask}}, c_{\mathrm{defer}}$
+\State 初始化 $q^{\mathrm{pre}} \gets 0$，回调队列 $\mathcal{F} \gets \varnothing$，追踪器 $\hat{p}_e$ 与桶分布 $\hat{\omega}$
+\For{$t = 0$ \textbf{to} $N-1$}
+  \State 结算延迟反馈：对 $\mathcal{F}$ 中 $t_{\mathrm{ready}} \le t$ 的 $(t_{\mathrm{ready}}, y)$ 更新 $\hat{p}_e$ 并移出
+  \State 周期排空：$q \gets \max\{0,\; q^{\mathrm{pre}} - C\cdot\mathbf{1}[t \bmod I = 0]\}$；剩步 $h \gets N - t$
+  \State 探测 $\mathcal{P}_{\mathrm{diag}}(x_t)$ 得 $b_t=(m_t, o_t)$ 与 $q_t^{\mathrm{ask}}$；更新 $\hat{\omega}$
+  \If{$|\hat{p}_e - \hat{p}_e^{\mathrm{cache}}| > 0.015$ \textbf{or} $\|\hat{\omega} - \hat{\omega}^{\mathrm{cache}}\|_1 > 0.035$ \textbf{or} 未初始化}
+    \State 按式~(\ref{eq:bellman_dp})--(\ref{eq:ask_bellman}) 递推并缓存表 $\{V_r(\phi, q^{\mathrm{pre}})\}_{r=0}^{H_{\mathrm{cap}}}$（$H_{\mathrm{cap}}=25$）
+  \EndIf
+  \State 令 $r \gets \min(H_{\mathrm{cap}}, h-1)$，$\bar{q} \gets \min(q, Q_{\max}-1)$，$\phi' \gets (t+1)\bmod I$
+  \State $\Delta V \gets V_r(\phi', \bar{q}) - V_r(\phi', \bar{q}+1)$；依式~(\ref{eq:eff_defer}) 得 $\widetilde{U}_{\mathrm{def},\cdot}(q)$
+  \State $\mathrm{EVOI}_{\mathrm{DP}} \gets U_{\mathrm{ASK}}^{\mathrm{DP}}(b_t; q) - \max\{u_{\mathrm{act},b_t}, \widetilde{U}_{\mathrm{def,pre},b_t}(q)\}$
+  \If{$m_t=1$ 且 $q_t^{\mathrm{ask}} \neq \varnothing$ 且 $\mathrm{EVOI}_{\mathrm{DP}} > 0$}
+    \State 发起 $\mathrm{ASK}$，调用 $\mathcal{P}_{\mathrm{post}}$ 得 $(\tilde{m}_t, \tilde{o}_t)$ 及分支 $s_t^{\mathrm{post}}$ 效用 $u_{s_t^{\mathrm{post}},b_t}$
+    \State 取 $\widetilde{U}_{\mathrm{def}}^{\mathrm{s2}} \gets \widetilde{U}_{\mathrm{def,pre},b_t}(q)$（若 $\tilde{m}_t=1$）或 $\widetilde{U}_{\mathrm{def,post}}(q)$（若 $\tilde{m}_t=0$）
+    \If{$\widetilde{U}_{\mathrm{def}}^{\mathrm{s2}} > u_{s_t^{\mathrm{post}},b_t}$}
+      \State 二阶段 $\mathrm{DEFER}$；$q^{\mathrm{pre}} \gets q + 1$，将精确 $t_{\mathrm{ready}}$ 压入 $\mathcal{F}$
+    \Else
+      \State 执行二阶段自主答复；$q^{\mathrm{pre}} \gets q$
+    \EndIf
+  \ElsIf{$\widetilde{U}_{\mathrm{def,pre},b_t}(q) > u_{\mathrm{act},b_t}$}
+    \State 一阶段 $\mathrm{DEFER}$（跳过 $\mathcal{P}_{\mathrm{act}}$）；$q^{\mathrm{pre}} \gets q + 1$，将 $t_{\mathrm{ready}}$ 压入 $\mathcal{F}$
+  \Else
+    \State 调用 $\mathcal{P}_{\mathrm{act}}(x_t)$ 执行一阶段 $\mathrm{ACT}$；$q^{\mathrm{pre}} \gets q$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{周期排空三动作 Bellman 动态影子定价}
+令剩余决策步数 $h = N - t \in \{1, \dots, N\}$，下步相位 $\phi' = (\phi+1)\bmod I$，澄清后转交基准收益 $u_{\mathrm{def,post},0} := \hat{p}_e R_+ + (1-\hat{p}_e) R_- - c_{\mathrm{defer}}$（未澄清 $u_{\mathrm{def,pre},b,0} \le u_{\mathrm{def,post},0}$）。自终值 $V_0(\phi, q^{\mathrm{pre}}) \equiv 0$ 出发，有限时域递推为：
+{\small
+\begin{equation}
+\begin{aligned}
+V_h(\phi, q^{\mathrm{pre}}) = \sum_{b} \hat{\omega}_b \max\Big\{& u_{\mathrm{act},b} + V_{h-1}(\phi', q), \\[-1pt]
+& u_{\mathrm{def,pre},b,0} - \gamma q + V_{h-1}(\phi', q+1), \\[-1pt]
+& Q_h^{\mathrm{ASK}}(\phi, q; b) \Big\},
+\end{aligned}
+\label{eq:bellman_dp}
+\end{equation}
+}
+其中对 $m(b)=1$，二阶段动态转交选项嵌于 $Q_h^{\mathrm{ASK}}$ 内：
+{\small
+\begin{equation}
+\begin{aligned}
+Q_h^{\mathrm{ASK}}(\phi, q; b) &= p_{\mathrm{res},b}\max\bigl\{u_{\mathrm{clear},b} + V_{h-1}(\phi', q), \\[-2pt]
+&\quad u_{\mathrm{def,post},0} - \gamma q + V_{h-1}(\phi', q+1)\bigr\} \\
+&+ p_{\mathrm{ovra},b}\max\bigl\{u_{\mathrm{ovr},b} + V_{h-1}(\phi', q), \\[-2pt]
+&\quad u_{\mathrm{def,post},0} - \gamma q + V_{h-1}(\phi', q+1)\bigr\} \\
+&+ p_{\mathrm{no},b}\max\bigl\{u_{\mathrm{no\_info},b} + V_{h-1}(\phi', q), \\[-2pt]
+&\quad u_{\mathrm{def,pre},b,0} - \gamma q + V_{h-1}(\phi', q+1)\bigr\} - c_{\mathrm{ask}}.
+\end{aligned}
+\label{eq:ask_bellman}
+\end{equation}
+}
+定义影子价格 $\Delta V_{h-1}(\phi', q) := V_{h-1}(\phi', q) - V_{h-1}(\phi', q+1)$ 并折入有效转交收益：
+\begin{equation}
+\widetilde{U}_{\mathrm{def},\cdot}(q) := u_{\mathrm{def},\cdot,0} - \gamma q - \Delta V_{h-1}(\phi', q),
+\label{eq:eff_defer}
+\end{equation}
+并记算法~\ref{alg:covoi} 中扣除基准价值后的动态澄清收益为 $U_{\mathrm{ASK}}^{\mathrm{DP}}(b; q) := Q_h^{\mathrm{ASK}}(\phi, q; b) - V_{h-1}(\phi', q)$，使末步 $t=N-1$（$h=1$）自然访问 $V_0\equiv 0$、$\Delta V_0\equiv 0$。工程求解采用截断视域 $H_{\mathrm{cap}}=25$ 与状态上限 $Q_{\max}=22$：递推越界状态 $q+1$ 钳位于 $Q_{\max}$，在线查表取 $\bar{q}=\min(q, Q_{\max}-1)$ 读取 $[\Delta V]_+$（仅作数值非负保护），在惰性重解下实现亚毫秒级决策（算法~\ref{alg:covoi}）。
+
+\subsection{零泄漏粒度自适应与二阶段安全门控}
+\label{sec:adapt_guard}
+受有限样本校准与高拥塞二阶段误报影响，我们在完全零测试泄漏条件下扩展两项前置决策机制，其合体部署记作 \textbf{CoVoI-Full}：
+\begin{itemize}
+  \item \textbf{零泄漏 5 折自适应粒度选择（\texttt{CoVoI-Adapt}）}：仅在 $\mathcal{D}_{\mathrm{cal}}$ 上做 5 折交叉验证，为每折验证子集重采样构建同随机数（CRN）流，分别以四桶 2D 与降维 2 桶 \texttt{CoVoI-Merged}（仅保留 $m_t$）训练校准器并运行同构闭环仿真，选取折外（OOF）平均净效用更高的粒度 $g^*\in\{\mathrm{2D}, \mathrm{1D}\}$ 锁入测试期。
+  \item \textbf{定理 2 隔离的二阶段安全门控（\texttt{CoVoI-Guard}）}：仅在拥塞工况（$\mu = C/I < 1$）启用，以规避宽带宽下不必要的保守拒绝；在 $\mathcal{D}_{\mathrm{cal}}$ 上利用 5 折 CRN 构造保持一阶段决策与 DP 表完全一致、仅开关二阶段越界确认（$\tilde{m}_t=0,\tilde{o}_t=1$）转交的反事实对比，输出期望开关净收益 $\widehat{\Delta}_{\mathrm{net}}^{\mathrm{S2,OOB}}$。当且仅当校准端触发样本数 $n_{\mathrm{cal,flagged}} \ge 3$ 且 $\widehat{\Delta}_{\mathrm{net}}^{\mathrm{S2,OOB}} < 0$ 时，于部署期关闭二阶段越界转交。
+\end{itemize}
+
+\section{理论刻画：资源状态与诊断误差边界}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig2_theory_regimes_zh.pdf}
+  \caption{理论相变与周期排空影子价格精确预测队列响应。\textbf{a}, 命题~\ref{prop:three_regime} 三分支 EVOI 呈非单调相变，同参数 200 种子 MC 与闭式曲线一致（MAE $=0.026$），并以温和返工示例（$\Delta_{\mathrm{rw}}=2.0$，$Q_1^{*,\mathrm{rw}}=2.97$）完整展示三区间左移；\textbf{b}, 定理~\ref{thm:bellman} 影子价格在 $q=0..46$ 上验证亚容量非零（$q=1<C$ 为 $0.807$）与大队列精确归零（$q\ge 41$，位于排空紧界 $40.47$ 与充分界 $66.47$ 内）；\textbf{c}, 服务率 $\mu$ 下降时，\textbf{CoVoI} 显著压低积压并提升净效用 $U$。}
+  \label{fig:theory}
+\end{figure*}
+
+本节建立三条主理论刻画（完整证明与在线截断审计见附录 A）。
+
+\subsection{信息价值对队列状态的非单调响应}
+连续松弛 $Q \in \mathbb{R}_{\ge 0}$ 下，设标准序 $U_{\mathrm{ovr}} < U_{\mathrm{no\_info}} \le U_{\mathrm{act}} < U_{\mathrm{clear}}$，记切换点 $Q_0^* < Q_1^* < Q_2^*$，其中 $Q_k^* = (U_{\mathrm{defer}}(0)-U_k)/\gamma$。
+
+\begin{proposition}[三分支 EVOI 的分段线性相变与返工平移]
+\label{prop:three_regime}
+在三分支分布 $(p_{\mathrm{res}}, p_{\mathrm{ovra}}, p_{\mathrm{no}})$ 与特例 $u_{\mathrm{no\_info}}=U_{\mathrm{act}}$ 下，工作域 $Q > Q_0^*$ 上 $\mathrm{EVOI}(\mathrm{ASK}; Q)$ 连续且呈严格三区间分段线性：\textbf{(I)} $Q_0^* < Q < Q_1^*$ 时斜率 $+p_{\mathrm{res}}\gamma > 0$（泄压增效）且 $\partial\,\mathrm{EVOI}/\partial\hat{p}_e = -p_{\mathrm{res}}\Delta R < 0$；\textbf{(II)} $Q_1^* < Q < Q_2^*$ 时斜率 $-p_{\mathrm{ovra}}\gamma \le 0$（拥塞反转）；\textbf{(III)} $Q > Q_2^*$ 时斜率归零（$\partial\,\mathrm{EVOI}/\partial Q = 0$）。在协议 III 返工惩罚 $\Delta_{\mathrm{rw}} > 0$ 下，全非负域满足 $\Delta\mathrm{EVOI}_{\mathrm{rw}}(Q)\ge 0$ 且 $Q_1^*$ 严格左移为 $Q_1^{*,\mathrm{rw}} = Q_1^* - \Delta_{\mathrm{rw}}/\gamma$；若 $u_{\mathrm{no\_info}} < U_{\mathrm{act}}$ 则于 $(Q_1^*,Q_2^*)$ 内增加失效转折点，主三区间定性不变。
+\end{proposition}
+
+\takeaway{轻中度拥塞下 $\mathrm{ASK}$ 因替代入队而增值，越过 $Q_1^*$ 后则受二阶段越界转交牵连回落（图~\ref{fig:theory}a）。}
+
+\subsection{周期排空三动作 Bellman 影子价格性质}
+定义自主出口最低基准 $u_{\min}^{\mathrm{self}} := \min_b\min\{u_{\mathrm{act},b},\allowbreak u_{\mathrm{clear},b},\allowbreak u_{\mathrm{ovr},b},\allowbreak u_{\mathrm{no\_info},b}\}$，并记单步饱和阈值为 $Q_{\max}^{\mathrm{defer}} := \gamma^{-1}\max\{0,\allowbreak u_{\mathrm{def,post},0} - u_{\min}^{\mathrm{self}}\}$。
+
+\begin{theorem}[周期排空最优性、耦合界与排空紧饱和界]
+\label{thm:bellman}
+平稳已知参数下，对任意剩步数 $h\ge 1$ 与相位 $\phi\in\{0,\dots,I-1\}$（按固定规则打破平局）：
+\begin{enumerate}
+  \item \textbf{最优性与占优}：式~(\ref{eq:eff_defer}) 与精确 Bellman 最优策略同构，且 $V_h(\phi, q^{\mathrm{pre}})$ 不低于任何短视策略。
+  \item \textbf{双向耦合界与亚容量非零}：$V_h(\phi, q^{\mathrm{pre}})$ 对 $q^{\mathrm{pre}}$ 非增；若 $\gamma>0$ 且高队列 $(\phi', q+1)$ 的最优策略 $\pi^*_{q+1}$ 在两耦合轨迹汇合前存在正概率执行 $\mathrm{DEFER}$，则 $\Delta V_{h-1}(\phi', q) > 0$（涵盖亚容量 $q<C, I>1$ 并排除平局退化），且 $0 \le \Delta V_{h-1}(\phi', q) \le \gamma\,\mathbb{E}_{\pi^*_q}[\sum_{s=0}^{h-2}\mathbf{1}(\mathrm{defer}_s)] \le \gamma(h-1)$。
+  \item \textbf{周期排空紧界与充分饱和界}：记未来 $h-1$ 步内从相位 $\phi'$ 出发的排空次数为 $D(h-1,\phi') := \lfloor (h-2+\phi')/I \rfloor - \lfloor (\phi'-1)/I \rfloor \le \lceil (h-1)/I \rceil \le h-1$；当 $q > Q_{\max}^{\mathrm{defer}} + D(h-1,\phi')C$（更宽松地，$q > Q_{\max}^{\mathrm{defer}} + (h-1)C$）时，全部四出口均放弃转交，$\Delta V_{h-1}(\phi', q) \equiv 0$。
+\end{enumerate}
+\end{theorem}
+
+需区分理想全视域 DP 与算法~\ref{alg:covoi} 在线滚动截断（$H_{\mathrm{cap}}=25, Q_{\max}=22$）间的工程近似差距。
+
+\subsection{等预算后悔分解与二阶段误诊反转阈值}
+\begin{theorem}[同预算单步后悔与二阶段误诊临界条件]
+\label{thm:regret_starve}
+在同源校准与共同影子价格 $\widetilde{U}_{\mathrm{def}}$ 下：\textbf{(1)} \texttt{Cascade+DP} 承受盲问后悔 $[-\mathrm{EVOI}_{\mathrm{DP}}(b;q)]_+$，而 \texttt{Joint-Greedy+DP} 损失二阶段期权价值 $\Delta_{\mathrm{opt}}(b;q) \ge 0$。\textbf{(2)} 设澄清后触发越界（$\tilde{o}_t=1$）的真实条件精确率为 $\eta_{\mathrm{ovr}} := \mathbb{P}(\text{真越界}\mid\tilde{o}_t=1,b)$，真假阳自主收益满足 $u_{\mathrm{tp}} < u_{\mathrm{fp}}$，客观即时转交基准（含真实专家准确率 $p_e$）为 $u_{\mathrm{def,real}}(q) := p_e R_+ + (1-p_e)R_- - c_{\mathrm{defer}} - \gamma q$，下游饥饿外部性为 $\Delta V_{\mathrm{starve}}(q) \ge 0$。则局部开启二阶段转交产生净负收益（$\Delta_{\mathrm{net}}^{\mathrm{S2}}(q) < 0$）\textbf{当且仅当}：
+\begin{equation}
+\eta_{\mathrm{ovr}} < \eta^*(q) := \frac{u_{\mathrm{fp}} - u_{\mathrm{def,real}}(q) + \Delta V_{\mathrm{starve}}(q)}{u_{\mathrm{fp}} - u_{\mathrm{tp}}},
+\label{eq:eta_star}
+\end{equation}
+可见 $\frac{\partial\,\eta^*}{\partial\,\Delta V_{\mathrm{starve}}} > 0$ 与 $\bigl.\frac{\partial\,\eta^*}{\partial q}\bigr|_{\Delta V_{\mathrm{starve}}} > 0$；离散阈值 $\eta^*(q+1)-\eta^*(q)$ 严格递增当且仅当总边际拥塞代价 $\gamma q + \Delta V_{\mathrm{starve}}(q)$ 严格递增（未饱和前段实测最小步增量 $0.288 > 0$）。
+\end{theorem}
+
+\section{实验评估}
+\input{tables/tab2_public_domains_zh.tex}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig3_public_domains_zh.pdf}
+  \caption{统一精确周期排空选择性反馈下，\textbf{CoVoI} 在双公开域高拥塞场景均居帕累托前沿（$c_{\mathrm{ask}}=1.5$）。\textbf{a}, 临床 \texttt{MediQ-Test-Disjoint}（$N=180$，零器官重合）；\textbf{b}, 法律 \texttt{ContractNLI-Triage}（$N=300$，高拥塞大幅领先外部纯排队基线）。}
+  \label{fig:public_domains}
+\end{figure*}
+
+实验验证四个核心问题：\textbf{RQ1}（公开域）：统一精确周期反馈下分离策略有何结构失效？\textbf{RQ2}（消融与粒度）：解耦、Bellman 定价与 \texttt{CoVoI-Adapt} 的贡献与开销？\textbf{RQ3}（反转边界）：受控干预、OOB 前瞻与 \texttt{CoVoI-Guard} 能否精准预判并抑制误诊反转？\textbf{RQ4}（稳健与排队）：跨成本后悔、队列压降与延迟稳健性？
+
+\subsection{实验配置与统一反馈协议}
+采用“真前瞻公开盲测 + 受控压力台”两层体系：\textbf{(a) 临床 \texttt{MediQ-Test-Disjoint}}（源自 MediQ~\cite{li2024mediq}，CC-BY-4.0），按器官隔离划分 $N_{\mathrm{cal}}=60, N_{\mathrm{test}}=180$；\textbf{(b) 法律 \texttt{ContractNLI-Triage}}（源自 ContractNLI~\cite{koreeda2021contractnli}，CC-BY-4.0），构造 400 份不重叠 NDA 四选一合规审阅（$N_{\mathrm{cal}}=60, N_{\mathrm{test}}=300$，15\% 局部摩擦；官方切片细节见附录 C）。Setup A 以 \texttt{Qwen3.5-35B-A3B} 为全科搭配真实 \texttt{DeepSeek-V3.2} 专家，Setup B 换全科为 \texttt{DeepSeek-V3.2} 配漂移模拟专家。另有 12 个受控压力套件（部分含 35\%--50\% 模板重合）专用于单因子归因、扫频与门控审计。
+
+设 $R_+=10, R_-=-10, c_{\mathrm{defer}}=2.0, \gamma=0.85$；$\mathrm{Cap}=2/2$（$\mu=1$）为宽带宽，$\mathrm{Cap}=1/3$（$\mu=1/3$）为严重拥塞。\textbf{表~\ref{tab:public_domains} 与图~\ref{fig:teaser}a、\ref{fig:public_domains}、\ref{fig:efficiency_phase}b 将全部 8 个无上帝视角方法（含 \texttt{KL-PBD+}~\cite{saketos2026klpbd}、队列扩展 \texttt{NetVoI+DP}~\cite{dong2026aclvoi}、5 采样 \texttt{SC-Naor (5C)}、同源消融 \texttt{Joint-Greedy+DP}/\texttt{Cascade+DP} 与 \texttt{CoVoI}/\texttt{CoVoI-Full}）统一至精确周期排空选择性反馈时钟} $t_{\mathrm{ready}}^{\mathrm{exact}}$，消除反馈时机混杂。检验采用 3000 次块自举（\texttt{block=6}）+ Holm 校正~\cite{holm1979simple} 与 30 次置换。全部离线实验及去敏匿名包均已通过零费用缓存回放与 SHA-256 零泄漏审计（详见附录 B/C）。
+
+\subsection{RQ1：统一精确反馈下的双公开域全协议对比}
+表~\ref{tab:public_domains} 与图~\ref{fig:public_domains} 给出 12 列全对称实测结果（解析回退均为 0）：
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig4_efficiency_and_phase_zh.pdf}
+  \caption{\textbf{CoVoI} 实现前端推理减负、高成本退避与精确的二阶段开关反转。\textbf{a}, 同口径全科 Token 削减 52.5\%--66.0\%；\textbf{b}, 统一精确反馈下 \texttt{ContractNLI} 协议 I 随 $c_{\mathrm{ask}}$ 升高的自适应退避；\textbf{c}, 受控 FPR 干预下的定理~\ref{thm:regret_starve} 反事实二阶段开关净差 $\Delta_{\mathrm{net}}^{\mathrm{S2}}$ 及其精确率临界阈值参考线。}
+  \label{fig:efficiency_phase}
+\end{figure*}
+
+第一，\textbf{严重拥塞下 \textbf{CoVoI} 与 \textbf{CoVoI-Full} 全面胜出全部外部基线}。仅自主 \texttt{Direct-ACT} 双域仅得 0.667 与 -3.133。对齐精确排空时钟后，医疗高拥塞（协 I 1/3）中 \texttt{KL-PBD+} 跌至 3.501，\textbf{CoVoI} 达 \textbf{3.611}（相对 \texttt{SC-Naor} 2.872，$p_{\mathrm{Holm}}=0.0021$，30/30 置换全胜）；在法律高拥塞上，\texttt{KL-PBD+} 因将 22.0\% 简单工单误入队致协 I/II/III 分别仅得 1.117 / 0.214 / 0.942（刚需漏转达 47.3\%），\textbf{CoVoI} 则升至 \textbf{2.919 / 2.935 / 2.894}（30 次置换胜 \texttt{KL-PBD+} 30/30），集成自适应粒度与拥塞门控的 \textbf{CoVoI-Full} 进一步稳步提升至 \textbf{3.241 / 3.241 / 3.221}（三项均以 $p_{\mathrm{Holm}}=0.0009$ 显著超越 \texttt{SC-Naor}），且 \textbf{CoVoI} 与 \textbf{CoVoI-Full} 均将刚需漏转率从 47.3\% 压低至 \textbf{19.6\%}。Setup B 高拥塞下 \textbf{CoVoI} 在医疗达 \textbf{2.927}（vs.\ 2.307, $p_{\mathrm{raw}}=0.031$）、法律达 \textbf{2.045}（vs.\ \texttt{KL-PBD+} 0.204, $p_{\mathrm{Holm}}<0.0001$），官方 \texttt{test-108} 复现达 2.644（vs.\ 0.255/1.469）。
+
+第二，\textbf{诚实边界与无门控 \texttt{Cascade+DP} 的宽带宽权衡}。低负载充裕带宽下，静态或单步规则可与动态规划竞争（医疗协 II 2/2 上 \texttt{SC-Naor} 3.876 vs.\ 3.734；法律协 I 2/2 上 4.483 vs.\ \texttt{CoVoI} 4.343/\texttt{CoVoI-Full} 4.441）。尤其在法律协议 II/III 宽带宽（2/2）下，无一阶段门控消融变体 \texttt{Cascade+DP} 略高于 \textbf{CoVoI}（4.211 vs.\ 3.565；4.187 vs.\ 3.758）：这是因为 $c_{\mathrm{ask}}=1.5$ 较低且未澄清直转受罚时，全量盲问顺带召回了少量一阶段漏检合同。但该盲目增益以牺牲结构化经济性为代价——\texttt{Cascade+DP} 前端 Lazy Token 较 \textbf{CoVoI} 暴涨 \textbf{44.5\%}（2101 vs.\ 1454），且当提问成本升至 $c_{\mathrm{ask}}=4.5$ 时（图~\ref{fig:efficiency_phase}b）\textbf{CoVoI} 自动退避至 4.384 而 \texttt{Cascade+DP} 崩盘跌至 2.228；反之在高拥塞法律协 II 1/3 上，\textbf{CoVoI}（2.935）超越读取真值但短视的 \texttt{Oracle-State Myopic}（2.712）。
+
+\subsection{RQ2：\texorpdfstring{$2\times 2$}{2x2} 消融与有限样本粒度自适应}
+\input{tables/tab3_mechanism_regret_zh.tex}
+表~\ref{tab:mechanism_regret}(A) 表明，等预算共享校准下引入 Bellman DP 在 \textbf{12/12} 个压力套件上均带来严格正增益（\textbf{CoVoI} 均值 \textbf{+0.362}，端到端 11/12 胜 \texttt{SC-Naor (5C)}）。前端推理开销方面（图~\ref{fig:efficiency_phase}a），\textbf{CoVoI} 较 \texttt{SC-Naor (5C)} 在 \texttt{Eager} 口径省 \textbf{52.5\%--58.3\%}、在 \texttt{Lazy} 口径由 3739--4282 降至 \textbf{1304--1455}（削减 \textbf{63.1\%--66.0\%}，全 12 套件达 62.5\%--66.3\%；\texttt{CoVoI-Full} 在法律域更低至 \textbf{1377}）。
+
+四套件严格 $2\times 2$ 消融拆解出两项独立机理：从 \texttt{1D-SC (Naor)} 引入 2-Call 结构化信号先跃升 $+1.654$（2.511 $\rightarrow$ 4.165），叠加 DP 后再获动态定价增益（均值达 4.295--4.337）。同时，固定四桶 2D 与二桶 \texttt{CoVoI-Merged} 呈现出有限样本偏差—方差权衡：宽带宽（$\mathrm{Cap}=2/2$）下 \textbf{CoVoI (2D)} 凭显式 $o_t$ 免问直转全面领跑（4.850 vs.\ 4.728），而严重拥塞且 $N_{\mathrm{cal}}=60$ 时稀疏桶方差放大，低方差 \texttt{CoVoI-Merged} 更稳健（3.945 vs.\ 3.740）。对此，零泄漏 5 折交叉选择器 \textbf{CoVoI-Adapt} 在 $\mathrm{Cap}=2/2$ 与 $1/3$ 上分别以 75.0\% 准确率匹配更优粒度，沿 $N_{\mathrm{cal}}\in\{24,36,48,60\}$ 缩放曲线平滑追踪上包络，并在 24 格（\textbf{3.726} vs.\ 3.711/3.686）与 96 格（\textbf{3.489}，胜场 \textbf{34/96}、平均后悔 \textbf{0.201}）扫频中同时超越两种固定粒度（扩展 7 策略明细见补充材料）。
+
+\subsection{RQ3 与 RQ4：反转前瞻、闭环门控与排队审计}
+\paragraph{RQ3（机制因果、OOB 前瞻与 \texttt{CoVoI-Guard}）}
+受控 FPR 干预（图~\ref{fig:efficiency_phase}c）剥离了一阶段干扰并直接测定定理~\ref{thm:regret_starve} 二阶段开关净差 $\Delta_{\mathrm{net}}^{\mathrm{S2}}$：严重拥塞下 \texttt{ContractNLI} 于 $\mathrm{FPR}=5\%$（$\eta^*\approx 0.76$）由 $+0.116$ 反转为 $-0.371$，\texttt{v1-Clean} 于 $\bar{\eta}^*\approx 0.73$ 精确过零（$+0.206 \to -0.081$），两套件在所有 8 档干预中分别实现 7/8 与 8/8 符号吻合，而宽带宽（$\mathrm{Cap}=2/2$）全档保持正收益（$+0.533 \to +0.244$）。在 14 套件 28 个高拥塞单元（17 胜 / 11 负）上，事后核验吻合 \textbf{25/28（89.3\%}，BA 88.0\%）；零泄漏前瞻预测中，静态单点代入仅 17/28（60.7\%, AUC 0.663），未隔离一阶段的朴素 OOB 仅 19/28（AUC 0.754），而依据 §\ref{sec:adapt_guard} 严格隔离二阶段开关的 $\widehat{\Delta}_{\mathrm{net}}^{\mathrm{S2,OOB}}$ 跃升至 \textbf{23/28（82.1\%}，BA \textbf{82.3\%}，AUC \textbf{0.877}；预测端到端 $\mathrm{CoVoI vs.\ JG+DP}$ 同达 \textbf{23/28}，BA \textbf{83.7\%}，AUC \textbf{0.909}）。部署拥塞激活门控 \textbf{CoVoI-Guard} 后，在 28 格高拥塞单元精确触发 13/28 格，均效用由 2.708 提至 \textbf{2.771}（触发格均增 \textbf{+0.136}）、最坏相对损失从 \textbf{-0.705} 压低 \textbf{66.7\%} 至 \textbf{-0.235}，且在正常公开域零误触发。
+
+\paragraph{RQ4（最坏后悔、队列与延迟敏感性）}
+表~\ref{tab:mechanism_regret}(B) 显示，在同构 4 策略二维池中 \textbf{CoVoI} 居 24 格（\textbf{3.711}）、96 格（\textbf{3.467, WR 0.718}）与精确排空法律协议 I（\textbf{3.494, WR 0.022}）首位（协议 III 上 \texttt{Cascade+DP} 凭宽带宽免罚略胜 2.987 vs.\ 2.924）。扩展至 7 策略池且门控仅在 $\mu<1$ 激活时，\textbf{CoVoI-Guard} 取得 96 格最高均效用 \textbf{3.503} 与最低平均后悔 \textbf{0.186}（96 格 4 策略池胜 52/96 场、WR 0.764）。物理排队监测确认，法律高拥塞下 \textbf{CoVoI} 均队列长度较 \texttt{SC-Naor} 降低 \textbf{32.3\%}（3.710 vs.\ 5.480），\texttt{Q1+Q2} 误入队仅 8.7\%（vs.\ \texttt{KL-PBD+} 22.0\%）；四套件 $\times$ 两容量下速率近似与精确排空效用差均在 $-0.093$ 至 $+0.133$ 内，结论对时序近似稳健。
+
+\section{局限性与结论}
+\paragraph{局限性}
+第一，两公开盲测域源自真实开源语料，但越界标签、15\% 局部摩擦与排队奖惩仍属受控仿真；12 个压力套件仅供机制审计。第二，在线截断 DP 在高度拥塞下存在 $-0.318$ 工程近似差；当校准端触发样本极稀疏（如 \texttt{MediQ} 0--1 条）或发生严重跨分布漂移（\texttt{MediQ-Holdout} $\mathrm{Cap}=2/2, c=4.5$ 留有 1.874 后悔峰）时，门控与自适应选择器仍受限于历史样本信息量；多轮澄清（$K=2$）亦待更充裕二轮标注。
+
+\paragraph{结论}
+本文论证了受限专家资源下\textbf{信息价值并非独立于资源状态}，提出融合轻量 \texttt{2-Call} 解耦诊断与周期排空 Bellman 动态定价的 \textbf{CoVoI} 框架及零泄漏自适应完整版 \texttt{CoVoI-Full}。双公开域统一精确反馈与全套受控实验证实，该方法在削减 52.5\%--66.3\% 前端推理 Token 的同时显著缓解高拥塞排队拥堵，并通过定理~\ref{thm:regret_starve} 隔离的 OOB 门控将反转前瞻推至 82.1\%、大幅压低最坏部署风险。
+
+\clearpage
+
+\section*{伦理声明}
+本文基于公开 NeurIPS 2024 MediQ~\cite{li2024mediq} 与 EMNLP 2021 ContractNLI~\cite{koreeda2021contractnli}（均采用 \texttt{CC-BY-4.0} 开源许可）改编构建范围治理与受限队列分流仿真基准，未涉及任何真实临床诊疗干预、真实法律执业建议或人类受试者实验；全部大模型推理均在离线脱敏公开文本下运行，未接入任何个人身份或隐私敏感信息。本框架旨在揭示人机协同分诊中拥塞与误诊风险的耦合机理，实际高风险场景部署仍需保留完备人工复核与领域监管兜底。
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

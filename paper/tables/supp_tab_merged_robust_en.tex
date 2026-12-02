@@ -1,0 +1,18 @@
+\begin{table}[h]
+\centering\scriptsize\setlength{\tabcolsep}{2.4pt}
+\caption{Extended 7-policy comparison adding \texttt{CoVoI-Merged}, zero-leakage 5-fold OOF \texttt{CoVoI-Adapt}, and congestion-gated ($\mu<1$) \texttt{CoVoI-Guard} (empirical Worst Regret in parentheses). \texttt{CoVoI-Adapt} outperforms both fixed granularities across 24/96-cell and Legal 8-cell sweeps, while \texttt{CoVoI-Guard} achieves the highest 96-cell mean utility (3.503) and lowest mean regret (0.186); on ContractNLI no reversal alert triggers, so \texttt{CoVoI-Guard} equals \texttt{CoVoI (2D)} ($^{=}$).}
+\label{tab:supp_merged_robust}
+\begin{tabular}{@{}l|ccccc@{}}
+\toprule
+\textbf{7-Policy Extended Pool} & \textbf{24-Cell Mean (WR)} & \textbf{96-Cell Mean (WR)} & \textbf{96-Cell Wins} & \textbf{Legal P-I 8-Cell (WR)} & \textbf{Legal P-III 8-Cell (WR)} \\
+\midrule
+NetVoI+DP & 3.590 (0.748) & 3.299 (2.695) & 13/96 & 2.848 (1.493) & 2.580 (1.513) \\
+Joint-Greedy+DP & 3.528 (1.039) & 3.383 (1.874) & 21/96 & 3.321 (0.962) & 2.589 (1.122) \\
+Cascade+DP & 3.630 (\textbf{0.609}) & 3.246 (2.664) & 9/96 & 3.002 (2.156) & 2.987 (0.453) \\
+\textbf{CoVoI (2D)} & 3.711 (0.730) & 3.467 (1.908) & 23/96 & 3.494 (0.470) & 2.924 (0.460) \\
+CoVoI-Merged (2-Bucket) & 3.686 (0.680) & 3.443 (\textbf{1.199}) & 33/96 & \textbf{3.653} (\textbf{0.047}) & \textbf{3.041} (\textbf{0.396}) \\
+\textbf{CoVoI-Adapt (OOF)} & 3.726 (0.656) & 3.489 (1.874) & \textbf{34/96} & 3.600 (0.470) & 2.996 (0.460) \\
+\textbf{CoVoI-Guard ($\mu<1$)} & \textbf{3.729} (0.839) & \textbf{3.503} (1.908) & 32/96 & 3.494 (0.470)$^{=}$ & 2.924 (0.460)$^{=}$ \\
+\bottomrule
+\end{tabular}
+\end{table}

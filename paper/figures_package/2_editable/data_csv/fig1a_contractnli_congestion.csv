@@ -1,0 +1,8 @@
+﻿method,category,mean_net_utility
+Direct-ACT,External baseline,-3.133
+KL-PBD+,External baseline,1.117
+NetVoI+DP,External baseline,1.858
+SC-Naor (5C),External baseline,2.478
+Joint-Greedy+DP,Internal ablation,2.791
+Cascade+DP (w/o S1 Gate),Internal ablation (hatched),2.916
+CoVoI (Ours),Proposed method,2.919

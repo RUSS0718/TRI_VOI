@@ -1,0 +1,5 @@
+﻿method,worst_regret_96cell,worst_regret_legal_proto1_8cell
+NetVoI+DP,1.171,1.279
+Joint-Greedy+DP,1.685,0.962
+Cascade+DP,1.549,2.156
+CoVoI (Ours),0.718,0.022

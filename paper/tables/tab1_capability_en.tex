@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\caption{Capability comparison between prior work and \textbf{CoVoI}. Existing methods isolate either $\{\mathrm{ACT},\mathrm{ASK}\}$ clarification or $\{\mathrm{ACT},\mathrm{DEFER}\}$ queueing deferral, without jointly modeling two-way congestion coupling, post-clarification deferral lookahead, and periodic-drain Bellman pricing.}
+\label{tab:capability_matrix}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Method / Reference} & \textbf{Action Space} & \textbf{Uncertainty Disent.} & \textbf{Post-ASK Lookahead} & \textbf{Queue Congestion Pricing} & \textbf{Expert Drift} \\
+\midrule
+Mozannar \& Sontag~\cite{mozannar2020consistent} & $\{\mathrm{ACT}, \mathrm{DEFER}\}$ & $\times$ & $\times$ & $\times$ (constant cost) & $\times$ \\
+IntentSim~\cite{zhang2025intentsim} & $\{\mathrm{ACT}, \mathrm{ASK}\}$ & $\times$ (intent only) & $\times$ (no expert) & $\times$ (no queue) & $\times$ \\
+NetVoI~\cite{dong2026aclvoi} & $\{\mathrm{ACT}, \mathrm{ASK}\}$ & $\times$ (latent $\theta$) & $\checkmark$ (ACT only) & $\times$ (no queue) & $\times$ \\
+Montreuil et al.~\cite{montreuil2026aistats} & $\{\mathrm{ACT}, \mathrm{DEFER}_{1..E}\}$ & $\times$ & $\times$ & $\times$ (no backlog) & $\checkmark$ \\
+Lykouris \& Weng~\cite{lykouris2024moderation} & $\{\mathrm{ACT}_{0,1}, \mathrm{DEFER}\}$ & $\times$ & $\times$ & $\checkmark$ (finite queue) & $\triangle$ (delayed) \\
+KL-PBD+~\cite{saketos2026klpbd} & $\{\mathrm{ACT}, \mathrm{DEFER}\}$ & $\times$ (conf. bins) & $\times$ & $\checkmark$ (backward DP) & $\times$ (perfect) \\
+\midrule
+\rowcolor{covoirow}\textbf{CoVoI (Ours, 2-Call)} & \textbf{$\{\mathrm{ACT}, \mathrm{ASK}, \mathrm{DEFER}\}$} & \textbf{$\checkmark$ (missing / OOS)} & \textbf{$\checkmark$ (incl.\ S2 DEFER)} & \textbf{$\checkmark$ (periodic Bellman)} & \textbf{$\checkmark$ (disc.\ Beta)} \\
+\bottomrule
+\end{tabular}
+\end{table*}
