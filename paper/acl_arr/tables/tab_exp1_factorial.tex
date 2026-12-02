@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering\small
+\caption{Core mechanism $3\times 2$ factorial ablation across four public domains (Macro-4 mean, 20 paired seeds). Top: Pure Core (shared HEB $\kappa=8$, all online modules OFF). Bottom: Controlled Full (structurally applicable online modules enabled for every strategy: Online Guard on Cascade \& Coupled VoI; Online $\pi$ on JG \& Coupled VoI). All DP rows use each strategy's self-consistent OwnDP.}
+\label{tab:exp1_factorial}
+\begin{tabular}{llccccccccc}
+\toprule
+Layer & Regime ($c_{\text{ask}}$) & Casc+Naor & Casc+OwnDP & JG+Naor & JG+OwnDP & VoI+Naor & \textbf{VoI+DP} & $\Delta_{\text{strat}}$ (vs Casc) & $\Delta_{\text{strat}}$ (vs JG) & DiD$_{\text{int}}$ \\
+\midrule
+Pure Core & 2/2 (1.5) & 4.284 & 4.278 & 4.388 & 4.395 & 4.599 & \textbf{4.662} & +0.384 & +0.268 & +0.069 \\
+Pure Core & 1/3 (1.5) & 3.216 & 3.426 & 2.576 & 3.135 & 3.176 & \textbf{3.462} & +0.036 & +0.327 & +0.076 \\
+Pure Core & 1/5 (1.5) & 1.795 & 1.937 & 1.709 & \textbf{2.026} & 1.782 & 1.935 & -0.002 & -0.091 & +0.012 \\
+Pure Core & 2/2 (3.0) & 3.423 & 3.418 & 4.216 & 4.198 & 4.356 & \textbf{4.388} & +0.971 & +0.190 & +0.039 \\
+Pure Core & 1/3 (3.0) & 2.356 & 2.565 & 1.655 & 2.427 & 2.189 & \textbf{2.659} & +0.093 & +0.232 & +0.259 \\
+\midrule
+Ctrl Full & 2/2 (1.5) & 4.284 & 4.278 & 4.369 & 4.408 & 4.622 & \textbf{4.631} & +0.353 & +0.222 & +0.015 \\
+Ctrl Full & 1/3 (1.5) & 3.243 & 3.485 & 2.671 & 3.061 & 3.211 & \textbf{3.515} & +0.030 & +0.454 & +0.062 \\
+Ctrl Full & 1/5 (1.5) & 1.842 & \textbf{2.067} & 1.722 & 1.953 & 1.818 & 2.064 & -0.003 & +0.111 & +0.021 \\
+Ctrl Full & 2/2 (3.0) & 3.423 & 3.418 & 4.216 & 4.216 & 4.357 & \textbf{4.399} & +0.982 & +0.184 & +0.049 \\
+Ctrl Full & 1/3 (3.0) & 2.383 & 2.624 & 1.706 & 2.292 & 2.257 & \textbf{2.711} & +0.087 & +0.418 & +0.212 \\
+\bottomrule
+\end{tabular}
+\end{table*}

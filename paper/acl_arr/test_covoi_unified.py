@@ -17,7 +17,7 @@ if str(ACL_DIR) not in sys.path:
     sys.path.insert(0, str(ACL_DIR))
 
 from controller import HeldOutCalibrator, build_real_specialist_token_maps  # noqa: E402
-from covoi_unified import EXACT_STATIC_SIM, UNIFIED_COVOI_SIM, make_heb_calibrator  # noqa: E402
+from covoi_unified import CONTROLLED_FULL_SIM, EXACT_S2OFF_SIM, EXACT_STATIC_SIM, UNIFIED_COVOI_SIM, make_heb_calibrator  # noqa: E402
 from run_acl_0api_suite import _real_spec_maps, _run_method_exact  # noqa: E402
 
 REL_TRAJ_DIR = ROOT_DIR / "anonymized_release" / "trajectories"
@@ -105,6 +105,56 @@ class TestUnifiedCoVoI(unittest.TestCase):
             txt = path.read_text(encoding="utf-8")
             m = LEGACY_RE.search(txt)
             self.assertIsNone(m, f"Found legacy variant term {m.group(0) if m else ''} in {path}")
+
+    def test_exact_s2off_zero_stage2_override_deferrals(self) -> None:
+        q_d = json.loads((REL_TRAJ_DIR / "contractnli_triage__qwen35.json").read_text(encoding="utf-8"))
+        d_d = json.loads((REL_TRAJ_DIR / "contractnli_triage__deepseek.json").read_text(encoding="utf-8"))
+        cp, tp = q_d["cal"], q_d["test"]
+        rok, rgr = _real_spec_maps(d_d["test"])
+        rtok, rtok_u = build_real_specialist_token_maps(d_d["test"])
+        cb_heb = make_heb_calibrator(cp, kappa=8.0)
+
+        m_on, r_on = _run_method_exact(
+            "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp, cap=1, di=3, c_ask=1.5,
+            real_ok=rok, protocol="independent_clarify",
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=EXACT_STATIC_SIM,
+        )
+        m_off, r_off = _run_method_exact(
+            "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp, cap=1, di=3, c_ask=1.5,
+            real_ok=rok, protocol="independent_clarify",
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=EXACT_S2OFF_SIM,
+        )
+        s2_on_defer = sum(
+            1 for r in r_on for tr in r["item_trace"]
+            if tr is not None and tr["did_ask"] and (not tr["post_missing"]) and tr["post_ovr_conf"] and tr["did_defer"]
+        )
+        s2_off_defer = sum(
+            1 for r in r_off for tr in r["item_trace"]
+            if tr is not None and tr["did_ask"] and (not tr["post_missing"]) and tr["post_ovr_conf"] and tr["did_defer"]
+        )
+        self.assertGreater(s2_on_defer, 0)
+        self.assertEqual(s2_off_defer, 0)
+        self.assertNotAlmostEqual(m_on["mean_utility"], m_off["mean_utility"], places=4)
+
+    def test_controlled_full_sim_parity_on_covoi(self) -> None:
+        q_d = json.loads((REL_TRAJ_DIR / "contractnli_triage__qwen35.json").read_text(encoding="utf-8"))
+        d_d = json.loads((REL_TRAJ_DIR / "contractnli_triage__deepseek.json").read_text(encoding="utf-8"))
+        cp, tp = q_d["cal"], q_d["test"]
+        rok, rgr = _real_spec_maps(d_d["test"])
+        rtok, rtok_u = build_real_specialist_token_maps(d_d["test"])
+        cb_heb = make_heb_calibrator(cp, kappa=8.0)
+
+        m_uni, _ = _run_method_exact(
+            "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp, cap=1, di=3, c_ask=1.5,
+            real_ok=rok, protocol="independent_clarify",
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=UNIFIED_COVOI_SIM,
+        )
+        m_full, _ = _run_method_exact(
+            "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp, cap=1, di=3, c_ask=1.5,
+            real_ok=rok, protocol="independent_clarify",
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=CONTROLLED_FULL_SIM,
+        )
+        self.assertAlmostEqual(m_uni["mean_utility"], m_full["mean_utility"], places=6)
 
 
 if __name__ == "__main__":

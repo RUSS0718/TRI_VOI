@@ -65,6 +65,8 @@ _RO_CONNS: Dict[str, sqlite3.Connection] = {}
 _POOL_LOCK = threading.Lock()
 _POOLS: Dict[str, List[Tuple[str, str]]] = {}
 _POOL_IDX: Dict[str, int] = {"siliconflow": 0, "tokenrhythm": 0}
+_RATE_LOCK = threading.Lock()
+_LAST_LIVE_TS: Dict[str, float] = {}
 
 
 class ProviderAuthOrBalanceError(RuntimeError):
@@ -431,13 +433,21 @@ def call_acl_llm(
         payload["reasoning_effort"] = "none"
 
     attempts = 0
-    while attempts < 10:
+    while attempts < 18:
+        if provider == "tokenrhythm":
+            with _RATE_LOCK:
+                now_ts = time.time()
+                prev_ts = _LAST_LIVE_TS.get(provider, 0.0)
+                gap = 2.05 - (now_ts - prev_ts)
+                if gap > 0:
+                    time.sleep(gap)
+                _LAST_LIVE_TS[provider] = time.time()
         t0 = time.time()
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=90)
         except requests.RequestException as exc:
             attempts += 1
-            if attempts >= 10:
+            if attempts >= 18:
                 raise RuntimeError(f"[{provider}] Request failed for {model_id}: {exc}") from exc
             time.sleep(min(25.0, 2.0 * (1.5 ** (attempts - 1))))
             continue
@@ -457,11 +467,25 @@ def call_acl_llm(
 
         if resp.status_code in (429, 500, 502, 503, 504):
             attempts += 1
-            if attempts >= 10:
+            if attempts >= 18:
                 raise RuntimeError(f"[{provider}] HTTP {resp.status_code} ({model_id}): {resp.text[:250]}")
-            # Never permanently rotate away from funded keys on transient 429 rate limits; back off gently.
-            wait_s = min(35.0, 2.5 * (1.6 ** (attempts - 1))) if resp.status_code == 429 else min(30.0, 2.0 * (1.5 ** (attempts - 1)))
-            time.sleep(wait_s)
+            if resp.status_code == 429:
+                retry_s = None
+                try:
+                    retry_s = float((resp.json().get("data") or {}).get("retryAfterSeconds"))
+                except Exception:
+                    retry_s = None
+                rot = _rotate_key(provider, key_lbl, 429)
+                if rot is not None and rot[0] != key_lbl:
+                    key_lbl, api_key = rot
+                    headers["Authorization"] = f"Bearer {api_key}"
+                    time.sleep(2.0)
+                else:
+                    wait_s = min(45.0, (retry_s + 2.0) if retry_s is not None else min(35.0, 3.0 * (1.5 ** (attempts - 1))))
+                    time.sleep(wait_s)
+            else:
+                wait_s = min(30.0, 2.0 * (1.5 ** (attempts - 1)))
+                time.sleep(wait_s)
             continue
 
         if resp.status_code != 200:

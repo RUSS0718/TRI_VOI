@@ -1,0 +1,49 @@
+{
+  "freeze_lock_created_utc": "2026-12-02T15:18:52.788166+00:00",
+  "domains": {
+    "MediQ-Blind": {
+      "counts": {
+        "smoke": 20,
+        "cal": 60,
+        "test": 120
+      },
+      "hist_overlap": 0,
+      "smoke_vs_blind_overlap": 0,
+      "cal_vs_test_overlap": 0,
+      "q4_upfront_leak": 0
+    },
+    "ContractNLI-Blind": {
+      "counts": {
+        "smoke": 16,
+        "cal": 48,
+        "test": 108
+      },
+      "hist_overlap": 0,
+      "smoke_vs_blind_overlap": 0,
+      "cal_vs_test_overlap": 0,
+      "q4_upfront_leak": 0
+    },
+    "ShARC-Blind": {
+      "counts": {
+        "smoke": 20,
+        "cal": 60,
+        "test": 120
+      },
+      "hist_overlap": 0,
+      "smoke_vs_blind_overlap": 0,
+      "cal_vs_test_overlap": 0,
+      "q4_upfront_leak": 0
+    },
+    "TauBench-Blind": {
+      "counts": {
+        "smoke": 16,
+        "cal": 36,
+        "test": 76
+      },
+      "hist_overlap": 0,
+      "smoke_vs_blind_overlap": 0,
+      "cal_vs_test_overlap": 0,
+      "q4_upfront_leak": 0
+    }
+  }
+}

@@ -67,6 +67,7 @@ def make_unified_covoi_sim(
     *,
     enable_online_guard: bool = True,
     enable_online_pi: bool = True,
+    apply_online_to_baselines: bool = False,
     guard_lam: float = 0.90,
     guard_prior_a: float = 2.0,
     guard_prior_b: float = 1.0,
@@ -74,6 +75,7 @@ def make_unified_covoi_sim(
     pi_lam: float = 0.94,
     pi_prior_w: float = 8.0,
     s2_off: bool = False,
+    max_defers: Optional[int] = None,
     r_err_val: Optional[float] = None,
     custom_drain_counts: Optional[Dict[int, int]] = None,
     record_trace: bool = True,
@@ -227,12 +229,130 @@ def make_unified_covoi_sim(
         new2 = "ready_step = ((step_now // drain_interval) + math.ceil(queues[spec_choice] / max(1, caps[spec_choice]))) * drain_interval"
     src = src.replace(old1, new1, 1).replace(old2, new2, 1)
 
+    # Optional baseline online hooks (for Controlled Full 3x2 factorial fairness only)
+    if apply_online_to_baselines:
+        old_cc = (
+            '            m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=cc_use_mdp, use_self_sig=True, policy_mode=pol_mode)\n'
+            '            if can_ask:\n'
+            '                did_ask = True\n'
+            '                still_missing = bool(rec["post_missing"]) if "post_missing" in rec else bool(obs_m)\n'
+            '                post_p = p_ni if still_missing else (p_ovr if rec["post_ovr_conf"] else p_clear)'
+        )
+        new_cc = (
+            '            m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=cc_use_mdp, use_self_sig=True, policy_mode=pol_mode)\n'
+            '            _is_congested_cc = (caps[list(queues.keys())[0]] / float(drain_interval)) < (1.0 - 1e-9)\n'
+            f'            if {bool(enable_online_guard)} and _is_congested_cc and (s2_obs_cnt >= {int(guard_min_obs)}):\n'
+            '                _eta_hat_cc = s2_eta_tracker.mean()\n'
+            '                _p_ovr_cc = _eta_hat_cc * p_ovr + (1.0 - _eta_hat_cc) * p_clear\n'
+            '            else:\n'
+            '                _p_ovr_cc = p_ovr\n'
+            '            if can_ask:\n'
+            '                did_ask = True\n'
+            '                still_missing = bool(rec["post_missing"]) if "post_missing" in rec else bool(obs_m)\n'
+            '                post_p = p_ni if still_missing else (_p_ovr_cc if rec["post_ovr_conf"] else p_clear)'
+        )
+        assert old_cc in src, "Missing Calibrated-Cascade (2C-Self) block in controller.simulate_stream"
+        src = src.replace(old_cc, new_cc, 1)
+
+        old_jg = (
+            '            u_act = p_act * r_ok + (1.0 - p_act) * r_err\n'
+            '            u_clear = p_clear * r_ok + (1.0 - p_clear) * r_err\n'
+            '            u_ovr = p_ovr * r_ok + (1.0 - p_ovr) * r_err\n'
+            '            u_no_act = (p_ni * r_ok + (1.0 - p_ni) * r_err) if obs_m else u_act\n'
+            '            jg_use_mdp = ("+MDP" in method) or ("+OwnDP" in method)\n'
+            '            pol_mode = "joint_greedy" if "OwnDP" in method else "tri_voi"\n'
+            '            m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=jg_use_mdp, use_self_sig=True, policy_mode=pol_mode)\n'
+            '            u_ask_myopic = p_res * u_clear + p_ovra * u_ovr + p_no * u_no_act - c_ask\n'
+            '            if can_ask and u_ask_myopic > max(u_act, u_def):\n'
+            '                did_ask = True\n'
+            '                final_ans = rec["post_ans"]'
+        )
+        new_jg = (
+            f'            if calibrator is not None and {bool(enable_online_pi)} and obs_m:\n'
+            '                _pk_jg = (bool(obs_m), bool(obs_p))\n'
+            '                if _pk_jg not in pi_online_counts:\n'
+            f'                    pi_online_counts[_pk_jg] = [p_res * {float(pi_prior_w)}, p_ovra * {float(pi_prior_w)}, p_no * {float(pi_prior_w)}]\n'
+            '                _cs_jg = pi_online_counts[_pk_jg]\n'
+            '                _ct_jg = max(1e-9, _cs_jg[0] + _cs_jg[1] + _cs_jg[2])\n'
+            '                p_res, p_ovra, p_no = _cs_jg[0] / _ct_jg, _cs_jg[1] / _ct_jg, _cs_jg[2] / _ct_jg\n'
+            '            u_act = p_act * r_ok + (1.0 - p_act) * r_err\n'
+            '            u_clear = p_clear * r_ok + (1.0 - p_clear) * r_err\n'
+            '            u_ovr = p_ovr * r_ok + (1.0 - p_ovr) * r_err\n'
+            '            u_no_act = (p_ni * r_ok + (1.0 - p_ni) * r_err) if obs_m else u_act\n'
+            '            jg_use_mdp = ("+MDP" in method) or ("+OwnDP" in method)\n'
+            '            pol_mode = "joint_greedy" if "OwnDP" in method else "tri_voi"\n'
+            '            m_best, u_def = best_specialist_util(use_externality=use_ext_flag, use_mdp=jg_use_mdp, use_self_sig=True, policy_mode=pol_mode)\n'
+            '            u_ask_myopic = p_res * u_clear + p_ovra * u_ovr + p_no * u_no_act - c_ask\n'
+            '            if can_ask and u_ask_myopic > max(u_act, u_def):\n'
+            '                did_ask = True\n'
+            f'                if calibrator is not None and {bool(enable_online_pi)} and obs_m:\n'
+            '                    _pk_jg = (bool(obs_m), bool(obs_p))\n'
+            '                    if _pk_jg in pi_online_counts:\n'
+            '                        _sm_jg = bool(rec["post_missing"]) if "post_missing" in rec else bool(obs_m)\n'
+            f'                        pi_online_counts[_pk_jg][0] *= {float(pi_lam)}\n'
+            f'                        pi_online_counts[_pk_jg][1] *= {float(pi_lam)}\n'
+            f'                        pi_online_counts[_pk_jg][2] *= {float(pi_lam)}\n'
+            '                        if _sm_jg:\n'
+            '                            pi_online_counts[_pk_jg][2] += 1.0\n'
+            '                        elif rec["post_ovr_conf"]:\n'
+            '                            pi_online_counts[_pk_jg][1] += 1.0\n'
+            '                        else:\n'
+            '                            pi_online_counts[_pk_jg][0] += 1.0\n'
+            '                final_ans = rec["post_ans"]'
+        )
+        assert old_jg in src, "Missing Joint-Greedy (2C-Self) block in controller.simulate_stream"
+        src = src.replace(old_jg, new_jg, 1)
+
     # Optional Stage-2 override deferral disable (counterfactual ablation)
     if s2_off:
-        old_ovr = 'elif rec["post_ovr_conf"]:'
-        new_ovr = 'elif False and rec["post_ovr_conf"]:'
-        assert old_ovr in src, "Missing post_ovr_conf branch"
+        old_ovr = (
+            '                elif rec["post_ovr_conf"]:\n'
+            '                    u_act_post = (p_ovr_eff if use_self_mdp else p_ovr) * r_ok + (1.0 - (p_ovr_eff if use_self_mdp else p_ovr)) * r_err'
+        )
+        new_ovr = (
+            '                elif False and rec["post_ovr_conf"]:\n'
+            '                    u_act_post = (p_ovr_eff if use_self_mdp else p_ovr) * r_ok + (1.0 - (p_ovr_eff if use_self_mdp else p_ovr)) * r_err'
+        )
+        assert old_ovr in src, "Missing Stage-2 post_ovr_conf execution branch"
         src = src.replace(old_ovr, new_ovr, 1)
+
+    # Optional hard deferral budget cap (Exp 2B matched-budget simulation)
+    if max_defers is not None:
+        old_bsu = (
+            "        def best_specialist_util(\n"
+            "            use_externality: bool = False,\n"
+            "            use_mdp: bool = False,\n"
+            "            use_self_sig: bool = False,\n"
+            '            policy_mode: str = "tri_voi",\n'
+            "            r_ok_override: Optional[float] = None,\n"
+            "            r_err_override: Optional[float] = None,\n"
+            "            rem_after_override: Optional[int] = None,\n"
+            "            next_ph_override: Optional[int] = None,\n"
+            "        ) -> Tuple[str, float]:\n"
+            "            eff_r_ok = r_ok if r_ok_override is None else float(r_ok_override)"
+        )
+        new_bsu = (
+            "        def best_specialist_util(\n"
+            "            use_externality: bool = False,\n"
+            "            use_mdp: bool = False,\n"
+            "            use_self_sig: bool = False,\n"
+            '            policy_mode: str = "tri_voi",\n'
+            "            r_ok_override: Optional[float] = None,\n"
+            "            r_err_override: Optional[float] = None,\n"
+            "            rem_after_override: Optional[int] = None,\n"
+            "            next_ph_override: Optional[int] = None,\n"
+            "        ) -> Tuple[str, float]:\n"
+            f"            if defer_cnt >= {int(max_defers)}:\n"
+            '                return list(queues.keys())[0], -1e9\n'
+            "            eff_r_ok = r_ok if r_ok_override is None else float(r_ok_override)"
+        )
+        assert old_bsu in src, "Missing best_specialist_util header"
+        src = src.replace(old_bsu, new_bsu, 1)
+
+        old_kl_def = "            if kl_ctrl.should_defer(rec, queues[m_best], n - t, r_ok, r_err, trackers[m_best].mean()):"
+        new_kl_def = f"            if (defer_cnt < {int(max_defers)}) and kl_ctrl.should_defer(rec, queues[m_best], n - t, r_ok, r_err, trackers[m_best].mean()):"
+        assert old_kl_def in src, "Missing KL-PBD+ should_defer"
+        src = src.replace(old_kl_def, new_kl_def, 1)
 
     # Optional payoff asymmetry override
     if r_err_val is not None:
@@ -326,6 +446,7 @@ def make_unified_covoi_sim(
 
 
 UNIFIED_COVOI_SIM = make_unified_covoi_sim(enable_online_guard=True, enable_online_pi=True, record_trace=True)
+CONTROLLED_FULL_SIM = make_unified_covoi_sim(enable_online_guard=True, enable_online_pi=True, apply_online_to_baselines=True, record_trace=True)
 EXACT_STATIC_SIM = make_unified_covoi_sim(enable_online_guard=False, enable_online_pi=False, record_trace=True)
 EXACT_S2OFF_SIM = make_unified_covoi_sim(enable_online_guard=False, enable_online_pi=False, s2_off=True, record_trace=True)
 ABL_NO_GUARD_SIM = make_unified_covoi_sim(enable_online_guard=False, enable_online_pi=True, record_trace=True)

@@ -1,0 +1,28 @@
+\begin{table*}[t]
+\centering\small
+\caption{Frozen-method independent entity-disjoint blind holdout validation (Setup B: DS-V4.1-Flash $\rightarrow$ Oracle; Setup A: Qwen3-8B $\rightarrow$ DS-V4.1-Flash; 20 paired seeds, 95\% Cluster Bootstrap CIs).}
+\label{tab:exp4_blind_holdout}
+\begin{tabular}{llccccccc}
+\toprule
+Setup & Domain (Cap) & \textbf{CoVoI} & Casc+OwnDP & JG+OwnDP & NetVoI+DP & SC-Naor & KL-PBD+ & $\Delta U$ vs Top Base [95\% CI] \\
+\midrule
+Setup B & MediQ (2/2) & 3.526 & 3.214 & 3.521 & 3.372 & 3.613 & \textbf{3.674} & -0.148 [-0.61, +0.31] \\
+Setup B & MediQ (1/3) & 2.060 & 1.971 & 2.075 & 2.347 & 2.084 & \textbf{2.358} & -0.298 [-1.04, +0.41] \\
+Setup B & ContractNLI (2/2) & \textbf{4.672} & 4.518 & 4.301 & 4.449 & 4.261 & 3.749 & +0.154 [-0.40, +0.72] \\
+Setup B & ContractNLI (1/3) & \textbf{4.172} & 3.814 & 3.273 & 3.460 & 3.515 & 0.641 & +0.358 [-0.18, +0.87] \\
+Setup B & ShARC (2/2) & \textbf{3.058} & 2.300 & 2.819 & 2.500 & 2.995 & 2.481 & +0.063 [-0.20, +0.34] \\
+Setup B & ShARC (1/3) & 1.643 & 1.659 & 1.375 & \textbf{1.704} & 1.034 & -0.583 & -0.061 [-0.50, +0.42] \\
+Setup B & TauBench (2/2) & 4.767 & \textbf{4.953} & 3.924 & \textbf{4.953} & 4.920 & 3.952 & -0.186 [-0.86, +0.52] \\
+Setup B & TauBench (1/3) & \textbf{1.612} & 1.437 & 1.280 & 1.437 & 1.181 & -2.146 & +0.175 [-0.35, +0.72] \\
+\midrule
+Setup A & MediQ (2/2) & 3.022 & 2.027 & 3.022 & 2.099 & 2.796 & \textbf{3.040} & -0.018 [-0.10, +0.04] \\
+Setup A & MediQ (1/3) & \textbf{-0.247} & -0.736 & -0.253 & -0.667 & -1.191 & -0.490 & +0.006 [-0.23, +0.27] \\
+Setup A & ContractNLI (2/2) & 3.066 & 1.931 & 3.166 & 2.700 & 3.304 & \textbf{3.387} & -0.321 [-0.96, +0.14] \\
+Setup A & ContractNLI (1/3) & \textbf{1.279} & 0.929 & 0.724 & 0.831 & 0.059 & 0.197 & +0.350 [-0.30, +0.95] \\
+Setup A & ShARC (2/2) & 1.109 & 0.558 & 1.745 & 0.791 & 1.227 & \textbf{2.574} & -1.465 [-2.81, -0.19] \\
+Setup A & ShARC (1/3) & \textbf{-0.165} & -0.339 & -0.259 & -0.419 & -1.297 & -1.627 & +0.094 [-0.58, +0.87] \\
+Setup A & TauBench (2/2) & 7.976 & 7.942 & 7.978 & 7.984 & \textbf{8.004} & 7.946 & -0.028 [-0.11, +0.05] \\
+Setup A & TauBench (1/3) & \textbf{3.970} & 3.868 & 3.405 & 2.370 & 3.133 & -0.263 & +0.102 [-0.45, +0.65] \\
+\bottomrule
+\end{tabular}
+\end{table*}

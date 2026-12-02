@@ -1,0 +1,38 @@
+{
+  "schema_version": "exp4_freeze_lock_v1",
+  "created_utc": "2026-12-02T15:18:52.788166+00:00",
+  "frozen_method": "CoVoI",
+  "frozen_hyperparams": {
+    "heb_kappa": 8.0,
+    "guard_lam": 0.9,
+    "guard_prior_a": 2.0,
+    "guard_prior_b": 1.0,
+    "guard_min_obs": 4,
+    "pi_lam": 0.94,
+    "pi_prior_w": 8.0,
+    "r_ok": 10.0,
+    "r_err": -10.0,
+    "c_ask": 1.5,
+    "c_defer_base": 2.0,
+    "gamma_queue": 0.85
+  },
+  "approved_models": [
+    "deepseek-v4.1-flash-1017",
+    "Qwen/Qwen3-8B"
+  ],
+  "forbidden_models": [
+    "Qwen/Qwen3.5-35B-A3B",
+    "deepseek-v4-pro-0813"
+  ],
+  "file_sha256": {
+    "paper/acl_arr/covoi_unified.py": "3e7084e091990ba11455f8836cd23bbea5fb3632585c3bc2a8ccd9a615ddc10e",
+    "paper/acl_arr/sharc_triage.py": "cbdf416ce510736a9bff1b2aec050a7f086678fc6d89fa85f4c19ef27d40a8e2",
+    "paper/acl_arr/taubench_triage.py": "5e6a6caf0f96d949468aaf872e976d6f3f82076e15b565b52575b1857a91810a",
+    "paper/acl_arr/run_e1_2_sharc.py": "264c19332c5ffd90e4f2e21d395193b4428b5979a453f728e5cd4c8c3f5f7fc3",
+    "paper/acl_arr/run_e1_3_qwen8b_public.py": "7e56822da827af234a5ed7d465177e501ea8a03b392f2c7bd24926edad6cc794",
+    "paper/acl_arr/run_e1_5_taubench.py": "594461e7b4abe76e16d37acac8d8b1f8602a3d37de165978cb75a98035176547",
+    "probe_profiles.py": "089d02ad4865c9ca199e381c82f5be1e598eb3ad156371e0fe132745e20c454b",
+    "controller.py": "17cfc5730102cffc563972e77e7316e9696ab1b25f02f4680360f86a0605f6a1",
+    "external_baselines.py": "d30229deea7a229cb441333e23d4c01f7557a8204e88e9f121847be3dac1fe63"
+  }
+}

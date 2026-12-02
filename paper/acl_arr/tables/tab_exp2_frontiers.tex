@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering\small
+\caption{Resource-constrained frontier summary (Macro-4 across MediQ, ContractNLI, ShARC, and $\tau$-bench). Top: Capacity--Utility sweep (20 seeds). Bottom: Common-overlap Safety--Efficiency AU-SEF (no extrapolation) at Cap=1/3.}
+\label{tab:exp2_frontiers}
+\begin{tabular}{lcccccc}
+\toprule
+Capacity / Metric & \textbf{CoVoI} & Cascade+OwnDP & JG+OwnDP & NetVoI+DP & SC-Naor (5C) & KL-PBD+ \\
+\midrule
+Cap=1/1 Utility & \textbf{4.840} & 4.361 & 4.636 & 4.487 & 4.821 & 4.364 \\
+Cap=2/2 Utility & \textbf{4.631} & 4.278 & 4.396 & 4.358 & 4.608 & 4.077 \\
+Cap=1/2 Utility & \textbf{4.313} & 4.213 & 3.704 & 4.067 & 4.102 & 2.129 \\
+Cap=1/3 Utility & \textbf{3.515} & 3.346 & 3.131 & 3.058 & 3.050 & 0.815 \\
+Cap=1/4 Utility & \textbf{2.650} & 2.393 & 2.536 & 2.115 & 2.201 & -0.017 \\
+Cap=1/5 Utility & \textbf{2.064} & 1.808 & 1.987 & 1.514 & 1.714 & -0.553 \\
+\midrule
+Overlap AU-SEF ($Q\in[0.40,13.75]$) & \textbf{82.2} & 81.5 & 69.7 & 79.1 & 80.1 & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
