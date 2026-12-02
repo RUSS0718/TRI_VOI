@@ -1,0 +1,21 @@
+\begin{table*}[t]\centering\fontsize{7.4}{9.0}\selectfont\setlength{\tabcolsep}{3.5pt}
+\caption{Cross-backbone \texttt{2-Call} probe calibration and Stage-2 Reversal Guard lift ($\mathrm{Cap}=1/3, c_{\mathrm{ask}}=1.5$).}
+\label{tab:supp_probe_5models}
+\begin{tabular}{@{}ll|ccccccc@{}}
+\toprule
+\textbf{Suite} & \textbf{Backbone} & $\eta_{\mathrm{ovr}}$ & KL-PBD+ & JG+DP & CoVoI & S2-OFF & \textbf{CoVoI-Guard} & Trig (OOB) \\
+\midrule
+v1-Clean & Qwen3.5-35B & 1.000 & 3.512 & 3.589 & 4.024 & 3.518 & \textbf{4.024} & False (+0.397) \\
+v1-Clean & DeepSeek-V3.2 & 1.000 & 2.996 & 4.192 & 4.362 & 4.238 & \textbf{4.238} & True (-0.282) \\
+v1-Clean & Qwen3-8B & -- & 2.282 & 2.691 & 2.691 & 2.691 & \textbf{2.691} & False (--) \\
+v1-Clean & GLM-4.5-Air & 1.000 & 2.712 & 2.101 & 3.169 & 2.588 & \textbf{3.169} & False (+0.598) \\
+v1-Clean & Hy4-preview & 1.000 & 3.289 & 4.566 & 4.772 & 4.508 & \textbf{4.508} & True (-0.158) \\
+v1-Noisy & Qwen3.5-35B & 0.548 & 1.486 & 1.958 & 1.910 & 1.976 & \textbf{1.976} & True (-0.155) \\
+v3-Stress & DeepSeek-V3.2 & 0.500 & 1.391 & 3.827 & 3.448 & 3.800 & \textbf{3.800} & True (-0.466) \\
+Public-Tri & Qwen3.5-35B->DS & 0.381 & 0.148 & 1.679 & 1.544 & 1.791 & \textbf{1.791} & True (-0.537) \\
+Public-Tri & DeepSeek-V3.2 & 0.400 & 0.235 & 2.114 & 1.340 & 2.145 & \textbf{2.145} & True (-0.228) \\
+MediQ-Holdout & Qwen3.5-35B->DS & 0.750 & 0.930 & 0.377 & 0.790 & 0.155 & \textbf{0.155} & True (-0.344) \\
+MediQ-Holdout & Qwen3-8B->DS & 1.000 & -0.475 & -0.625 & -0.920 & -1.191 & \textbf{-0.920} & False (--) \\
+\bottomrule
+\end{tabular}
+\end{table*}
