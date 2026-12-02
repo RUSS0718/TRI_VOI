@@ -1,0 +1,570 @@
+{
+  "meta": {
+    "timestamp": "2026-12-02 21:12:51",
+    "runtime_sec": 210.54,
+    "api_calls": 0,
+    "api_cost_rmb": 0.0
+  },
+  "ablation_summary": {
+    "CoVoI": {
+      "mean_util": 3.515,
+      "wins_vs_best_ext": "9/20",
+      "wins_count": 9,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": 0.051,
+      "worst_regret_vs_best_ext": 0.144
+    },
+    "w/o HEB": {
+      "mean_util": 3.468,
+      "wins_vs_best_ext": "11/20",
+      "wins_count": 11,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": 0.004,
+      "worst_regret_vs_best_ext": 0.38
+    },
+    "w/o Online Guard": {
+      "mean_util": 3.407,
+      "wins_vs_best_ext": "7/20",
+      "wins_count": 7,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": -0.057,
+      "worst_regret_vs_best_ext": 0.529
+    },
+    "w/o Online Pi": {
+      "mean_util": 3.497,
+      "wins_vs_best_ext": "9/20",
+      "wins_count": 9,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": 0.033,
+      "worst_regret_vs_best_ext": 0.232
+    },
+    "w/o Online & HEB": {
+      "mean_util": 3.329,
+      "wins_vs_best_ext": "5/20",
+      "wins_count": 5,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": -0.136,
+      "worst_regret_vs_best_ext": 0.774
+    }
+  },
+  "ablation_rows": [
+    {
+      "group": "Public-4",
+      "suite": "MediQ_Q35->DS_2/2",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 4.211,
+      "CoVoI": 4.246,
+      "w/o HEB": 4.246,
+      "w/o Online Guard": 4.246,
+      "w/o Online Pi": 4.29,
+      "w/o Online & HEB": 4.246
+    },
+    {
+      "group": "Public-4",
+      "suite": "ContractNLI_Q35->DS_2/2",
+      "best_ext_name": "SC-Naor (5C)",
+      "best_ext": 4.483,
+      "CoVoI": 4.452,
+      "w/o HEB": 4.471,
+      "w/o Online Guard": 4.452,
+      "w/o Online Pi": 4.416,
+      "w/o Online & HEB": 4.343
+    },
+    {
+      "group": "Public-4",
+      "suite": "ShARC_SetupB_DS_2/2",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 3.631,
+      "CoVoI": 3.762,
+      "w/o HEB": 3.751,
+      "w/o Online Guard": 3.762,
+      "w/o Online Pi": 3.784,
+      "w/o Online & HEB": 3.767
+    },
+    {
+      "group": "Public-4",
+      "suite": "TauBench_SetupA_2/2",
+      "best_ext_name": "KL-PBD+",
+      "best_ext": 7.829,
+      "CoVoI": 7.766,
+      "w/o HEB": 7.766,
+      "w/o Online Guard": 7.766,
+      "w/o Online Pi": 7.778,
+      "w/o Online & HEB": 7.766
+    },
+    {
+      "group": "Public-4",
+      "suite": "TauBench_SetupB_2/2",
+      "best_ext_name": "Cascade+DP",
+      "best_ext": 6.52,
+      "CoVoI": 6.507,
+      "w/o HEB": 6.52,
+      "w/o Online Guard": 6.507,
+      "w/o Online Pi": 6.468,
+      "w/o Online & HEB": 6.502
+    },
+    {
+      "group": "Public-4",
+      "suite": "MediQ_Q35->DS_1/3",
+      "best_ext_name": "Cascade+DP",
+      "best_ext": 3.611,
+      "CoVoI": 3.548,
+      "w/o HEB": 3.611,
+      "w/o Online Guard": 3.548,
+      "w/o Online Pi": 3.541,
+      "w/o Online & HEB": 3.611
+    },
+    {
+      "group": "Public-4",
+      "suite": "ContractNLI_Q35->DS_1/3",
+      "best_ext_name": "Cascade+DP",
+      "best_ext": 2.916,
+      "CoVoI": 2.947,
+      "w/o HEB": 2.893,
+      "w/o Online Guard": 2.984,
+      "w/o Online Pi": 2.946,
+      "w/o Online & HEB": 2.919
+    },
+    {
+      "group": "Public-4",
+      "suite": "ShARC_SetupB_DS_1/3",
+      "best_ext_name": "SC-Naor (5C)",
+      "best_ext": 2.348,
+      "CoVoI": 2.29,
+      "w/o HEB": 2.227,
+      "w/o Online Guard": 2.375,
+      "w/o Online Pi": 2.274,
+      "w/o Online & HEB": 2.312
+    },
+    {
+      "group": "Public-4",
+      "suite": "TauBench_SetupA_1/3",
+      "best_ext_name": "SC-Naor (5C)",
+      "best_ext": 6.043,
+      "CoVoI": 5.919,
+      "w/o HEB": 5.842,
+      "w/o Online Guard": 5.877,
+      "w/o Online Pi": 5.919,
+      "w/o Online & HEB": 5.782
+    },
+    {
+      "group": "Public-4",
+      "suite": "TauBench_SetupB_1/3",
+      "best_ext_name": "Cascade+DP",
+      "best_ext": 5.281,
+      "CoVoI": 5.461,
+      "w/o HEB": 5.365,
+      "w/o Online Guard": 5.421,
+      "w/o Online Pi": 5.431,
+      "w/o Online & HEB": 5.281
+    },
+    {
+      "group": "Persona",
+      "suite": "cooperative_2/2",
+      "best_ext_name": "SC-Naor (5C)",
+      "best_ext": 3.667,
+      "CoVoI": 3.605,
+      "w/o HEB": 3.563,
+      "w/o Online Guard": 3.605,
+      "w/o Online Pi": 3.552,
+      "w/o Online & HEB": 3.566
+    },
+    {
+      "group": "Persona",
+      "suite": "cooperative_1/3",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 1.578,
+      "CoVoI": 2.038,
+      "w/o HEB": 1.899,
+      "w/o Online Guard": 1.049,
+      "w/o Online Pi": 2.04,
+      "w/o Online & HEB": 0.992
+    },
+    {
+      "group": "Persona",
+      "suite": "verbose_hedged_2/2",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 3.556,
+      "CoVoI": 3.542,
+      "w/o HEB": 3.566,
+      "w/o Online Guard": 3.542,
+      "w/o Online Pi": 3.505,
+      "w/o Online & HEB": 3.468
+    },
+    {
+      "group": "Persona",
+      "suite": "verbose_hedged_1/3",
+      "best_ext_name": "KL-PBD+",
+      "best_ext": 0.204,
+      "CoVoI": 0.06,
+      "w/o HEB": 0.301,
+      "w/o Online Guard": 0.059,
+      "w/o Online Pi": -0.028,
+      "w/o Online & HEB": 0.027
+    },
+    {
+      "group": "Persona",
+      "suite": "evasive_2/2",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 3.47,
+      "CoVoI": 3.554,
+      "w/o HEB": 3.527,
+      "w/o Online Guard": 3.554,
+      "w/o Online Pi": 3.485,
+      "w/o Online & HEB": 3.456
+    },
+    {
+      "group": "Persona",
+      "suite": "evasive_1/3",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 0.368,
+      "CoVoI": 0.727,
+      "w/o HEB": 0.67,
+      "w/o Online Guard": 0.348,
+      "w/o Online Pi": 0.706,
+      "w/o Online & HEB": 0.291
+    },
+    {
+      "group": "Stress-Guard",
+      "suite": "v1_Noisy_Q35_1/3",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 1.958,
+      "CoVoI": 2.316,
+      "w/o HEB": 1.854,
+      "w/o Online Guard": 2.249,
+      "w/o Online Pi": 2.359,
+      "w/o Online & HEB": 1.91
+    },
+    {
+      "group": "Stress-Guard",
+      "suite": "v3_Stress_DS_1/3",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 3.827,
+      "CoVoI": 3.689,
+      "w/o HEB": 3.447,
+      "w/o Online Guard": 3.558,
+      "w/o Online Pi": 3.663,
+      "w/o Online & HEB": 3.448
+    },
+    {
+      "group": "Stress-Guard",
+      "suite": "PublicTri_Q35->DS_1/3",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 1.679,
+      "CoVoI": 1.842,
+      "w/o HEB": 1.821,
+      "w/o Online Guard": 1.658,
+      "w/o Online Pi": 1.759,
+      "w/o Online & HEB": 1.544
+    },
+    {
+      "group": "Stress-Guard",
+      "suite": "PublicTri_DS_1/3",
+      "best_ext_name": "Joint-Greedy+DP",
+      "best_ext": 2.114,
+      "CoVoI": 2.038,
+      "w/o HEB": 2.026,
+      "w/o Online Guard": 1.589,
+      "w/o Online Pi": 2.057,
+      "w/o Online & HEB": 1.34
+    }
+  ],
+  "kappa_summary": {
+    "kappa=2": {
+      "mean_util": 3.47,
+      "wins_vs_best_ext": "8/20",
+      "wins_count": 8,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": 0.005,
+      "worst_regret_vs_best_ext": 0.348
+    },
+    "kappa=4": {
+      "mean_util": 3.499,
+      "wins_vs_best_ext": "10/20",
+      "wins_count": 10,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": 0.035,
+      "worst_regret_vs_best_ext": 0.316
+    },
+    "kappa=8": {
+      "mean_util": 3.515,
+      "wins_vs_best_ext": "9/20",
+      "wins_count": 9,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": 0.051,
+      "worst_regret_vs_best_ext": 0.144
+    },
+    "kappa=16": {
+      "mean_util": 3.535,
+      "wins_vs_best_ext": "9/20",
+      "wins_count": 9,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": 0.07,
+      "worst_regret_vs_best_ext": 0.131
+    },
+    "kappa=32": {
+      "mean_util": 3.517,
+      "wins_vs_best_ext": "9/20",
+      "wins_count": 9,
+      "n_cells": 20,
+      "mean_delta_vs_best_ext": 0.053,
+      "worst_regret_vs_best_ext": 0.372
+    }
+  },
+  "kappa_rows": [
+    {
+      "group": "Public-4",
+      "suite": "MediQ_Q35->DS_2/2",
+      "best_ext": 4.211,
+      "kappa=2": 4.246,
+      "kappa=4": 4.246,
+      "kappa=8": 4.246,
+      "kappa=16": 4.246,
+      "kappa=32": 4.246
+    },
+    {
+      "group": "Public-4",
+      "suite": "ContractNLI_Q35->DS_2/2",
+      "best_ext": 4.483,
+      "kappa=2": 4.48,
+      "kappa=4": 4.452,
+      "kappa=8": 4.452,
+      "kappa=16": 4.452,
+      "kappa=32": 4.383
+    },
+    {
+      "group": "Public-4",
+      "suite": "ShARC_SetupB_DS_2/2",
+      "best_ext": 3.631,
+      "kappa=2": 3.748,
+      "kappa=4": 3.731,
+      "kappa=8": 3.762,
+      "kappa=16": 3.704,
+      "kappa=32": 3.757
+    },
+    {
+      "group": "Public-4",
+      "suite": "TauBench_SetupA_2/2",
+      "best_ext": 7.829,
+      "kappa=2": 7.766,
+      "kappa=4": 7.766,
+      "kappa=8": 7.766,
+      "kappa=16": 7.766,
+      "kappa=32": 7.766
+    },
+    {
+      "group": "Public-4",
+      "suite": "TauBench_SetupB_2/2",
+      "best_ext": 6.52,
+      "kappa=2": 6.519,
+      "kappa=4": 6.52,
+      "kappa=8": 6.507,
+      "kappa=16": 6.507,
+      "kappa=32": 6.507
+    },
+    {
+      "group": "Public-4",
+      "suite": "MediQ_Q35->DS_1/3",
+      "best_ext": 3.611,
+      "kappa=2": 3.607,
+      "kappa=4": 3.607,
+      "kappa=8": 3.548,
+      "kappa=16": 3.583,
+      "kappa=32": 3.604
+    },
+    {
+      "group": "Public-4",
+      "suite": "ContractNLI_Q35->DS_1/3",
+      "best_ext": 2.916,
+      "kappa=2": 2.882,
+      "kappa=4": 2.908,
+      "kappa=8": 2.947,
+      "kappa=16": 3.194,
+      "kappa=32": 3.239
+    },
+    {
+      "group": "Public-4",
+      "suite": "ShARC_SetupB_DS_1/3",
+      "best_ext": 2.348,
+      "kappa=2": 2.267,
+      "kappa=4": 2.305,
+      "kappa=8": 2.29,
+      "kappa=16": 2.29,
+      "kappa=32": 2.296
+    },
+    {
+      "group": "Public-4",
+      "suite": "TauBench_SetupA_1/3",
+      "best_ext": 6.043,
+      "kappa=2": 5.849,
+      "kappa=4": 5.919,
+      "kappa=8": 5.919,
+      "kappa=16": 6.022,
+      "kappa=32": 6.027
+    },
+    {
+      "group": "Public-4",
+      "suite": "TauBench_SetupB_1/3",
+      "best_ext": 5.281,
+      "kappa=2": 5.407,
+      "kappa=4": 5.412,
+      "kappa=8": 5.461,
+      "kappa=16": 5.485,
+      "kappa=32": 5.509
+    },
+    {
+      "group": "Persona",
+      "suite": "cooperative_2/2",
+      "best_ext": 3.667,
+      "kappa=2": 3.537,
+      "kappa=4": 3.537,
+      "kappa=8": 3.605,
+      "kappa=16": 3.582,
+      "kappa=32": 3.558
+    },
+    {
+      "group": "Persona",
+      "suite": "cooperative_1/3",
+      "best_ext": 1.578,
+      "kappa=2": 1.956,
+      "kappa=4": 1.918,
+      "kappa=8": 2.038,
+      "kappa=16": 1.955,
+      "kappa=32": 1.971
+    },
+    {
+      "group": "Persona",
+      "suite": "verbose_hedged_2/2",
+      "best_ext": 3.556,
+      "kappa=2": 3.567,
+      "kappa=4": 3.592,
+      "kappa=8": 3.542,
+      "kappa=16": 3.544,
+      "kappa=32": 3.552
+    },
+    {
+      "group": "Persona",
+      "suite": "verbose_hedged_1/3",
+      "best_ext": 0.204,
+      "kappa=2": 0.172,
+      "kappa=4": 0.101,
+      "kappa=8": 0.06,
+      "kappa=16": 0.073,
+      "kappa=32": -0.168
+    },
+    {
+      "group": "Persona",
+      "suite": "evasive_2/2",
+      "best_ext": 3.47,
+      "kappa=2": 3.527,
+      "kappa=4": 3.541,
+      "kappa=8": 3.554,
+      "kappa=16": 3.517,
+      "kappa=32": 3.528
+    },
+    {
+      "group": "Persona",
+      "suite": "evasive_1/3",
+      "best_ext": 0.368,
+      "kappa=2": 0.666,
+      "kappa=4": 0.69,
+      "kappa=8": 0.727,
+      "kappa=16": 0.783,
+      "kappa=32": 0.689
+    },
+    {
+      "group": "Stress-Guard",
+      "suite": "v1_Noisy_Q35_1/3",
+      "best_ext": 1.958,
+      "kappa=2": 1.919,
+      "kappa=4": 2.147,
+      "kappa=8": 2.316,
+      "kappa=16": 2.405,
+      "kappa=32": 2.413
+    },
+    {
+      "group": "Stress-Guard",
+      "suite": "v3_Stress_DS_1/3",
+      "best_ext": 3.827,
+      "kappa=2": 3.479,
+      "kappa=4": 3.511,
+      "kappa=8": 3.689,
+      "kappa=16": 3.761,
+      "kappa=32": 3.799
+    },
+    {
+      "group": "Stress-Guard",
+      "suite": "PublicTri_Q35->DS_1/3",
+      "best_ext": 1.679,
+      "kappa=2": 1.756,
+      "kappa=4": 2.002,
+      "kappa=8": 1.842,
+      "kappa=16": 1.771,
+      "kappa=32": 1.707
+    },
+    {
+      "group": "Stress-Guard",
+      "suite": "PublicTri_DS_1/3",
+      "best_ext": 2.114,
+      "kappa=2": 2.05,
+      "kappa=4": 2.085,
+      "kappa=8": 2.038,
+      "kappa=16": 2.054,
+      "kappa=32": 1.961
+    }
+  ],
+  "ncal_scaling": {
+    "Cap=2/2": [
+      {
+        "n_cal": 20,
+        "mean_2d": 4.622,
+        "mean_1d": 4.58,
+        "mean_heb": 4.608
+      },
+      {
+        "n_cal": 30,
+        "mean_2d": 4.678,
+        "mean_1d": 4.68,
+        "mean_heb": 4.675
+      },
+      {
+        "n_cal": 45,
+        "mean_2d": 4.744,
+        "mean_1d": 4.718,
+        "mean_heb": 4.741
+      },
+      {
+        "n_cal": 60,
+        "mean_2d": 4.821,
+        "mean_1d": 4.823,
+        "mean_heb": 4.826
+      }
+    ],
+    "Cap=1/3": [
+      {
+        "n_cal": 20,
+        "mean_2d": 3.707,
+        "mean_1d": 3.655,
+        "mean_heb": 3.783
+      },
+      {
+        "n_cal": 30,
+        "mean_2d": 3.721,
+        "mean_1d": 3.691,
+        "mean_heb": 3.752
+      },
+      {
+        "n_cal": 45,
+        "mean_2d": 3.648,
+        "mean_1d": 3.664,
+        "mean_heb": 3.723
+      },
+      {
+        "n_cal": 60,
+        "mean_2d": 3.637,
+        "mean_1d": 3.676,
+        "mean_heb": 3.656
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 \centering
 \fontsize{7.4}{9.0}\selectfont
 \setlength{\tabcolsep}{3.0pt}
-\caption{\textbf{Decomposed NLP accuracy, escalation safety, queue congestion, and generalist token cost under severe congestion ($\mathrm{Cap}=1/3, c_{\mathrm{ask}}=1.5$, Protocol I, unified exact periodic drain).} \textbf{CoVoI} and \textbf{CoVoI-Full} simultaneously suppress mandatory escalation misses (47.3\% $\to$ 19.6\%) and wasted easy deferrals (22.0\% $\to$ 8.7\%--9.3\%) on \texttt{ContractNLI} while cutting lazy generalist tokens by 2.18--2.74$\times$ vs.\ \texttt{SC-Naor (5C)}.}
+\caption{\textbf{Decomposed NLP accuracy, escalation safety, queue congestion, and generalist token cost under severe congestion ($\mathrm{Cap}=1/3, c_{\mathrm{ask}}=1.5$, Protocol I, exact periodic drain).} \textbf{CoVoI} simultaneously suppresses mandatory escalation misses (47.3\% $\to$ 22.3\%) and wasted easy deferrals (22.0\% $\to$ 8.0\%) on \texttt{ContractNLI} while cutting lazy generalist tokens by 2.18--2.70$\times$ vs.\ \texttt{SC-Naor (5C)}.}
 \label{tab:decomposed_metrics}
 \begin{tabular}{@{}l|ccccc|cccccc@{}}
 \toprule
@@ -16,8 +16,7 @@ SC-Naor (5C) & 2.872 & 74.4 & 23.9 & 12.2 & 3.40 (3900) & 2.478 & 78.3 & 82.0 & 
 \midrule
 Joint-Greedy+DP & 3.565 & 75.0 & 25.4 & 8.9 & 1.62 (1411) & 2.791 & 73.0 & 82.0 & 39.3 & 18.7 & 1.25 (2015) \\
 Cascade+DP & 3.611 & 75.0 & 25.4 & 7.8 & 1.44 (1431) & 2.916 & 78.0 & 80.7 & 19.6 & 6.0 & 3.71 (2227) \\
-\rowcolor{covoirow}\textbf{CoVoI} & 3.611 & 75.0 & 25.4 & 8.9 & 1.45 (1421) & 2.919 & 78.0 & 80.7 & 19.6 & 8.7 & 3.71 (2202) \\
-\rowcolor{covoirow}\textbf{CoVoI-Full} & 3.611 & 75.0 & 25.4 & 8.9 & 1.45 (1421) & 3.241 & 78.3 & 80.7 & 19.6 & 9.3 & 2.79 (2222) \\
+\rowcolor{covoirow}\textbf{CoVoI} & 3.548 & 73.9 & 29.9 & 7.8 & 1.01 (1445) & 2.947 & 76.7 & 80.7 & 22.3 & 8.0 & 2.85 (2216) \\
 \bottomrule
 \end{tabular}
 \end{table*}

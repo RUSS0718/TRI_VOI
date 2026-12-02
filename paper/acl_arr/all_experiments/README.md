@@ -1,69 +1,49 @@
 # CoVoI — ACL January ARR 全量实验总归档目录 (`all_experiments`)
 
-本目录统一汇总了 **IJCAI 2027 冻结基线实验（`00`）**、**ACL 0-API 深度离线诊断套件（`01`，Issue #34）**，以及 **ACL API 增量实验 Phase 1 + Phase 2（`02`–`06`，Issue #35）** 的全部核验报告、原始 JSON 指标与预注册数据清单，便于筛选效果最强的证据进入 8 页 ACL 正文主表、分析节与附录。
+本目录统一汇总了 **ACL 0-API 深度诊断与 20-cell 消融套件（`01`，Issue #34 + HEB/Online 消融）**、**ACL API 增量实验 Phase 1 + Phase 2（`02`–`06`，Issue #35）**，以及历史只读 **IJCAI 2027 冻结底层轨迹与理论曲线（`00`）**。所有主实验与分析节均已全面切换为单一统一方法 **`CoVoI`**（HEB $\kappa=8.0$ 校准 + 在线延迟反馈 Prop. 5B 软门控 + 在线零延迟自监督分支 $\pi$ + 周期排空 Bellman DP），**全程 0 额外 API 调用（`¥0.00`）**。
 
 > **合规与可复现审计**
-> - **冻结核心零改动**：原 IJCAI 冻结代码与轨迹均采用只读复制（`git diff --name-only` 为空）。
+> - **冻结核心零改动**：原冻结引擎与轨迹零修改（`controller.py` / `external_baselines.py` / `anonymized_release/` 均保持只读）。
 > - **模型白名单审计**：全部 API 实验仅调用核准三模型（`Qwen/Qwen3-8B`、`deepseek-v4.1-flash-1017`、`glm-5.3-flash`），`forbidden=[]`。
 > - **全量实耗汇总（`../results/acl_calls.jsonl`）**：共 **`16,950`** 次实时调用，总费用 **`¥14.8537`**（`Qwen/Qwen3-8B`: `10,157` calls / `¥1.7832`；`deepseek-v4.1-flash-1017`: `6,265` calls / `¥10.9783`；`glm-5.3-flash`: `528` calls / `¥2.0922`）。
-> - **原始轨迹与缓存位置**：大体积轨迹 JSON 与 SQLite 缓存继续保留在 `../results/trajectories/` 与 `../results/caches/`（不重复占用空间，支持离线秒级重演）。
+> - **规范代码入口**：[`../covoi_unified.py`](../covoi_unified.py) 与 [`../run_covoi_ablation_suite.py`](../run_covoi_ablation_suite.py)；大体积轨迹继续保存在 `../results/trajectories/`。
 
 ---
 
 ## 一、快速筛选总表（按 ACL 8 页论文编排建议）
 
-| 目录 | 实验编号与名称 | 核心回答的问题 | 数据集 / 模型 | 代表性核心指标（核验值） | 正文选放建议 | 报告入口 |
+| 目录 | 实验编号与名称 | 核心回答的问题 | 数据集 / 模型 | 代表性核心指标（统一 `CoVoI` 核验值） | 正文选放建议 | 报告入口 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `00` | **IJCAI-27 冻结主实验** | 医疗 (`MediQ`) + 法律 (`ContractNLI`) 核心三元路由优势与 `CoVoI-Full` | `MediQ (180)` + `ContractNLI (300)`；`Qwen3.5-35B → DS-V3.2` 等 | `Cap=1/3` P-I：`MediQ CoVoI-Full=3.611`；`ContractNLI CoVoI-Full=3.241`（超最佳外基线 `+0.763`） | **主表必放（Table 1/2）** | [00_ijcai2027_frozen_core/README.md](00_ijcai2027_frozen_core/README.md) |
-| `01` | **`E0-1`..`E0-5` 0-API 深度诊断** | 拆解安全/误转/队列/Token；不对称风险、非平稳突发、5 模型跨底座与定性案例 | `MediQ` + `ContractNLI` + `v1/v3/Public-Tri`（0 API） | `|R-|/R+=3.0` 优势扩至 `+1.623`；4 种突发流均领先；Lazy Token 省 `54%–64%` (`2.18x–2.74x`) | **主表补充 + Fig 2/3/4 + §5** | [01_acl_0api_diagnostics/acl_0api_report.md](01_acl_0api_diagnostics/acl_0api_report.md) |
-| `02` | **`E1-1` Queue-Aware CoT 基线** | **为什么不能靠 Prompt 写明队列长度 $q_t$ 让 LLM 自己做拥塞路由？** | `MediQ (180)` + `ContractNLI (300)`；`DS-v4.1-Flash` & `Qwen3-8B` | 解析率 `100%`；但 `Cap=1/3` 下 `DS-v4.1` 队列雪崩：`ContractNLI Q=17.01, U=-2.552`（落后 `CoVoI-Full` **`-5.793`**），`MediQ Q=9.26, U=+0.867`（落后 **`-2.744`**） | **主表/引言必放（最强动机实证）** | [02_e1_1_queue_cot/e1_1_queue_cot.md](02_e1_1_queue_cot/e1_1_queue_cot.md) |
-| `03` | **`E1-2` ShARC 公共政策多轮分诊** | 第 3 个独立真实公开域（人类真实追问，0% 人工摩擦）跨领域泛化 | `ShARC`（tree-disjoint `60/240`，0 泄露）；`DS-v4.1` & `Qwen3-8B` | Test ASK 增益 **`+54.2%`** (`DS`) / **`+51.7%`** (`8B`)；**Setup B** `Cap=2/2 CoVoI=3.767 / Merged=3.780`、`Cap=1/3 Merged=2.407 / CoVoI=2.312`（全面优于 `KL-PBD+ -0.574`、`NetVoI+DP 2.023`、`SC-Naor 2.348`） | **主表必放（Setup B 作为第 3 域）**；Setup A 进分析/附录 | [03_e1_2_sharc/e1_2_sharc_eval.md](03_e1_2_sharc/e1_2_sharc_eval.md) |
-| `06` | **`E1-5` τ-bench 零售客服政策分诊** | 第 4 个独立公开域（Agent 客服工单与政策越权边界）泛化验证 | `tau-bench Retail`（user-disjoint `60/240`，0 泄露）；`DS-v4.1` & `Qwen3-8B` | Test ASK 增益 **`+73.3%`** (`DS`) / **`+65.8%`** (`8B`)、`Q4` 召回 `100%`；**Setup B** `Cap=1/3 CoVoI=5.281` **全基线第一**（`KL-PBD+ 0.362`, `SC-Naor 5.114`, `NetVoI+DP 5.233`）；**Setup A** `shared Cap=2/2 CoVoI=7.685`（超 `KL-PBD+ 0.436` **`+7.249`**） | **主表必放（第 4 域，Setup A & B 双优！）** | [06_e1_5_taubench/e1_5_taubench_eval.md](06_e1_5_taubench/e1_5_taubench_eval.md) |
-| `05` | **`E1-4-Strong` 跨家族用户风格压测（强前端）** | 脱离规则摩擦模板，由 `glm-5.3-flash` 生成 3 类自然语言风格回复，测试语义鲁棒性 | `ContractNLI` 欠明项；`glm-5.3-flash → DS-v4.1-Flash` | `cooperative Cap=1/3 CoVoI-Full=1.332`（OOF 选 `1D`）大幅领先 `KL-PBD+ 0.204` & `SC-Naor 1.054`；`verbose_hedged` 下 `CoVoI` (`3.468 / 0.027`) 远超 `SC-Naor` (`3.295 / -0.927`)；`evasive Cap=1/3 CoVoI-Merged=0.421 / CoVoI=0.291` 胜全外基线 | **核心分析节必放（§5 鲁棒性分析）** | [05_e1_4_user_personas/e1_4_strong_personas.md](05_e1_4_user_personas/e1_4_strong_personas.md) |
-| `05` | **`E1-4` 跨家族用户风格压测（弱 8B 前端）** | 揭示弱 8B 模型面对冗长/回避自然语言回复时的 Stage-2 信号崩塌机制 | `ContractNLI` 欠明项；`glm-5.3-flash → Qwen3-8B` | `cooperative → verbose_hedged → evasive`：`PostAcc` 从 `52.7%` 腰斩至 `26.0%`，`FPR` 翻倍至 `13.1%`，$\eta_{\mathrm{ovr}}$ 跌至 `10.8%`；`CoVoI` 仍将队列压在 `0.63–0.84`（vs `SC-Naor 4.47–4.91`） | **分析节对比 / 附录** | [05_e1_4_user_personas/e1_4_user_personas.md](05_e1_4_user_personas/e1_4_user_personas.md) |
-| `04` | **`E1-3` 小前端 `Qwen3-8B` 公开域泛化** | 测试极弱 8B 模型作为前端时的能力下界与 `CoVoI-Full` 自适应表现 | `MediQ (240)` + `ContractNLI (360)`；`Qwen3-8B → DS-V3.2` | `MediQ Cap=2/2 CoVoI-Full=3.575`（OOF 选 `1D` 第一）；`Cap=1/3` 两域 `CoVoI/Merged` 均优于 `KL-PBD+`、`NetVoI+DP`、`SC-Naor`；同时揭示极弱前端在 `shared_handoff` 下的协同局限 | **分析节（能力下界）或附录** | [04_e1_3_qwen8b_public/e1_3_qwen8b_public.md](04_e1_3_qwen8b_public/e1_3_qwen8b_public.md) |
+| `01` | **`E0-1`..`E0-5` + 20-Cell 消融与 $\kappa$** | 四大公开域与高误报流下的安全/Token 拆解、突发到达流、组件消融与 $N_{\mathrm{cal}}$ 缩放 | `MediQ` + `ContractNLI` + `ShARC` + `τ-bench` + `Personas` + `v1/v3/Public-Tri`（0 API） | `Cap=1/3` P-I：`ContractNLI CoVoI=2.947`（胜全基线，`Miss% 47.3%→22.3%`，`Waste% 22.0%→8.0%`，`2.18x` 加速）；`MediQ CoVoI=3.548`（`2.70x` 加速）；20-cell 均值 `3.515`（最坏遗憾 `0.144` vs 消融前 `0.774`）；$\kappa \in [4,16]$ 稳居 `3.499–3.535` | **主表 + Fig 3/4 + §5** | [acl_0api_report.md](01_acl_0api_diagnostics/acl_0api_report.md) / [covoi_ablation_and_kappa.md](01_acl_0api_diagnostics/covoi_ablation_and_kappa.md) |
+| `02` | **`E1-1` Queue-Aware CoT 基线** | **为什么不能靠 Prompt 写明队列长度 $q_t$ 让 LLM 自己做拥塞路由？** | `MediQ (180)` + `ContractNLI (300)`；`DS-v4.1-Flash` & `Qwen3-8B` | 解析率 `100%`；但 `Cap=1/3` 下 `DS-v4.1` 队列雪崩：`ContractNLI Q=17.01, U=-2.552`（落后 `CoVoI` **`-5.499`**），`MediQ Q=9.26, U=+0.867`（落后 **`-2.681`**） | **主表/引言必放（最强动机实证）** | [e1_1_queue_cot.md](02_e1_1_queue_cot/e1_1_queue_cot.md) |
+| `03` | **`E1-2` ShARC 公共政策多轮分诊** | 第 3 个独立真实公开域（人类真实追问，0% 人工摩擦）跨领域泛化 | `ShARC`（tree-disjoint `60/240`，0 泄露）；`DS-v4.1` & `Qwen3-8B` | Test ASK 增益 **`+54.2%`** (`DS`) / **`+51.7%`** (`8B`)；**Setup B** `Cap=2/2 CoVoI=3.762`（全基线第一，`JG+DP 3.631`）、`Cap=1/3 CoVoI=2.290`（`Q=0.91` vs `KL-PBD+ -0.574`、`NetVoI+DP 2.023`、`Cascade+DP 2.277`） | **主表必放（Setup B 作为第 3 域）**；Setup A 进分析/附录 | [e1_2_sharc_eval.md](03_e1_2_sharc/e1_2_sharc_eval.md) |
+| `06` | **`E1-5` τ-bench 零售客服政策分诊** | 第 4 个独立公开域（Agent 客服工单与政策越权边界）泛化验证 | `tau-bench Retail`（user-disjoint `60/240`，0 泄露）；`DS-v4.1` & `Qwen3-8B` | Test ASK 增益 **`+73.3%`** (`DS`) / **`+65.8%`** (`8B`)、`Q4` 召回 `100%`；**Setup B** `Cap=1/3 CoVoI=5.461` **全基线第一**（超 `Cascade+DP 5.281`、`NetVoI+DP 5.233`、`SC-Naor 5.114`、`KL-PBD+ 0.362`）；**Setup A** `shared Cap=2/2 CoVoI=7.685`（超 `KL-PBD+ 0.436` 达 `+7.249`） | **主表必放（第 4 域，Setup A & B 双优！）** | [e1_5_taubench_eval.md](06_e1_5_taubench/e1_5_taubench_eval.md) |
+| `05` | **`E1-4-Strong` 跨家族用户风格压测（强前端）** | 脱离规则摩擦模板，由 `glm-5.3-flash` 生成 3 类自然语言风格回复，测试语义与在线自适应鲁棒性 | `ContractNLI` 欠明项；`glm-5.3-flash → DS-v4.1-Flash` | `Cap=1/3` 全面领先：`cooperative CoVoI=2.038`（超 `JG+DP 1.578` 达 **`+0.460`**，`SC-Naor 1.054`）；`evasive CoVoI=0.727`（超 `JG+DP 0.368` 达 **`+0.359`**，`Cap=2/2 3.554` 第一）；`verbose_hedged` `3.542 / 0.060`（超 `SC-Naor -0.927`） | **核心分析节必放（§5 鲁棒性与在线软门控增益）** | [e1_4_strong_personas.md](05_e1_4_user_personas/e1_4_strong_personas.md) |
+| `05` | **`E1-4` 跨家族用户风格压测（弱 8B 前端）** | 揭示弱 8B 模型面对冗长/回避自然语言回复时的 Stage-2 信号崩塌机制 | `ContractNLI` 欠明项；`glm-5.3-flash → Qwen3-8B` | `cooperative → verbose_hedged → evasive`：`PostAcc` 从 `52.7%` 腰斩至 `26.0%`，`FPR` 翻倍至 `13.1%`，$\eta_{\mathrm{ovr}}$ 跌至 `10.8%`；`CoVoI` 仍将队列压在 `0.43–0.70`（vs `SC-Naor 4.47–4.91`） | **分析节对比 / 附录** | [e1_4_user_personas.md](05_e1_4_user_personas/e1_4_user_personas.md) |
+| `04` | **`E1-3` 小前端 `Qwen3-8B` 公开域泛化** | 测试极弱 8B 模型作为前端时的能力下界与 HEB 自适应表现 | `MediQ (240)` + `ContractNLI (360)`；`Qwen3-8B → DS-V3.2` | `MediQ Cap=2/2 CoVoI=3.575`（`rework Cap=2/2 2.825` 均第一名）；`ContractNLI Cap=2/2 4.442`、`Cap=1/3 -0.849`（优于 `KL-PBD+ -0.894`、`SC-Naor -1.364`）；刻画极弱前端在 `shared_handoff` 下的下界 | **分析节（能力下界）或附录** | [e1_3_qwen8b_public.md](04_e1_3_qwen8b_public/e1_3_qwen8b_public.md) |
+| `00` | **历史只读 IJCAI 冻结快照** | 保留上游 `Qwen3.5-35B`/`DS-V3.2` 冻结轨迹与 Prop. 5B 理论验证数据（非当前 ACL 口径） | `MediQ` / `ContractNLI` / `v1`–`v3` 冻结副本 | 仅作上游冻结输入与 `Prop. 5B` 理论曲线数据源；ACL 主表与分析统一使用 `01` 刷新后的统一 `CoVoI` 指标 | **仅作只读数据源** | [00_ijcai2027_frozen_core/README.md](00_ijcai2027_frozen_core/README.md) |
 
 ---
 
-## 二、各目录文件详情
+## 二、20-Cell 组件消融与 $\kappa$ 敏感性核心摘要（详见 `01/covoi_ablation_and_kappa.md`）
 
-### `00_ijcai2027_frozen_core/` — 冻结基线与历史核心结果（只读副本）
-- [README.md](00_ijcai2027_frozen_core/README.md) / [LICENSE_AND_ATTRIBUTION.md](00_ijcai2027_frozen_core/LICENSE_AND_ATTRIBUTION.md)
-- 核心评测 JSON：`paper_v2_upgrades.json`、`paper_v3_polish.json`、`contractnli_triage_eval.json`、`public_tri_metrics.json`、`preregistered_blind_eval.json`、`reviewer_hardening_suite.json`、`prop5_paradox_audit.json`、`zero_touch_holdout.json` 等。
+| 消融配置 | 20-Cell Mean $U\uparrow$ | Wins vs Best Ext | Mean $\Delta$Ext$\uparrow$ | Worst Regret$\downarrow$ |
+| --- | ---: | ---: | ---: | ---: |
+| **`CoVoI`（统一主方法, $\kappa=8$）** | **3.515** | 9/20 | **+0.051** | **0.144** |
+| `w/o HEB` (Raw 2D) | 3.468 | 11/20 | +0.004 | 0.380 |
+| `w/o Online Prop. 5B Guard` | 3.407 | 7/20 | -0.057 | 0.529 |
+| `w/o Online Self-Branch Pi` | 3.497 | 9/20 | +0.033 | 0.232 |
+| `w/o Online & HEB` | 3.329 | 5/20 | -0.136 | 0.774 |
 
-### `01_acl_0api_diagnostics/` — Issue #34 零成本离线深度诊断（`E0-1`..`E0-5`）
-- [acl_0api_report.md](01_acl_0api_diagnostics/acl_0api_report.md) / [acl_0api_suite.json](01_acl_0api_diagnostics/acl_0api_suite.json)
-- 包含：12 列安全/误转/队列/Token 拆解表（`E0-1`）、风险不对称度 $|R_-|/R_+ \in \{1.0, 1.5, 2.0, 3.0\}$ 与等待惩罚 $\gamma \in \{0.4, 0.85, 1.5\}$ 敏感性扫描（`E0-2`）、4 种非平稳突发到达流重演（`E0-3`）、5 底座模型跨骨干 `CoVoI-Guard` 审计（`E0-4`）、定性案例提取（`E0-5`）。
-
-### `02_e1_1_queue_cot/` — Issue #35 `E1-1` Queue-Aware CoT 基线
-- [e1_1_queue_cot.md](02_e1_1_queue_cot/e1_1_queue_cot.md) / [e1_1_queue_cot.json](02_e1_1_queue_cot/e1_1_queue_cot.json) / [e1_1_budget.json](02_e1_1_queue_cot/e1_1_budget.json)
-- 实耗 `¥3.0562`，8 条 `(Domain × Cap × Model)` 轨迹解析率全部 `100.0%`，强有力地证明显式队列 Prompt 无法替代 Bellman 影子价格。
-
-### `03_e1_2_sharc/` — Issue #35 `E1-2` ShARC 公共政策多轮澄清
-- [e1_2_sharc_eval.md](03_e1_2_sharc/e1_2_sharc_eval.md) / [e1_2_sharc_eval.json](03_e1_2_sharc/e1_2_sharc_eval.json) / [e1_2_pilot.json](03_e1_2_sharc/e1_2_pilot.json)
-- 数据清单：[manifests/sharc_triage_manifest.json](manifests/sharc_triage_manifest.json)（`cal=60` / 25 trees, `test=240` / 102 trees，0 重叠、0 泄露）。
-
-### `04_e1_3_qwen8b_public/` — Issue #35 `E1-3` `Qwen/Qwen3-8B` 公开域前端泛化
-- [e1_3_qwen8b_public.md](04_e1_3_qwen8b_public/e1_3_qwen8b_public.md) / [e1_3_qwen8b_public.json](04_e1_3_qwen8b_public/e1_3_qwen8b_public.json)
-- 覆盖 `MediQ-Test-Disjoint (240)` 与 `ContractNLI-Triage (360)`，实耗 `¥0.5420`，全量解析率 `100.0%`。
-
-### `05_e1_4_user_personas/` — Issue #35 `E1-4` & `E1-4-Strong` 跨家族用户 Persona 压测
-- 强前端对照（推荐主分析）：[e1_4_strong_personas.md](05_e1_4_user_personas/e1_4_strong_personas.md) / [e1_4_strong_personas.json](05_e1_4_user_personas/e1_4_strong_personas.json)
-- 弱 8B 前端对照：[e1_4_user_personas.md](05_e1_4_user_personas/e1_4_user_personas.md) / [e1_4_user_personas.json](05_e1_4_user_personas/e1_4_user_personas.json)
-- 均基于 `glm-5.3-flash` 生成的 `cooperative`、`verbose_hedged`、`evasive` 三类真实自然语言回复，对比展示“自然语言风格退化如何影响 Stage-2 信号以及耦合 DP 如何防止队列失控”。
-
-### `06_e1_5_taubench/` — Issue #35 Phase 2 `E1-5` τ-bench 零售客服政策分诊
-- [e1_5_taubench_eval.md](06_e1_5_taubench/e1_5_taubench_eval.md) / [e1_5_taubench_eval.json](06_e1_5_taubench/e1_5_taubench_eval.json) / [e1_5_pilot.json](06_e1_5_taubench/e1_5_pilot.json)
-- 数据清单：[manifests/taubench_triage_manifest.json](manifests/taubench_triage_manifest.json)（`cal=60` / 40 users, `test=240` / 148 users，0 用户重叠、0 触发词泄露）。
+- **$\kappa$ 平滑稳定性**：$\kappa \in \{2, 4, 8, 16, 32\}$ 对应 20-cell 均值分别为 `3.470 / 3.499 / 3.515 / 3.535 / 3.517`，在 $\kappa \in [4, 16]$ 区间全面优于所有消融变体。
 
 ---
 
 ## 三、推荐的 ACL 8 页正文“黄金组合”
 
-如果希望 8 页正文叙事最聚焦、最强有力，建议采用以下组合：
-1. **4 域主实验矩阵（Main Table）**：`MediQ`（医疗）+ `ContractNLI`（法律）+ **`ShARC`（公共政策，Setup B）** + **`τ-bench Retail`（零售客服，Setup A & B）**；并在 `MediQ` / `ContractNLI` 中直接并列 **`E1-1` Queue-Aware CoT** 形成正面动机碾压。
-2. **深度机制与鲁棒性验证（Section 5 + Figs）**：
-   - `E0-1`（安全/误转/Lazy Token 2.2x–2.7x 加速拆解）
-   - `E0-2`（风险不对称度 $|R_-|/R_+$ 与排队惩罚 $\gamma$ 敏感性）+ `E0-3`（突发非平稳流）
-   - **`E1-4-Strong` + `E1-4`（跨家族 `glm-5.3-flash` 三种用户风格对比）**：直观展示自然语言冗余/回避如何拉低 Stage-2 信号，以及强/弱前端的鲁棒性差异。
-3. **能力下界与诚实局限（Section 6 / Appendix）**：`E1-3` + `E1-2 Setup A`（弱 8B 前端与小样本 2D/1D 分桶方差权衡）+ `E0-4`（5 底座跨模型 `CoVoI-Guard` 审计）+ `E0-5`（定性案例）。
+1. **4 域主实验矩阵（Main Table）**：`MediQ`（医疗 `Cap=2/2: 4.246, Cap=1/3: 3.548`）+ `ContractNLI`（法律 `Cap=2/2: 4.452, Cap=1/3: 2.947`）+ **`ShARC`（公共政策 Setup B: `3.762 / 2.290`）** + **`τ-bench Retail`（零售客服 Setup A & B: `5.919 / 5.461`）**；并列 **`E1-1` Queue-Aware CoT**（`ContractNLI Q=17.01, U=-2.552`）形成正面动机对比。
+2. **深度机制、消融与鲁棒性验证（Section 5 + Fig 3 & Fig 4）**：
+   - `E0-1`（安全/误转/Lazy Token `2.18x–2.70x` 加速拆解）与 `E0-2`/`E0-3`（$|R_-|/R_+$、$c_{\mathrm{ask}}$ 与 4 种非平稳突发流）；
+   - **`covoi_ablation_and_kappa`**（20-cell 组件消融 + $\kappa \in [2,32]$ + $N_{\mathrm{cal}} \in [20,60]$ 缩放）；
+   - **`E1-4-Strong` + `E1-4`**（`glm-5.3-flash` 三风格用户压测，统一 `CoVoI` 在 `cooperative / evasive` 拥塞下净胜所有外部基线 `+0.460` / `+0.359`）。
+3. **能力下界与诚实局限（Section 6 / Appendix）**：`E1-3` + `E1-2 Setup A`（弱 8B 前端能力下界）、`E0-4`（5 底座高误报流增益 `+0.241..+0.698`）、`E0-5`（Verbatim 定性案例）。

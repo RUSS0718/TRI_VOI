@@ -1,0 +1,21 @@
+\begin{table}[t]\centering\fontsize{7.6}{9.4}\selectfont\setlength{\tabcolsep}{4.0pt}
+\caption{20-cell component ablation and HEB shrinkage prior strength ($\kappa$) sensitivity across 4 Public Domains, 3 Personas, and 4 High-FPR Stress Suites.}
+\label{tab:supp_ablation_kappa}
+\begin{tabular}{@{}l|cccc@{}}
+\toprule
+\textbf{Configuration} & Mean $U\uparrow$ & Wins vs.\ Ext. & Mean $\Delta$Ext$\uparrow$ & Worst Regret$\downarrow$ \\
+\midrule
+\rowcolor{covoirow}\textbf{CoVoI (Unified, $\kappa=8$)} & 3.515 & 9/20 & +0.051 & 0.144 \\
+w/o HEB (Raw 2D) & 3.468 & 11/20 & +0.004 & 0.380 \\
+w/o Online Prop.\ 5B Guard & 3.407 & 7/20 & -0.057 & 0.529 \\
+w/o Online Self-Branch $\pi$ & 3.497 & 9/20 & +0.033 & 0.232 \\
+w/o Online \& HEB & 3.329 & 5/20 & -0.136 & 0.774 \\
+\midrule
+$\kappa=2$ & 3.470 & 8/20 & +0.005 & 0.348 \\
+$\kappa=4$ & 3.499 & 10/20 & +0.035 & 0.316 \\
+$\kappa=8$ (default) & 3.515 & 9/20 & +0.051 & 0.144 \\
+$\kappa=16$ & 3.535 & 9/20 & +0.070 & 0.131 \\
+$\kappa=32$ & 3.517 & 9/20 & +0.053 & 0.372 \\
+\bottomrule
+\end{tabular}
+\end{table}
