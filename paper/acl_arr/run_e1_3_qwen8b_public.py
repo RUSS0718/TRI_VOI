@@ -5,7 +5,7 @@ Probes `Qwen/Qwen3-8B` via SiliconFlow (`acl_llm_client.call_acl_llm`) on:
   2. `data/contractnli_triage_manifest.json` (60 cal + 300 test = 360 items)
 
 Pairs each saved trajectory against frozen `anonymized_release/trajectories/*__deepseek.json`
-and evaluates all 8 Oracle-Free baselines + CoVoI-Merged + CoVoI-Guard + CoVoI-Full across
+and evaluates all Oracle-Free baselines and unified `CoVoI` across
 Protocols I-III and Cap=2/2 & Cap=1/3 under exact periodic-drain selective feedback.
 """
 
@@ -26,19 +26,13 @@ if str(ACL_DIR) not in sys.path:
 
 from acl_llm_client import ACLBudgetTracker, call_acl_llm
 from controller import HeldOutCalibrator, build_real_specialist_token_maps, parse_json_obj_with_status
+from covoi_unified import EXACT_STATIC_SIM as EXACT_SIM, UNIFIED_COVOI_SIM, make_heb_calibrator
 from probe_profiles import assemble_probed_record, build_wave_a_specs, build_wave_b_specs
-from run_acl_0api_suite import (
-    EXACT_S2OFF_SIM,
-    EXACT_SIM,
-    _clone_1d_merged,
-    _real_spec_maps,
-    _run_method_exact,
-    estimate_oob_guard_local,
-    select_granularity_oof_local,
-)
+from run_acl_0api_suite import _real_spec_maps, _run_method_exact
 
 RES_DIR = ACL_DIR / "results"
 TRAJ_DIR = RES_DIR / "trajectories"
+OUT_DIR = ACL_DIR / "all_experiments" / "04_e1_3_qwen8b_public"
 REL_TRAJ_DIR = ROOT_DIR / "anonymized_release" / "trajectories"
 DATA_DIR = ROOT_DIR / "data"
 
@@ -58,14 +52,13 @@ DOMAINS = [
     ),
 ]
 
-EVAL_METHODS = [
+EXT_METHODS = [
     ("Direct-ACT", "Direct-ACT"),
     ("KL-PBD+", "KL-PBD+ (Warm, 2C)"),
     ("NetVoI+DP", "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)"),
     ("SC-Naor (5C)", "Tri-VoI-L2D"),
     ("Joint-Greedy+DP", "Joint-Greedy+MDP (2C-Self)"),
     ("Cascade+DP", "Calibrated-Cascade+MDP (2C-Self)"),
-    ("CoVoI", "Tri-VoI-MDP (Deploy-Self)"),
 ]
 
 PROTOCOLS = [
@@ -211,19 +204,17 @@ def _eval_domain(
     ds_cal: List[Dict[str, Any]],
     ds_test: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    rok_cal, _ = _real_spec_maps(ds_cal)
     rok, rgr = _real_spec_maps(ds_test)
     rtok, rtok_u = build_real_specialist_token_maps(ds_test)
     cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
-    mcp, mtp = _clone_1d_merged(cp), _clone_1d_merged(tp)
-    cb1 = HeldOutCalibrator(mcp, stratify_post_clear=False)
+    cb_heb = make_heb_calibrator(cp, kappa=8.0)
 
     out: Dict[str, Any] = {}
     for pkey, proto in PROTOCOLS:
         out[pkey] = {}
         for rlbl, cap, di in CAP_REGIMES:
             cell: Dict[str, Any] = {}
-            for disp, mkey in EVAL_METHODS:
+            for disp, mkey in EXT_METHODS:
                 met, _ = _run_method_exact(
                     mkey,
                     tp,
@@ -243,41 +234,10 @@ def _eval_domain(
                 )
                 cell[disp] = met
 
-            met_1d, _ = _run_method_exact(
-                "Tri-VoI-MDP (Deploy-Self)",
-                mtp,
-                cb1,
-                mcp,
-                cap=cap,
-                di=di,
-                c_ask=1.5,
-                gamma_queue=0.85,
-                delayed_feedback=True,
-                real_ok=rok,
-                protocol=proto,
-                real_ok_uncl=rgr,
-                real_tok=rtok,
-                real_tok_uncl=rtok_u,
-                sim_fn=EXACT_SIM,
-            )
-            cell["CoVoI-Merged"] = met_1d
-
-            guard_2d = estimate_oob_guard_local(
-                cp,
-                cap=cap,
-                di=di,
-                c_ask=1.5,
-                gamma_queue=0.85,
-                real_ok_cal=rok_cal,
-                sim_main=EXACT_SIM,
-                sim_s2off=EXACT_S2OFF_SIM,
-                k_folds=5,
-                n_boot_per_fold=10,
-            )
-            met_g, _ = _run_method_exact(
+            met_cov, _ = _run_method_exact(
                 "Tri-VoI-MDP (Deploy-Self)",
                 tp,
-                cb2,
+                cb_heb,
                 cp,
                 cap=cap,
                 di=di,
@@ -289,65 +249,14 @@ def _eval_domain(
                 real_ok_uncl=rgr,
                 real_tok=rtok,
                 real_tok_uncl=rtok_u,
-                sim_fn=EXACT_S2OFF_SIM if guard_2d["trigger"] else EXACT_SIM,
+                sim_fn=UNIFIED_COVOI_SIM,
             )
-            met_g["guard_triggered"] = guard_2d["trigger"]
-            met_g["oob_s2_mean"] = guard_2d["oob_s2_mean"]
-            cell["CoVoI-Guard"] = met_g
-
-            oof_g = select_granularity_oof_local(
-                cp,
-                cap=cap,
-                di=di,
-                c_ask=1.5,
-                gamma_queue=0.85,
-                real_ok_cal=rok_cal,
-                sim_fn=EXACT_SIM,
-                k_folds=5,
-                n_boot_per_fold=2,
-            )
-            use_cp, use_tp, use_cb = (cp, tp, cb2) if oof_g["pick"] == "2D" else (mcp, mtp, cb1)
-            guard_full = estimate_oob_guard_local(
-                use_cp,
-                cap=cap,
-                di=di,
-                c_ask=1.5,
-                gamma_queue=0.85,
-                real_ok_cal=rok_cal,
-                sim_main=EXACT_SIM,
-                sim_s2off=EXACT_S2OFF_SIM,
-                k_folds=5,
-                n_boot_per_fold=10,
-            )
-            met_f, _ = _run_method_exact(
-                "Tri-VoI-MDP (Deploy-Self)",
-                use_tp,
-                use_cb,
-                use_cp,
-                cap=cap,
-                di=di,
-                c_ask=1.5,
-                gamma_queue=0.85,
-                delayed_feedback=True,
-                real_ok=rok,
-                protocol=proto,
-                real_ok_uncl=rgr,
-                real_tok=rtok,
-                real_tok_uncl=rtok_u,
-                sim_fn=EXACT_S2OFF_SIM if guard_full["trigger"] else EXACT_SIM,
-            )
-            met_f["pick"] = oof_g["pick"]
-            met_f["oof_diff"] = oof_g["oof_diff"]
-            met_f["guard_triggered"] = guard_full["trigger"]
-            met_f["oob_s2_mean"] = guard_full["oob_s2_mean"]
-            cell["CoVoI-Full"] = met_f
+            cell["CoVoI"] = met_cov
 
             out[pkey][rlbl] = cell
             print(
                 f"  [{dname}] {proto[:6]} {rlbl} | "
-                f"CoVoI={cell['CoVoI']['mean_utility']:.3f} "
-                f"Guard={cell['CoVoI-Guard']['mean_utility']:.3f}(trig={guard_2d['trigger']}) "
-                f"Full={cell['CoVoI-Full']['mean_utility']:.3f}(pick={oof_g['pick']}) | "
+                f"CoVoI={cell['CoVoI']['mean_utility']:.3f} | "
                 f"KL-PBD+={cell['KL-PBD+']['mean_utility']:.3f} "
                 f"NetVoI+DP={cell['NetVoI+DP']['mean_utility']:.3f} "
                 f"SC-Naor={cell['SC-Naor (5C)']['mean_utility']:.3f}",
@@ -381,7 +290,7 @@ def _render_md(data: Dict[str, Any]) -> str:
         "| Domain | Protocol | Regime | Method | Util | Acc % | Miss % | Ask % | Defer % | Avg Q |",
         "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ])
-    disp_order = [d for d, _ in EVAL_METHODS] + ["CoVoI-Merged", "CoVoI-Guard", "CoVoI-Full"]
+    disp_order = [d for d, _ in EXT_METHODS] + ["CoVoI"]
     for dname, pmap in data["domains"].items():
         for pkey, _ in PROTOCOLS:
             for rlbl, _, _ in CAP_REGIMES:
@@ -405,8 +314,9 @@ def main() -> None:
     args = parser.parse_args()
 
     RES_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     TRAJ_DIR.mkdir(parents=True, exist_ok=True)
-    tracker = ACLBudgetTracker(max_budget_rmb=float(args.max_budget_rmb), state_path=RES_DIR / "e1_3_budget.json")
+    tracker = ACLBudgetTracker(max_budget_rmb=float(args.max_budget_rmb), state_path=OUT_DIR / "e1_3_budget.json")
 
     probe_quality: Dict[str, Any] = {}
     domains_eval: Dict[str, Any] = {}
@@ -449,8 +359,8 @@ def main() -> None:
         )
 
     out_payload = {"probe_quality": probe_quality, "domains": domains_eval, "budget": tracker.snapshot()}
-    json_path = RES_DIR / "e1_3_qwen8b_public.json"
-    md_path = RES_DIR / "e1_3_qwen8b_public.md"
+    json_path = OUT_DIR / "e1_3_qwen8b_public.json"
+    md_path = OUT_DIR / "e1_3_qwen8b_public.md"
     json_path.write_text(json.dumps(out_payload, indent=2), encoding="utf-8")
     md_path.write_text(_render_md(out_payload), encoding="utf-8")
     print(f"\nSaved {json_path} & {md_path} | {'RMB %.4f' % tracker.snapshot()['estimated_rmb']}", flush=True)

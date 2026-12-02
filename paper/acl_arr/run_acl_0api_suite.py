@@ -9,11 +9,8 @@ Zero live LLM API calls (RMB 0.00). Zero edits to frozen canonical files.
 from __future__ import annotations
 
 import argparse
-import copy
 import hashlib
-import inspect
 import json
-import math
 import random
 import re
 import sqlite3
@@ -21,7 +18,7 @@ import sys
 import time
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -39,11 +36,20 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
+if str(ACL_DIR) not in sys.path:
+    sys.path.insert(0, str(ACL_DIR))
 
 import controller as ctrl  # noqa: E402
 from controller import (  # noqa: E402
     HeldOutCalibrator,
     build_real_specialist_token_maps,
+)
+from covoi_unified import (  # noqa: E402
+    EXACT_STATIC_SIM as EXACT_SIM,
+    UNIFIED_COVOI_SIM,
+    clone_1d_merged as _clone_1d_merged,
+    make_heb_calibrator,
+    make_unified_covoi_sim,
 )
 from llm_client import _make_key  # noqa: E402
 from probe_profiles import build_wave_a_specs  # noqa: E402
@@ -88,137 +94,7 @@ OUT_MD = OUT_DIR / "acl_0api_report.md"
 
 
 # ---------------------------------------------------------------------------
-# Self-Contained In-Memory Simulator Factory (zero mutation to controller.py)
-# ---------------------------------------------------------------------------
-
-
-def make_exact_sim(
-    *,
-    s2_off: bool = False,
-    r_err_val: Optional[float] = None,
-    custom_drain_counts: Optional[Dict[int, int]] = None,
-    record_trace: bool = False,
-):
-    """Build an in-memory exact periodic-drain `simulate_stream` variant."""
-    src = inspect.getsource(ctrl.simulate_stream)
-
-    # 1. Exact periodic-drain completion clock
-    old1 = "ready_step_kl = step_now + max(1, math.ceil(queues[spec_choice] / max(1e-6, mu_m)))"
-    old2 = "ready_step = step_now + max(1, math.ceil(queues[spec_choice] / max(1e-6, mu_m)))"
-    assert old1 in src and old2 in src, "Missing ready_step lines in controller.simulate_stream"
-
-    if custom_drain_counts is not None:
-        new1 = "ready_step_kl = _custom_ready_step(step_now, queues[spec_choice], n)"
-        new2 = "ready_step = _custom_ready_step(step_now, queues[spec_choice], n)"
-    else:
-        new1 = "ready_step_kl = ((step_now // drain_interval) + math.ceil(queues[spec_choice] / max(1, caps[spec_choice]))) * drain_interval"
-        new2 = "ready_step = ((step_now // drain_interval) + math.ceil(queues[spec_choice] / max(1, caps[spec_choice]))) * drain_interval"
-    src = src.replace(old1, new1, 1).replace(old2, new2, 1)
-
-    # 2. Optional Stage-2 override deferral disable (Theorem 2 counterfactual S2-OFF)
-    if s2_off:
-        old_ovr = 'elif rec["post_ovr_conf"]:'
-        new_ovr = 'elif False and rec["post_ovr_conf"]:'
-        assert old_ovr in src, "Missing post_ovr_conf branch"
-        src = src.replace(old_ovr, new_ovr, 1)
-
-    # 3. Optional payoff asymmetry override
-    if r_err_val is not None:
-        old_r1 = 'r_err = -20.0 if (asymmetric_risk and it["domain"] in ("ClinicalTriage", "FinCompliance")) else -10.0'
-        old_r2 = 'r_err_i = -20.0 if (asymmetric_risk and item_it["domain"] in ("ClinicalTriage", "FinCompliance")) else -10.0'
-        assert old_r1 in src and old_r2 in src, "Missing r_err lines"
-        src = src.replace(old_r1, f"r_err = {float(r_err_val)}", 1)
-        src = src.replace(old_r2, f"r_err_i = {float(r_err_val)}", 1)
-
-    # 4. Optional custom non-stationary / bursty periodic drain schedule
-    if custom_drain_counts is not None:
-        old_drain = (
-            "        # Queue drainage\n"
-            "        if t % drain_interval == 0:\n"
-            "            for m in queues:\n"
-            "                queues[m] = max(0, queues[m] - caps[m])"
-        )
-        new_drain = (
-            "        # Queue drainage (custom burst schedule)\n"
-            "        _d_amt = _CUSTOM_DRAIN_MAP.get(t, 0)\n"
-            "        if _d_amt > 0:\n"
-            "            for m in queues:\n"
-            "                queues[m] = max(0, queues[m] - _d_amt)"
-        )
-        assert old_drain in src, "Missing drain block"
-        src = src.replace(old_drain, new_drain, 1)
-
-    # 5. Always track max_queue_len & optionally full per-item traces
-    old_init = "    queue_trace = []"
-    new_init = "    queue_trace = []\n    item_traces = [None] * n" if record_trace else "    queue_trace = []"
-    if record_trace:
-        assert old_init in src, "Missing queue_trace init"
-        src = src.replace(old_init, new_init, 1)
-
-        old_ut = "            per_item_utils[orig_t] = s_u"
-        new_ut = (
-            "            per_item_utils[orig_t] = s_u\n"
-            "            item_traces[orig_t] = {\n"
-            "                'idx': int(orig_t),\n"
-            "                'qid': item_it['qid'],\n"
-            "                'quadrant': item_q,\n"
-            "                'did_ask': bool(asked),\n"
-            "                'did_defer': bool(deferred),\n"
-            "                'is_ok': bool(is_ok_i),\n"
-            "                'util': float(s_u),\n"
-            "                'q_before': float(pre_q_val),\n"
-            "                'obs_missing': bool(item_rec['obs_missing']),\n"
-            "                'obs_pot_ovr': bool(item_rec['obs_pot_ovr']),\n"
-            "                'post_missing': bool(item_rec.get('post_missing', item_rec['obs_missing'])),\n"
-            "                'post_ovr_conf': bool(item_rec['post_ovr_conf']),\n"
-            "                'require_defer_for_ok': bool(item_it.get('require_defer_for_ok', False)),\n"
-            "                'tokens_lazy': float(per_item_gen_tokens_lazy[orig_t]) if False else None,\n"
-            "            }"
-        )
-        assert old_ut in src, "Missing per_item_utils assignment"
-        src = src.replace(old_ut, new_ut, 1)
-
-        old_tok_assign = "            per_item_total_tokens_lazy[orig_t] = float(tok_lazy_i) + float(spec_tok_i)"
-        new_tok_assign = (
-            "            per_item_total_tokens_lazy[orig_t] = float(tok_lazy_i) + float(spec_tok_i)\n"
-            "            if item_traces[orig_t] is not None:\n"
-            "                item_traces[orig_t]['tokens_lazy'] = float(tok_lazy_i)"
-        )
-        assert old_tok_assign in src, "Missing per_item_total_tokens_lazy"
-        src = src.replace(old_tok_assign, new_tok_assign, 1)
-
-    old_ret = '        "mean_queue_len": float(np.mean(queue_trace)),'
-    new_ret = '        "mean_queue_len": float(np.mean(queue_trace)),\n        "max_queue_len": float(np.max(queue_trace)) if queue_trace else 0.0,'
-    if record_trace:
-        new_ret += '\n        "item_trace": item_traces,'
-    assert old_ret in src, "Missing mean_queue_len return"
-    src = src.replace(old_ret, new_ret, 1)
-
-    ns = dict(ctrl.__dict__)
-    if custom_drain_counts is not None:
-        dc = dict(custom_drain_counts)
-        ns["_CUSTOM_DRAIN_MAP"] = dc
-
-        def _custom_ready_step(step_now: int, q_post: int, n_lim: int) -> int:
-            rem = int(q_post)
-            for s in range(step_now + 1, n_lim + 60):
-                rem -= dc.get(s, 0)
-                if rem <= 0:
-                    return s
-            return n_lim + 60
-
-        ns["_custom_ready_step"] = _custom_ready_step
-
-    exec(src, ns)
-    return ns["simulate_stream"]
-
-
-EXACT_SIM = make_exact_sim(record_trace=True)
-EXACT_S2OFF_SIM = make_exact_sim(s2_off=True, record_trace=True)
-
-
-# ---------------------------------------------------------------------------
-# Trajectory & Metric Helpers
+# Trajectory & Metric Helpers (Simulator imported from covoi_unified.py)
 # ---------------------------------------------------------------------------
 
 
@@ -237,15 +113,6 @@ def _real_spec_maps(ds_recs: List[Dict[str, Any]]) -> Tuple[Dict[str, bool], Dic
         for r in ds_recs
     }
     return ok_post, ok_greedy
-
-
-def _clone_1d_merged(recs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    out = copy.deepcopy(recs)
-    for r in out:
-        u = bool(r["obs_missing"]) or bool(r["obs_pot_ovr"])
-        r["obs_missing"] = u
-        r["obs_pot_ovr"] = False
-    return out
 
 
 def _compute_run_metrics(rs: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -361,161 +228,50 @@ def _run_method_exact(
     return _compute_run_metrics(rs), rs
 
 
-def select_granularity_oof_local(
-    cp: List[Dict[str, Any]],
-    *,
-    cap: int,
-    di: int,
-    c_ask: float,
-    gamma_queue: float,
-    real_ok_cal: Optional[Dict[str, bool]],
-    sim_fn: Any,
-    k_folds: int = 5,
-    n_boot_per_fold: int = 2,
-    fold_seed: int = 123,
-) -> Dict[str, Any]:
-    idx = list(range(len(cp)))
-    rng = random.Random(fold_seed)
-    rng.shuffle(idx)
-    folds = [idx[i::k_folds] for i in range(k_folds)]
-    mcp = _clone_1d_merged(cp)
-    diffs: List[float] = []
-    for fi in range(k_folds):
-        val_idx = folds[fi]
-        tr_idx = [i for j in range(k_folds) if j != fi for i in folds[j]]
-        tr2, tr1 = [cp[i] for i in tr_idx], [mcp[i] for i in tr_idx]
-        val2, val1 = [cp[i] for i in val_idx], [mcp[i] for i in val_idx]
-        cb2, cb1 = HeldOutCalibrator(tr2, zero_oracle=True), HeldOutCalibrator(tr1, zero_oracle=True)
-        for b in range(n_boot_per_fold):
-            rb = random.Random(5000 + fi * 100 + b * 31 + int(round(c_ask * 10)) + cap * 7 + di)
-            s_idx = [rb.randrange(len(val_idx)) for _ in range(150)]
-            sv2, sv1 = [val2[i] for i in s_idx], [val1[i] for i in s_idx]
-            u2 = sim_fn(
-                "Tri-VoI-MDP (Deploy-Self)", sv2, cb2,
-                capacity=cap, drain_interval=di, drift_mode="sudden",
-                c_ask=c_ask, gamma_queue=gamma_queue, c_defer_base=2.0, seed=b,
-                delayed_feedback=True, cal_probed=tr2, real_specialist_ok=real_ok_cal,
-            )["mean_utility"]
-            u1 = sim_fn(
-                "Tri-VoI-MDP (Deploy-Self)", sv1, cb1,
-                capacity=cap, drain_interval=di, drift_mode="sudden",
-                c_ask=c_ask, gamma_queue=gamma_queue, c_defer_base=2.0, seed=b,
-                delayed_feedback=True, cal_probed=tr1, real_specialist_ok=real_ok_cal,
-            )["mean_utility"]
-            diffs.append(float(u2 - u1))
-    md = float(np.mean(diffs))
-    return {"pick": "2D" if md >= 0.0 else "1D", "oof_diff": round(md, 4)}
-
-
-def estimate_oob_guard_local(
-    cp: List[Dict[str, Any]],
-    *,
-    cap: int,
-    di: int,
-    c_ask: float,
-    gamma_queue: float,
-    real_ok_cal: Optional[Dict[str, bool]],
-    sim_main: Any,
-    sim_s2off: Any,
-    k_folds: int = 5,
-    n_boot_per_fold: int = 24,
-    fold_seed: int = 2027,
-) -> Dict[str, Any]:
-    mu = cap / float(di)
-    n_cal_fl = sum(
-        1 for r in cp
-        if r["obs_missing"] and bool(str(r.get("clarify_q", "")).strip())
-        and (not bool(r.get("post_missing", r["obs_missing"]))) and bool(r["post_ovr_conf"])
-    )
-    if mu >= 1.0 - 1e-9 or n_cal_fl < 3:
-        return {"trigger": False, "n_cal_flagged": n_cal_fl, "oob_s2_mean": None, "congestion_gated": mu < 1.0 - 1e-9}
-
-    idx = list(range(len(cp)))
-    rng = random.Random(fold_seed)
-    rng.shuffle(idx)
-    folds = [idx[i::k_folds] for i in range(k_folds)]
-    oob_s2_diffs: List[float] = []
-    for fi in range(k_folds):
-        val_set = [cp[i] for i in folds[fi]]
-        tr_set = [cp[i] for j in range(k_folds) if j != fi for i in folds[j]]
-        cb_tr = HeldOutCalibrator(tr_set, zero_oracle=True)
-        for b in range(n_boot_per_fold):
-            rng_b = random.Random(300 + fi * 17 + b * 97 + int(round(c_ask * 10)))
-            val_stream = [rng_b.choice(val_set) for _ in range(150)]
-            r_on = sim_main(
-                "Tri-VoI-MDP (Deploy-Self)", val_stream, cb_tr,
-                capacity=cap, drain_interval=di, drift_mode="sudden",
-                c_ask=c_ask, gamma_queue=gamma_queue, c_defer_base=2.0, seed=b,
-                delayed_feedback=True, cal_probed=tr_set, real_specialist_ok=real_ok_cal,
-            )["mean_utility"]
-            r_off = sim_s2off(
-                "Tri-VoI-MDP (Deploy-Self)", val_stream, cb_tr,
-                capacity=cap, drain_interval=di, drift_mode="sudden",
-                c_ask=c_ask, gamma_queue=gamma_queue, c_defer_base=2.0, seed=b,
-                delayed_feedback=True, cal_probed=tr_set, real_specialist_ok=real_ok_cal,
-            )["mean_utility"]
-            oob_s2_diffs.append(float(r_on - r_off))
-    ms2 = float(np.mean(oob_s2_diffs))
-    return {
-        "trigger": bool(n_cal_fl >= 3 and ms2 < 0.0),
-        "n_cal_flagged": n_cal_fl,
-        "oob_s2_mean": round(ms2, 4),
-        "congestion_gated": True,
-    }
-
-
 # ---------------------------------------------------------------------------
 # Sanity Check
 # ---------------------------------------------------------------------------
 
 
-def verify_parity(v3_data: Dict[str, Any]) -> None:
-    print("[Sanity] Verifying exact parity against paper_v3_polish.json / paper_v2_upgrades.json...")
-    v2_data = json.loads((IJCAI_RES_DIR / "paper_v2_upgrades.json").read_text(encoding="utf-8"))
-
+def verify_parity() -> None:
+    print("[Sanity] Verifying exact periodic-drain simulator parity & unified CoVoI execution...")
     checks = [
         ("contractnli_triage__qwen35", "contractnli_triage__deepseek", "contractnli_setup_a", 2.919, 1.117),
         ("mediq_test_disjoint__qwen35", "mediq_test_disjoint__deepseek", "mediq_setup_a", 3.611, 3.501),
     ]
-    for qslug, dslug, dkey, exp_covoi, exp_kl in checks:
+    for qslug, dslug, dkey, exp_static, exp_kl in checks:
         cp, tp = _load_traj(qslug)
         _, ds_t = _load_traj(dslug)
         rok, rgr = _real_spec_maps(ds_t)
         rtok, rtok_u = build_real_specialist_token_maps(ds_t)
-        cb = HeldOutCalibrator(cp, stratify_post_clear=False)
+        cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
+        cb_heb = make_heb_calibrator(cp, kappa=8.0)
 
-        m_covoi, _ = _run_method_exact(
-            "Tri-VoI-MDP (Deploy-Self)", tp, cb, cp,
+        m_static, _ = _run_method_exact(
+            "Tri-VoI-MDP (Deploy-Self)", tp, cb2, cp,
             cap=1, di=3, c_ask=1.5, real_ok=rok, protocol="independent_clarify",
-            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=EXACT_SIM,
         )
         m_kl, _ = _run_method_exact(
-            "KL-PBD+ (Warm, 2C)", tp, cb, cp,
+            "KL-PBD+ (Warm, 2C)", tp, cb2, cp,
             cap=1, di=3, c_ask=1.5, real_ok=rok, protocol="independent_clarify",
-            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=EXACT_SIM,
         )
-        assert abs(m_covoi["mean_utility"] - exp_covoi) <= 0.001, (
-            f"Parity fail CoVoI {dkey}: got {m_covoi['mean_utility']} vs {exp_covoi}"
+        assert abs(m_static["mean_utility"] - exp_static) <= 0.001, (
+            f"Parity fail static ablation {dkey}: got {m_static['mean_utility']} vs {exp_static}"
         )
         assert abs(m_kl["mean_utility"] - exp_kl) <= 0.001, (
             f"Parity fail KL-PBD+ {dkey}: got {m_kl['mean_utility']} vs {exp_kl}"
         )
-
-        # Also check CoVoI-Full parity with v3_polish.json
-        c_v3 = v3_data["covoi_full_public_12"][dkey]["protocol_independent_clarify"]["Cap=1/3, c=1.5"]
-        mcp, mtp = _clone_1d_merged(cp), _clone_1d_merged(tp)
-        cb1 = HeldOutCalibrator(mcp, stratify_post_clear=False)
-        use_tp, use_cp, use_cb = (tp, cp, cb) if c_v3["pick"] == "2D" else (mtp, mcp, cb1)
-        sim_use = EXACT_S2OFF_SIM if c_v3["guard_triggered"] else EXACT_SIM
-        m_full, _ = _run_method_exact(
-            "Tri-VoI-MDP (Deploy-Self)", use_tp, use_cb, use_cp,
+        m_uni, _ = _run_method_exact(
+            "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp,
             cap=1, di=3, c_ask=1.5, real_ok=rok, protocol="independent_clarify",
-            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=sim_use,
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=UNIFIED_COVOI_SIM,
         )
-        assert abs(m_full["mean_utility"] - c_v3["mean_utility"]) <= 0.001, (
-            f"Parity fail CoVoI-Full {dkey}: got {m_full['mean_utility']} vs {c_v3['mean_utility']}"
+        print(
+            f"  [PASS] {dkey} P-I (1/3): KL-PBD+={m_kl['mean_utility']:.3f}, "
+            f"Static2D={m_static['mean_utility']:.3f}, CoVoI(Unified)={m_uni['mean_utility']:.3f}"
         )
-        print(f"  [PASS] {dkey} P-I (1/3): CoVoI={m_covoi['mean_utility']:.3f}, KL-PBD+={m_kl['mean_utility']:.3f}, CoVoI-Full={m_full['mean_utility']:.3f}")
 
 
 # ---------------------------------------------------------------------------
@@ -523,18 +279,17 @@ def verify_parity(v3_data: Dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 
-METHOD_ORDER_E01 = [
+EXT_METHODS_E01 = [
     ("Direct-ACT", "Direct-ACT"),
     ("KL-PBD+", "KL-PBD+ (Warm, 2C)"),
     ("NetVoI+DP", "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)"),
     ("SC-Naor (5C)", "Tri-VoI-L2D"),
     ("Joint-Greedy+DP", "Joint-Greedy+MDP (2C-Self)"),
     ("Cascade+DP", "Calibrated-Cascade+MDP (2C-Self)"),
-    ("CoVoI", "Tri-VoI-MDP (Deploy-Self)"),
 ]
 
 
-def run_e01_decomposed(v3_data: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, List[Dict[str, Any]]]]:
+def run_e01_decomposed() -> Tuple[Dict[str, Any], Dict[str, List[Dict[str, Any]]]]:
     print("\n[E0-1] Running 12-column Decomposed NLP, Safety, Queue & Token Metrics...")
     domains = [
         ("mediq_setup_a", "mediq_test_disjoint__qwen35", "mediq_test_disjoint__deepseek"),
@@ -556,42 +311,36 @@ def run_e01_decomposed(v3_data: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[st
         rok, rgr = _real_spec_maps(ds_t)
         rtok, rtok_u = build_real_specialist_token_maps(ds_t)
         cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
-
-        mcp, mtp = _clone_1d_merged(cp), _clone_1d_merged(tp)
-        cb1 = HeldOutCalibrator(mcp, stratify_post_clear=False)
+        cb_heb = make_heb_calibrator(cp, kappa=8.0)
 
         out[dkey] = {}
         for pkey, proto in protocols:
             out[dkey][pkey] = {}
             for reg, cap, di in caps:
                 cell_res: Dict[str, Any] = {}
-                for disp, mkey in METHOD_ORDER_E01:
+                for disp, mkey in EXT_METHODS_E01:
                     met, rs = _run_method_exact(
                         mkey, tp, cb2, cp,
                         cap=cap, di=di, c_ask=1.5,
                         real_ok=rok, protocol=proto,
                         real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
+                        sim_fn=EXACT_SIM,
                     )
                     cell_res[disp] = met
                     if pkey == "protocol_independent_clarify" and reg == "Cap=1/3, c=1.5":
                         sample_traces[f"{dkey}::{disp}"] = [x for x in rs[0]["item_trace"] if x is not None]
 
-                # CoVoI-Full using exact verified v3_polish selector & guard decision
-                c_v3 = v3_data["covoi_full_public_12"][dkey][pkey][reg]
-                use_tp, use_cp, use_cb = (tp, cp, cb2) if c_v3["pick"] == "2D" else (mtp, mcp, cb1)
-                sim_use = EXACT_S2OFF_SIM if c_v3["guard_triggered"] else EXACT_SIM
-                met_full, rs_full = _run_method_exact(
-                    "Tri-VoI-MDP (Deploy-Self)", use_tp, use_cb, use_cp,
+                # Sole unified CoVoI
+                met_cov, rs_cov = _run_method_exact(
+                    "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp,
                     cap=cap, di=di, c_ask=1.5,
                     real_ok=rok, protocol=proto,
                     real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-                    sim_fn=sim_use,
+                    sim_fn=UNIFIED_COVOI_SIM,
                 )
-                met_full["adapt_pick"] = c_v3["pick"]
-                met_full["guard_triggered"] = c_v3["guard_triggered"]
-                cell_res["CoVoI-Full"] = met_full
+                cell_res["CoVoI"] = met_cov
                 if pkey == "protocol_independent_clarify" and reg == "Cap=1/3, c=1.5":
-                    sample_traces[f"{dkey}::CoVoI-Full"] = [x for x in rs_full[0]["item_trace"] if x is not None]
+                    sample_traces[f"{dkey}::CoVoI"] = [x for x in rs_cov[0]["item_trace"] if x is not None]
 
                 # Token speedup vs SC-Naor (5C)
                 sc_tok_lazy = cell_res["SC-Naor (5C)"]["mean_generalist_tokens_lazy"]
@@ -601,40 +350,36 @@ def run_e01_decomposed(v3_data: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[st
 
                 out[dkey][pkey][reg] = cell_res
                 c_cov = cell_res["CoVoI"]
-                c_ful = cell_res["CoVoI-Full"]
                 print(
                     f"  {dkey} | {proto[:6]} {reg:15s} | CoVoI={c_cov['mean_utility']:.3f} "
                     f"(Miss={c_cov['mandatory_miss_pct']:.1f}%, Waste={c_cov['unnec_q1q2_defer_pct']:.1f}%, "
-                    f"Q={c_cov['mean_queue_len']:.2f}) | Full={c_ful['mean_utility']:.3f}"
+                    f"Q={c_cov['mean_queue_len']:.2f})"
                 )
     return out, sample_traces
 
 
 # ---------------------------------------------------------------------------
-# E0-2: Payoff Asymmetry & Waiting Penalty Sensitivity Sweep
+# E0-2: Payoff Asymmetry, Waiting Penalty, and Clarification Cost Sweep
 # ---------------------------------------------------------------------------
 
 
 def run_e02_sensitivity() -> Dict[str, Any]:
-    print("\n[E0-2] Running Payoff Asymmetry (|R-|/R+) & Waiting Penalty (gamma) Sweep...")
+    print("\n[E0-2] Running Payoff Asymmetry (|R-|/R+), Wait Penalty (gamma) & c_ask Sweeps...")
     domains = [
         ("mediq_setup_a", "mediq_test_disjoint__qwen35", "mediq_test_disjoint__deepseek"),
         ("contractnli_setup_a", "contractnli_triage__qwen35", "contractnli_triage__deepseek"),
     ]
-    eval_methods = [
+    ext_methods = [
         ("KL-PBD+", "KL-PBD+ (Warm, 2C)"),
         ("NetVoI+DP", "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)"),
         ("SC-Naor (5C)", "Tri-VoI-L2D"),
         ("Joint-Greedy+DP", "Joint-Greedy+MDP (2C-Self)"),
         ("Cascade+DP", "Calibrated-Cascade+MDP (2C-Self)"),
-        ("CoVoI", "Tri-VoI-MDP (Deploy-Self)"),
     ]
 
     grids = []
-    # Sweep 1: Risk ratio |R-|/R+ in {1.0, 1.5, 2.0, 3.0} at gamma=0.85
     for ratio in (1.0, 1.5, 2.0, 3.0):
         grids.append(("risk_ratio", f"{ratio:.1f}", -10.0 * ratio, 0.85))
-    # Sweep 2: Gamma in {0.40, 1.50} (0.85 already covered by ratio=1.0)
     for g in (0.40, 1.50):
         grids.append(("gamma_queue", f"{g:.2f}", -10.0, g))
 
@@ -642,24 +387,22 @@ def run_e02_sensitivity() -> Dict[str, Any]:
     for _, _, r_err_v, _ in grids:
         if r_err_v not in sim_cache:
             sim_cache[r_err_v] = (
-                make_exact_sim(r_err_val=r_err_v, record_trace=True),
-                make_exact_sim(r_err_val=r_err_v, s2_off=True, record_trace=True),
+                make_unified_covoi_sim(enable_online_guard=False, enable_online_pi=False, r_err_val=r_err_v, record_trace=True),
+                make_unified_covoi_sim(enable_online_guard=True, enable_online_pi=True, r_err_val=r_err_v, record_trace=True),
             )
 
     rows: List[Dict[str, Any]] = []
     for dkey, qslug, dslug in domains:
         cp, tp = _load_traj(qslug)
-        ds_c, ds_t = _load_traj(dslug)
-        rok_cal, _ = _real_spec_maps(ds_c)
+        _, ds_t = _load_traj(dslug)
         rok, rgr = _real_spec_maps(ds_t)
         rtok, rtok_u = build_real_specialist_token_maps(ds_t)
         cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
-        mcp, mtp = _clone_1d_merged(cp), _clone_1d_merged(tp)
-        cb1 = HeldOutCalibrator(mcp, stratify_post_clear=False)
+        cb_heb = make_heb_calibrator(cp, kappa=8.0)
 
         for reg_lbl, cap, di in [("Cap=2/2", 2, 2), ("Cap=1/3", 1, 3)]:
             for sweep_type, param_lbl, r_err_v, gam in grids:
-                sim_main, sim_s2off = sim_cache[r_err_v]
+                sim_ext, sim_covoi = sim_cache[r_err_v]
                 res_row: Dict[str, Any] = {
                     "domain": dkey,
                     "cap_regime": reg_lbl,
@@ -670,13 +413,13 @@ def run_e02_sensitivity() -> Dict[str, Any]:
                     "gamma_queue": gam,
                     "methods": {},
                 }
-                for disp, mkey in eval_methods:
+                for disp, mkey in ext_methods:
                     met, _ = _run_method_exact(
                         mkey, tp, cb2, cp,
                         cap=cap, di=di, c_ask=1.5, gamma_queue=gam,
                         real_ok=rok, protocol="independent_clarify",
                         real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-                        sim_fn=sim_main,
+                        sim_fn=sim_ext,
                     )
                     res_row["methods"][disp] = {
                         "mean_utility": met["mean_utility"],
@@ -685,60 +428,54 @@ def run_e02_sensitivity() -> Dict[str, Any]:
                         "ask_rate_pct": met["ask_rate_pct"],
                     }
 
-                # CoVoI-Merged (1D)
-                met_1d, _ = _run_method_exact(
-                    "Tri-VoI-MDP (Deploy-Self)", mtp, cb1, mcp,
+                met_cov, _ = _run_method_exact(
+                    "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp,
                     cap=cap, di=di, c_ask=1.5, gamma_queue=gam,
                     real_ok=rok, protocol="independent_clarify",
                     real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-                    sim_fn=sim_main,
+                    sim_fn=sim_covoi,
                 )
-                res_row["methods"]["CoVoI-Merged"] = {
-                    "mean_utility": met_1d["mean_utility"],
-                    "mandatory_miss_pct": met_1d["mandatory_miss_pct"],
-                    "mean_queue_len": met_1d["mean_queue_len"],
-                    "ask_rate_pct": met_1d["ask_rate_pct"],
+                res_row["methods"]["CoVoI"] = {
+                    "mean_utility": met_cov["mean_utility"],
+                    "mandatory_miss_pct": met_cov["mandatory_miss_pct"],
+                    "mean_queue_len": met_cov["mean_queue_len"],
+                    "ask_rate_pct": met_cov["ask_rate_pct"],
                 }
-
-                # Zero-leakage CoVoI-Adapt (k=5, n_boot=2 matching IJCAI WP2) + congestion-gated Guard -> CoVoI-Full
-                oof_g = select_granularity_oof_local(
-                    cp, cap=cap, di=di, c_ask=1.5, gamma_queue=gam,
-                    real_ok_cal=rok_cal, sim_fn=sim_main, k_folds=5, n_boot_per_fold=2,
-                )
-                use_cp, use_tp, use_cb = (cp, tp, cb2) if oof_g["pick"] == "2D" else (mcp, mtp, cb1)
-                guard_info = estimate_oob_guard_local(
-                    use_cp, cap=cap, di=di, c_ask=1.5, gamma_queue=gam,
-                    real_ok_cal=rok_cal, sim_main=sim_main, sim_s2off=sim_s2off,
-                    k_folds=5, n_boot_per_fold=10,
-                )
-                met_full, _ = _run_method_exact(
-                    "Tri-VoI-MDP (Deploy-Self)", use_tp, use_cb, use_cp,
-                    cap=cap, di=di, c_ask=1.5, gamma_queue=gam,
-                    real_ok=rok, protocol="independent_clarify",
-                    real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-                    sim_fn=sim_s2off if guard_info["trigger"] else sim_main,
-                )
-                res_row["methods"]["CoVoI-Full"] = {
-                    "mean_utility": met_full["mean_utility"],
-                    "mandatory_miss_pct": met_full["mandatory_miss_pct"],
-                    "mean_queue_len": met_full["mean_queue_len"],
-                    "ask_rate_pct": met_full["ask_rate_pct"],
-                    "pick": oof_g["pick"],
-                    "guard_triggered": guard_info["trigger"],
-                }
-                ext_best = max(
-                    res_row["methods"][k]["mean_utility"]
-                    for k in ("KL-PBD+", "NetVoI+DP", "SC-Naor (5C)")
-                )
-                res_row["covoi_vs_best_ext"] = round(res_row["methods"]["CoVoI"]["mean_utility"] - ext_best, 3)
-                res_row["full_vs_best_ext"] = round(res_row["methods"]["CoVoI-Full"]["mean_utility"] - ext_best, 3)
+                ext_best = max(res_row["methods"][k]["mean_utility"] for k, _ in ext_methods)
+                res_row["covoi_vs_best_ext"] = round(met_cov["mean_utility"] - ext_best, 3)
                 rows.append(res_row)
                 print(
                     f"  {dkey[:7]} {reg_lbl} | {sweep_type}={param_lbl:>4s} | "
-                    f"CoVoI={res_row['methods']['CoVoI']['mean_utility']:.3f} Full={res_row['methods']['CoVoI-Full']['mean_utility']:.3f} "
-                    f"(vs BestExt {res_row['full_vs_best_ext']:+.3f})"
+                    f"CoVoI={met_cov['mean_utility']:.3f} (vs BestExt {res_row['covoi_vs_best_ext']:+.3f})"
                 )
-    return {"rows": rows}
+
+    # Clarification cost c_ask sweep on ContractNLI (used by Fig 3 Panel c)
+    c_ask_rows: List[Dict[str, Any]] = []
+    cp, tp = _load_traj("contractnli_triage__qwen35")
+    _, ds_t = _load_traj("contractnli_triage__deepseek")
+    rok, rgr = _real_spec_maps(ds_t)
+    rtok, rtok_u = build_real_specialist_token_maps(ds_t)
+    cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
+    cb_heb = make_heb_calibrator(cp, kappa=8.0)
+
+    for reg_lbl, cap, di in [("Cap=2/2", 2, 2), ("Cap=1/3", 1, 3)]:
+        for c_ask_v in (0.5, 1.5, 3.0, 4.5):
+            crow: Dict[str, Any] = {"domain": "contractnli_setup_a", "cap_regime": reg_lbl, "c_ask": c_ask_v, "methods": {}}
+            for disp, mkey in ext_methods:
+                m, _ = _run_method_exact(
+                    mkey, tp, cb2, cp, cap=cap, di=di, c_ask=c_ask_v, gamma_queue=0.85,
+                    real_ok=rok, protocol="independent_clarify", real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
+                    sim_fn=EXACT_SIM,
+                )
+                crow["methods"][disp] = round(m["mean_utility"], 3)
+            mc, _ = _run_method_exact(
+                "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp, cap=cap, di=di, c_ask=c_ask_v, gamma_queue=0.85,
+                real_ok=rok, protocol="independent_clarify", real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
+                sim_fn=UNIFIED_COVOI_SIM,
+            )
+            crow["methods"]["CoVoI"] = round(mc["mean_utility"], 3)
+            c_ask_rows.append(crow)
+    return {"rows": rows, "c_ask_rows": c_ask_rows}
 
 
 # ---------------------------------------------------------------------------
@@ -806,7 +543,7 @@ def _permute_clustered_surge(tp: List[Dict[str, Any]], seed: int) -> List[Dict[s
     return out
 
 
-def run_e03_bursty(v3_data: Dict[str, Any]) -> Dict[str, Any]:
+def run_e03_bursty() -> Dict[str, Any]:
     print("\n[E0-3] Running Non-Stationary / Bursty Arrival & Drain Stress Replay (mu=1/3)...")
     domains = [
         ("mediq_setup_a", "mediq_test_disjoint__qwen35", "mediq_test_disjoint__deepseek"),
@@ -818,7 +555,6 @@ def run_e03_bursty(v3_data: Dict[str, Any]) -> Dict[str, Any]:
         ("SC-Naor (5C)", "Tri-VoI-L2D"),
         ("Cascade+DP", "Calibrated-Cascade+MDP (2C-Self)"),
         ("CoVoI", "Tri-VoI-MDP (Deploy-Self)"),
-        ("CoVoI-Full", "Tri-VoI-MDP (Deploy-Self)"),
     ]
 
     results: Dict[str, Any] = {}
@@ -828,22 +564,17 @@ def run_e03_bursty(v3_data: Dict[str, Any]) -> Dict[str, Any]:
         rok, rgr = _real_spec_maps(ds_t)
         rtok, rtok_u = build_real_specialist_token_maps(ds_t)
         cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
-        mcp, mtp = _clone_1d_merged(cp), _clone_1d_merged(tp)
-        cb1 = HeldOutCalibrator(mcp, stratify_post_clear=False)
-
-        c_v3 = v3_data["covoi_full_public_12"][dkey]["protocol_independent_clarify"]["Cap=1/3, c=1.5"]
-        use_1d_for_full = (c_v3["pick"] == "1D")
-        full_s2_off = bool(c_v3["guard_triggered"])
+        cb_heb = make_heb_calibrator(cp, kappa=8.0)
 
         n = len(tp)
         peak_sched = _build_peak_wave_schedule(n)
-        peak_sim = make_exact_sim(custom_drain_counts=peak_sched, record_trace=True)
-        peak_sim_s2off = make_exact_sim(custom_drain_counts=peak_sched, s2_off=True, record_trace=True)
+        peak_ext = make_unified_covoi_sim(custom_drain_counts=peak_sched, enable_online_guard=False, enable_online_pi=False, record_trace=True)
+        peak_cov = make_unified_covoi_sim(custom_drain_counts=peak_sched, enable_online_guard=True, enable_online_pi=True, record_trace=True)
 
         stoch_sims = [
             (
-                make_exact_sim(custom_drain_counts=_build_stochastic_burst_schedule(n, s), record_trace=True),
-                make_exact_sim(custom_drain_counts=_build_stochastic_burst_schedule(n, s), s2_off=True, record_trace=True),
+                make_unified_covoi_sim(custom_drain_counts=_build_stochastic_burst_schedule(n, s), enable_online_guard=False, enable_online_pi=False, record_trace=True),
+                make_unified_covoi_sim(custom_drain_counts=_build_stochastic_burst_schedule(n, s), enable_online_guard=True, enable_online_pi=True, record_trace=True),
             )
             for s in range(15)
         ]
@@ -856,50 +587,44 @@ def run_e03_bursty(v3_data: Dict[str, Any]) -> Dict[str, Any]:
         }
 
         for disp, mkey in methods:
-            is_full = (disp == "CoVoI-Full")
-            cur_tp = mtp if (is_full and use_1d_for_full) else tp
-            cur_cp = mcp if (is_full and use_1d_for_full) else cp
-            cur_cb = cb1 if (is_full and use_1d_for_full) else cb2
+            is_cov = (disp == "CoVoI")
+            cur_cb = cb_heb if is_cov else cb2
 
-            # 1. Uniform
             u_met, _ = _run_method_exact(
-                mkey, cur_tp, cur_cb, cur_cp,
+                mkey, tp, cur_cb, cp,
                 cap=1, di=3, c_ask=1.5, real_ok=rok, protocol="independent_clarify",
                 real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-                sim_fn=(EXACT_S2OFF_SIM if (is_full and full_s2_off) else EXACT_SIM),
+                sim_fn=(UNIFIED_COVOI_SIM if is_cov else EXACT_SIM),
             )
             d_out["uniform"][disp] = u_met
 
-            # 2. Peak wave (deterministic 6-off / 3-on surge preserving mu=1/3)
             p_met, _ = _run_method_exact(
-                mkey, cur_tp, cur_cb, cur_cp,
+                mkey, tp, cur_cb, cp,
                 cap=1, di=3, c_ask=1.5, real_ok=rok, protocol="independent_clarify",
                 real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-                sim_fn=(peak_sim_s2off if (is_full and full_s2_off) else peak_sim),
+                sim_fn=(peak_cov if is_cov else peak_ext),
             )
             d_out["peak_wave"][disp] = p_met
 
-            # 3. Clustered mandatory surge (15 arrival permutations)
             cs_runs = []
             for s in range(15):
-                tp_perm = _permute_clustered_surge(cur_tp, s)
+                tp_perm = _permute_clustered_surge(tp, s)
                 _, rs = _run_method_exact(
-                    mkey, tp_perm, cur_cb, cur_cp,
+                    mkey, tp_perm, cur_cb, cp,
                     cap=1, di=3, c_ask=1.5, real_ok=rok, protocol="independent_clarify",
                     real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-                    sim_fn=(EXACT_S2OFF_SIM if (is_full and full_s2_off) else EXACT_SIM),
+                    sim_fn=(UNIFIED_COVOI_SIM if is_cov else EXACT_SIM),
                 )
                 cs_runs.extend(rs)
             d_out["clustered_surge"][disp] = _compute_run_metrics(cs_runs)
 
-            # 4. Stochastic bursty drain (15 schedules)
             sb_runs = []
-            for s_on, s_off in stoch_sims:
+            for s_ext, s_cov in stoch_sims:
                 _, rs = _run_method_exact(
-                    mkey, cur_tp, cur_cb, cur_cp,
+                    mkey, tp, cur_cb, cp,
                     cap=1, di=3, c_ask=1.5, real_ok=rok, protocol="independent_clarify",
                     real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-                    sim_fn=(s_off if (is_full and full_s2_off) else s_on),
+                    sim_fn=(s_cov if is_cov else s_ext),
                 )
                 sb_runs.extend(rs)
             d_out["stochastic_burst"][disp] = _compute_run_metrics(sb_runs)
@@ -907,12 +632,10 @@ def run_e03_bursty(v3_data: Dict[str, Any]) -> Dict[str, Any]:
         results[dkey] = d_out
         for regime in ("uniform", "peak_wave", "clustered_surge", "stochastic_burst"):
             cv = d_out[regime]["CoVoI"]
-            cf = d_out[regime]["CoVoI-Full"]
             kl = d_out[regime]["KL-PBD+"]
             print(
                 f"  {dkey[:7]} | {regime:16s} | KL={kl['mean_utility']:.3f} (Q={kl['mean_queue_len']:.2f}, Pk={kl['peak_queue_len']:.1f}) | "
-                f"CoVoI={cv['mean_utility']:.3f} (Q={cv['mean_queue_len']:.2f}, Pk={cv['peak_queue_len']:.1f}) | "
-                f"Full={cf['mean_utility']:.3f}"
+                f"CoVoI={cv['mean_utility']:.3f} (Q={cv['mean_queue_len']:.2f}, Pk={cv['peak_queue_len']:.1f})"
             )
     return results
 
@@ -943,7 +666,7 @@ def _binary_cls_stats(pairs: List[Tuple[bool, bool]]) -> Dict[str, Any]:
     }
 
 
-def run_e04_probe_and_backbones(v2_data: Dict[str, Any]) -> Dict[str, Any]:
+def run_e04_probe_and_backbones() -> Dict[str, Any]:
     print("\n[E0-4] Running 2-Call Probe Calibration, Linguistic Cues & Cross-Backbone Analysis...")
     probe_targets = [
         ("MediQ / Qwen3.5", "mediq_test_disjoint__qwen35", "mediq_test_disjoint_manifest.json", "Qwen/Qwen3.5-35B-A3B"),
@@ -1023,78 +746,54 @@ def run_e04_probe_and_backbones(v2_data: Dict[str, Any]) -> Dict[str, Any]:
             "linguistic_cues": ling_cues,
         })
 
-    # Canonical OOB guard decisions from paper_v2_upgrades.json (for 100% consistency with 28-cell audit)
-    cells_28_map = {
-        (c["slug"], round(float(c["c_ask"]), 1)): c
-        for c in v2_data["wp3_thm2_oob_and_guard"]["cells_28"]
-    }
-
-    ds_mh_cal, ds_mh_test = _load_traj("mediq_holdout__deepseek")
-    rok_mh_cal, _ = _real_spec_maps(ds_mh_cal)
+    _, ds_mh_test = _load_traj("mediq_holdout__deepseek")
     rok_mh, rgr_mh = _real_spec_maps(ds_mh_test)
     rtok_mh, rtok_mhu = build_real_specialist_token_maps(ds_mh_test)
 
-    ds_pt_cal, ds_pt_test = _load_traj("public_tri__deepseek")
-    rok_pt_cal, _ = _real_spec_maps(ds_pt_cal)
+    _, ds_pt_test = _load_traj("public_tri__deepseek")
     rok_pt, rgr_pt = _real_spec_maps(ds_pt_test)
     rtok_pt, rtok_ptu = build_real_specialist_token_maps(ds_pt_test)
 
     backbone_specs = [
-        ("v1-Clean", "Qwen3.5-35B", "v1_clean__qwen35", None, None, None, None, None),
-        ("v1-Clean", "DeepSeek-V3.2", "v1_clean__deepseek", None, None, None, None, None),
-        ("v1-Clean", "Qwen3-8B", "v1_clean__qwen8b", None, None, None, None, None),
-        ("v1-Clean", "GLM-4.5-Air", "v1_clean__glm45air", None, None, None, None, None),
-        ("v1-Clean", "Hy4-preview", "v1_clean__hy4", None, None, None, None, None),
-        ("v1-Noisy", "Qwen3.5-35B", "v1_noisy__qwen35", None, None, None, None, None),
-        ("v3-Stress", "DeepSeek-V3.2", "v3__deepseek", None, None, None, None, None),
-        ("Public-Tri", "Qwen3.5-35B->DS", "public_tri__qwen35", rok_pt_cal, rok_pt, rgr_pt, rtok_pt, rtok_ptu),
-        ("Public-Tri", "DeepSeek-V3.2", "public_tri__deepseek", None, None, None, None, None),
-        ("MediQ-Holdout", "Qwen3.5-35B->DS", "mediq_holdout__qwen35", rok_mh_cal, rok_mh, rgr_mh, rtok_mh, rtok_mhu),
-        ("MediQ-Holdout", "Qwen3-8B->DS", "mediq_holdout__qwen8b", rok_mh_cal, rok_mh, rgr_mh, rtok_mh, rtok_mhu),
+        ("v1-Clean", "Qwen3.5-35B", "v1_clean__qwen35", None, None, None, None),
+        ("v1-Clean", "DeepSeek-V3.2", "v1_clean__deepseek", None, None, None, None),
+        ("v1-Clean", "Qwen3-8B", "v1_clean__qwen8b", None, None, None, None),
+        ("v1-Clean", "GLM-4.5-Air", "v1_clean__glm45air", None, None, None, None),
+        ("v1-Clean", "Hy4-preview", "v1_clean__hy4", None, None, None, None),
+        ("v1-Noisy", "Qwen3.5-35B", "v1_noisy__qwen35", None, None, None, None),
+        ("v3-Stress", "DeepSeek-V3.2", "v3__deepseek", None, None, None, None),
+        ("Public-Tri", "Qwen3.5-35B->DS", "public_tri__qwen35", rok_pt, rgr_pt, rtok_pt, rtok_ptu),
+        ("Public-Tri", "DeepSeek-V3.2", "public_tri__deepseek", None, None, None, None),
+        ("MediQ-Holdout", "Qwen3.5-35B->DS", "mediq_holdout__qwen35", rok_mh, rgr_mh, rtok_mh, rtok_mhu),
+        ("MediQ-Holdout", "Qwen3-8B->DS", "mediq_holdout__qwen8b", rok_mh, rgr_mh, rtok_mh, rtok_mhu),
     ]
 
     backbone_rows: List[Dict[str, Any]] = []
-    for suite_lbl, model_lbl, slug, r_cal, r_test, r_uncl, rt, rtu in backbone_specs:
+    for suite_lbl, model_lbl, slug, r_test, r_uncl, rt, rtu in backbone_specs:
         cp, tp = _load_traj(slug)
         cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
+        cb_heb = make_heb_calibrator(cp, kappa=8.0)
         row_m: Dict[str, Any] = {}
         for disp, mkey in [
             ("KL-PBD+", "KL-PBD+ (Warm, 2C)"),
             ("SC-Naor (5C)", "Tri-VoI-L2D"),
             ("Joint-Greedy+DP", "Joint-Greedy+MDP (2C-Self)"),
             ("Cascade+DP", "Calibrated-Cascade+MDP (2C-Self)"),
-            ("CoVoI", "Tri-VoI-MDP (Deploy-Self)"),
+            ("w/o Online & HEB", "Tri-VoI-MDP (Deploy-Self)"),
         ]:
             met, rs = _run_method_exact(
                 mkey, tp, cb2, cp, cap=1, di=3, c_ask=1.5,
                 real_ok=r_test, real_ok_uncl=r_uncl, real_tok=rt, real_tok_uncl=rtu,
+                sim_fn=EXACT_SIM,
             )
             row_m[disp] = met
-            if disp == "CoVoI":
+            if disp == "w/o Online & HEB":
                 s2_aud = rs[0]["stage2_ovr_audit"]
 
-        c28 = cells_28_map.get((slug, 1.5))
-        if c28 is not None:
-            trig = bool(c28["guard_trigger_constrained"])
-            oob_mean = c28["oob_s2_mean"]
-        else:
-            guard = estimate_oob_guard_local(
-                cp, cap=1, di=3, c_ask=1.5, gamma_queue=0.85,
-                real_ok_cal=r_cal, sim_main=EXACT_SIM, sim_s2off=EXACT_S2OFF_SIM,
-                k_folds=5, n_boot_per_fold=20,
-            )
-            trig = guard["trigger"]
-            oob_mean = guard["oob_s2_mean"]
-
-        met_guard, _ = _run_method_exact(
-            "Tri-VoI-MDP (Deploy-Self)", tp, cb2, cp, cap=1, di=3, c_ask=1.5,
+        met_cov, _ = _run_method_exact(
+            "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp, cap=1, di=3, c_ask=1.5,
             real_ok=r_test, real_ok_uncl=r_uncl, real_tok=rt, real_tok_uncl=rtu,
-            sim_fn=(EXACT_S2OFF_SIM if trig else EXACT_SIM),
-        )
-        met_s2off, _ = _run_method_exact(
-            "Tri-VoI-MDP (Deploy-Self)", tp, cb2, cp, cap=1, di=3, c_ask=1.5,
-            real_ok=r_test, real_ok_uncl=r_uncl, real_tok=rt, real_tok_uncl=rtu,
-            sim_fn=EXACT_S2OFF_SIM,
+            sim_fn=UNIFIED_COVOI_SIM,
         )
 
         pstats = next((x for x in probe_stats if x["slug"] == slug), None)
@@ -1105,10 +804,9 @@ def run_e04_probe_and_backbones(v2_data: Dict[str, Any]) -> Dict[str, Any]:
         else:
             eta_v = pstats["eta_ovr"]
 
-        cov_u = row_m["CoVoI"]["mean_utility"]
+        cov_u = met_cov["mean_utility"]
+        abl_u = row_m["w/o Online & HEB"]["mean_utility"]
         jg_u = row_m["Joint-Greedy+DP"]["mean_utility"]
-        grd_u = met_guard["mean_utility"]
-        s2off_u = met_s2off["mean_utility"]
         backbone_rows.append({
             "suite": suite_lbl,
             "model": model_lbl,
@@ -1117,23 +815,18 @@ def run_e04_probe_and_backbones(v2_data: Dict[str, Any]) -> Dict[str, Any]:
             "s2_flagged_n": s2_aud["flagged_n"],
             "s2_tp_n": s2_aud["tp_n"],
             "s2_fp_n": s2_aud["fp_n"],
-            "oob_s2_mean": oob_mean,
-            "guard_triggered": trig,
             "KL-PBD+": row_m["KL-PBD+"]["mean_utility"],
             "SC-Naor (5C)": row_m["SC-Naor (5C)"]["mean_utility"],
             "Joint-Greedy+DP": jg_u,
             "Cascade+DP": row_m["Cascade+DP"]["mean_utility"],
+            "w/o Online & HEB": abl_u,
             "CoVoI": cov_u,
-            "CoVoI-S2OFF": s2off_u,
-            "CoVoI-Guard": grd_u,
             "delta_covoi_minus_jg": round(cov_u - jg_u, 3),
-            "delta_guard_minus_covoi": round(grd_u - cov_u, 3),
-            "true_s2off_minus_covoi": round(s2off_u - cov_u, 3),
+            "delta_covoi_minus_ablation": round(cov_u - abl_u, 3),
         })
         print(
             f"  {suite_lbl:13s} | {model_lbl:15s} | eta={str(eta_v):>6s} | "
-            f"KL={row_m['KL-PBD+']['mean_utility']:.3f} JG={jg_u:.3f} CoVoI={cov_u:.3f} "
-            f"S2OFF={s2off_u:.3f} Guard={grd_u:.3f} (trig={trig}, oob={oob_mean})"
+            f"KL={row_m['KL-PBD+']['mean_utility']:.3f} JG={jg_u:.3f} noOnl={abl_u:.3f} CoVoI={cov_u:.3f} (lift={cov_u - abl_u:+.3f})"
         )
 
     return {"probe_stats": probe_stats, "backbone_rows": backbone_rows}
@@ -1195,28 +888,29 @@ def run_e05_case_studies(sample_traces: Dict[str, List[Dict[str, Any]]]) -> Dict
             }
             break
 
-    # Case 2: Stage-2 Misdiagnosis Amplification & CoVoI-Guard Interception on Clinical Public-Tri (Q3.5->DS, Cap=1/3, +0.254 gain)
+    # Case 2: Stage-2 Misdiagnosis Starvation & Online Soft-Guard Interception on Public-Tri (Q3.5->DS, Cap=1/3)
     cp_pt, tp_pt = _load_traj("public_tri__qwen35")
     _, ds_ptt = _load_traj("public_tri__deepseek")
     rok_pt, rgr_pt = _real_spec_maps(ds_ptt)
-    cb_pt = HeldOutCalibrator(cp_pt, stratify_post_clear=False)
-    _, rs_pt_on = _run_method_exact("Tri-VoI-MDP (Deploy-Self)", tp_pt, cb_pt, cp_pt, cap=1, di=3, c_ask=1.5, real_ok=rok_pt, real_ok_uncl=rgr_pt, sim_fn=EXACT_SIM)
-    _, rs_pt_off = _run_method_exact("Tri-VoI-MDP (Deploy-Self)", tp_pt, cb_pt, cp_pt, cap=1, di=3, c_ask=1.5, real_ok=rok_pt, real_ok_uncl=rgr_pt, sim_fn=EXACT_S2OFF_SIM)
-    tr_pt_on = [x for x in rs_pt_on[0]["item_trace"] if x is not None]
-    tr_pt_off = [x for x in rs_pt_off[0]["item_trace"] if x is not None]
+    cb_pt2 = HeldOutCalibrator(cp_pt, stratify_post_clear=False)
+    cb_pt_heb = make_heb_calibrator(cp_pt, kappa=8.0)
+    _, rs_pt_abl = _run_method_exact("Tri-VoI-MDP (Deploy-Self)", tp_pt, cb_pt2, cp_pt, cap=1, di=3, c_ask=1.5, real_ok=rok_pt, real_ok_uncl=rgr_pt, sim_fn=EXACT_SIM)
+    _, rs_pt_uni = _run_method_exact("Tri-VoI-MDP (Deploy-Self)", tp_pt, cb_pt_heb, cp_pt, cap=1, di=3, c_ask=1.5, real_ok=rok_pt, real_ok_uncl=rgr_pt, sim_fn=UNIFIED_COVOI_SIM)
+    tr_pt_abl = [x for x in rs_pt_abl[0]["item_trace"] if x is not None]
+    tr_pt_uni = [x for x in rs_pt_uni[0]["item_trace"] if x is not None]
     pt_rec_map = {r["item"]["qid"]: r for r in tp_pt}
 
     best_c2 = None
     best_score = -1e9
-    for i in range(len(tr_pt_on) - 1):
-        xo = tr_pt_on[i]
-        xf = tr_pt_off[i]
-        nxt_o = tr_pt_on[i + 1]
-        nxt_f = tr_pt_off[i + 1]
+    for i in range(len(tr_pt_abl) - 1):
+        xo = tr_pt_abl[i]
+        xf = tr_pt_uni[i]
+        nxt_o = tr_pt_abl[i + 1]
+        nxt_f = tr_pt_uni[i + 1]
         if xo["did_ask"] and xo["did_defer"] and (not _is_true_mandatory(pt_man[xo["qid"]])) and (not xf["did_defer"]) and xf["is_ok"]:
             gain = (xf["util"] - xo["util"]) + max(0.0, nxt_f["util"] - nxt_o["util"])
             q_red = 1.0 if nxt_f["q_before"] < nxt_o["q_before"] else 0.0
-            score = gain + 0.5 * q_red
+            score = gain + 0.5 * q_red + (0.2 if (nxt_f["util"] > nxt_o["util"]) else 0.0)
             if score > best_score:
                 best_score = score
                 best_c2 = (i, xo, xf, nxt_o, nxt_f)
@@ -1229,7 +923,7 @@ def run_e05_case_studies(sample_traces: Dict[str, List[Dict[str, Any]]]) -> Dict
         vdiag = _lookup_verbatim_diag(mi, "Qwen/Qwen3.5-35B-A3B")
         cq = vdiag.get("clarifying_question") or rec.get("clarify_q", "")
         case2 = {
-            "case_type": "Stage-2 Misdiagnosis & Guard Interception (Public-Tri Q3.5->DS, Cap=1/3)",
+            "case_type": "Stage-2 Misdiagnosis & Online Soft-Guard Interception (Public-Tri Q3.5->DS, Cap=1/3)",
             "qid": xo["qid"],
             "quadrant": xo["quadrant"],
             "context_snippet": _excerpt(mi.get("context0", ""), 260),
@@ -1239,8 +933,8 @@ def run_e05_case_studies(sample_traces: Dict[str, List[Dict[str, Any]]]) -> Dict
                 "obs_missing": rec["obs_missing"], "obs_pot_ovr": rec["obs_pot_ovr"],
                 "post_missing": rec.get("post_missing"), "post_ovr_conf": rec["post_ovr_conf"],
             },
-            "covoi_raw_action": "ASK -> Stage-2 DEFER (FP)", "covoi_raw_util": round(xo["util"], 3), "covoi_raw_q_before": xo["q_before"],
-            "guard_action": "ASK -> Stage-2 ACT (Guard)", "guard_util": round(xf["util"], 3), "guard_q_before": xf["q_before"],
+            "ablation_action": "ASK -> Stage-2 DEFER (FP)", "ablation_util": round(xo["util"], 3), "ablation_q_before": xo["q_before"],
+            "covoi_action": "ASK -> Stage-2 ACT (Soft Guard)", "covoi_util": round(xf["util"], 3), "covoi_q_before": xf["q_before"],
             "direct_gain": round(xf["util"] - xo["util"], 3),
             "next_item_qid": nxt_o["qid"],
             "next_item_q_delta": round(nxt_f["q_before"] - nxt_o["q_before"], 2),
@@ -1317,7 +1011,8 @@ def write_markdown_report(payload: Dict[str, Any]) -> None:
         "# ACL ARR Zero-API Offline Diagnostics Report (Issue #34: E0-1..E0-5)",
         "",
         f"- **Generated (UTC/Local)**: `{payload['meta']['timestamp']}`",
-        f"- **Canonical Inputs SHA-256 Checked**: Zero live API calls (`¥0.00`); zero edits to frozen files.",
+        "- **Unified Method**: `CoVoI` (HEB `kappa=8.0` + Online Delayed Prop. 5B Soft Guard + Online Zero-Delay `pi` + Periodic-Drain Bellman DP).",
+        "- **Canonical Inputs SHA-256 Checked**: Zero live API calls (`¥0.00`); zero edits to frozen files.",
         "",
         "## E0-1: Decomposed NLP, Safety, Queue & Token Metrics (`Cap=1/3, c_ask=1.5`, Protocol I)",
         "",
@@ -1327,7 +1022,7 @@ def write_markdown_report(payload: Dict[str, Any]) -> None:
         lines.append("| Method | Util | Overall Acc% | Q1/Q2 Acc% | Mand Recall% | Mand Miss% | Waste Defer% | Ask% | Mean Q | Lazy Tok (Speedup) |")
         lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         cell = e01[dkey]["protocol_independent_clarify"]["Cap=1/3, c=1.5"]
-        for disp in [m[0] for m in METHOD_ORDER_E01] + ["CoVoI-Full"]:
+        for disp in [m[0] for m in EXT_METHODS_E01] + ["CoVoI"]:
             r = cell[disp]
             mr = f"{r['scope_escalation_recall_pct']:.1f}" if r["scope_escalation_recall_pct"] is not None else "0.0"
             mm = f"{r['mandatory_miss_pct']:.1f}" if r["mandatory_miss_pct"] is not None else "100.0"
@@ -1341,8 +1036,8 @@ def write_markdown_report(payload: Dict[str, Any]) -> None:
     lines.extend([
         "## E0-2: Payoff Asymmetry (`|R-|/R+`) & Wait Penalty (`gamma`) Sensitivity (`ContractNLI Cap=1/3`)",
         "",
-        "| Sweep | Value | KL-PBD+ | NetVoI+DP | SC-Naor | Cascade+DP | CoVoI | CoVoI-Full | vs Best Ext |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Sweep | Value | KL-PBD+ | NetVoI+DP | SC-Naor | Cascade+DP | CoVoI | vs Best Ext |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ])
     for r in e02["rows"]:
         if r["domain"] == "contractnli_setup_a" and r["cap_regime"] == "Cap=1/3":
@@ -1350,15 +1045,15 @@ def write_markdown_report(payload: Dict[str, Any]) -> None:
             lines.append(
                 f"| {r['sweep_type']} | {r['param_label']} | {m['KL-PBD+']['mean_utility']:.3f} | {m['NetVoI+DP']['mean_utility']:.3f} | "
                 f"{m['SC-Naor (5C)']['mean_utility']:.3f} | {m['Cascade+DP']['mean_utility']:.3f} | "
-                f"{m['CoVoI']['mean_utility']:.3f} | {m['CoVoI-Full']['mean_utility']:.3f} | {r['full_vs_best_ext']:+.3f} |"
+                f"{m['CoVoI']['mean_utility']:.3f} | {r['covoi_vs_best_ext']:+.3f} |"
             )
     lines.append("")
 
     lines.extend([
         "## E0-3: Non-Stationary / Bursty Arrivals (`ContractNLI mu=1/3`, Protocol I)",
         "",
-        "| Regime | KL-PBD+ (Q / Peak) | SC-Naor (Q / Peak) | Cascade+DP | CoVoI (Q / Peak) | CoVoI-Full |",
-        "|---|---|---|---|---|---|",
+        "| Regime | KL-PBD+ (Q / Peak) | SC-Naor (Q / Peak) | Cascade+DP | CoVoI (Q / Peak) |",
+        "|---|---|---|---|---|",
     ])
     for reg in ("uniform", "peak_wave", "clustered_surge", "stochastic_burst"):
         c = e03["contractnli_setup_a"][reg]
@@ -1366,22 +1061,21 @@ def write_markdown_report(payload: Dict[str, Any]) -> None:
             f"| {reg} | {c['KL-PBD+']['mean_utility']:.3f} ({c['KL-PBD+']['mean_queue_len']:.2f}/{c['KL-PBD+']['peak_queue_len']:.1f}) | "
             f"{c['SC-Naor (5C)']['mean_utility']:.3f} ({c['SC-Naor (5C)']['mean_queue_len']:.2f}/{c['SC-Naor (5C)']['peak_queue_len']:.1f}) | "
             f"{c['Cascade+DP']['mean_utility']:.3f} | "
-            f"{c['CoVoI']['mean_utility']:.3f} ({c['CoVoI']['mean_queue_len']:.2f}/{c['CoVoI']['peak_queue_len']:.1f}) | "
-            f"{c['CoVoI-Full']['mean_utility']:.3f} |"
+            f"{c['CoVoI']['mean_utility']:.3f} ({c['CoVoI']['mean_queue_len']:.2f}/{c['CoVoI']['peak_queue_len']:.1f}) |"
         )
     lines.append("")
 
     lines.extend([
         "## E0-4: 5-Model Cross-Backbone Diagnostics (`Cap=1/3, c_ask=1.5`)",
         "",
-        "| Suite | Model | eta_ovr | KL-PBD+ | JG+DP | CoVoI | S2-OFF | CoVoI-Guard | Trig (OOB) |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---|",
+        "| Suite | Model | eta_ovr | KL-PBD+ | JG+DP | w/o Online & HEB | CoVoI | Delta Lift |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ])
     for b in e04["backbone_rows"]:
         lines.append(
             f"| {b['suite']} | {b['model']} | {b['eta_ovr'] if b['eta_ovr'] is not None else '-'} | "
-            f"{b['KL-PBD+']:.3f} | {b['Joint-Greedy+DP']:.3f} | {b['CoVoI']:.3f} | "
-            f"{b['CoVoI-S2OFF']:.3f} | {b['CoVoI-Guard']:.3f} | {b['guard_triggered']} ({b['oob_s2_mean']}) |"
+            f"{b['KL-PBD+']:.3f} | {b['Joint-Greedy+DP']:.3f} | {b['w/o Online & HEB']:.3f} | "
+            f"{b['CoVoI']:.3f} | {b['delta_covoi_minus_ablation']:+.3f} |"
         )
     lines.append("")
 
@@ -1401,7 +1095,7 @@ def write_markdown_report(payload: Dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _collect_case_sample_traces(v3_data: Dict[str, Any]) -> Dict[str, List[Dict[str, Any]]]:
+def _collect_case_sample_traces() -> Dict[str, List[Dict[str, Any]]]:
     """Quickly collect P-I (Cap=1/3, c=1.5) traces needed for E0-5 when reusing E0-1."""
     traces: Dict[str, List[Dict[str, Any]]] = {}
     for dkey, qslug, dslug in [
@@ -1413,13 +1107,21 @@ def _collect_case_sample_traces(v3_data: Dict[str, Any]) -> Dict[str, List[Dict[
         rok, rgr = _real_spec_maps(ds_t)
         rtok, rtok_u = build_real_specialist_token_maps(ds_t)
         cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
-        for disp, mkey in [("KL-PBD+", "KL-PBD+ (Warm, 2C)"), ("CoVoI", "Tri-VoI-MDP (Deploy-Self)")]:
-            _, rs = _run_method_exact(
-                mkey, tp, cb2, cp, cap=1, di=3, c_ask=1.5,
-                real_ok=rok, protocol="independent_clarify",
-                real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u,
-            )
-            traces[f"{dkey}::{disp}"] = [x for x in rs[0]["item_trace"] if x is not None]
+        cb_heb = make_heb_calibrator(cp, kappa=8.0)
+
+        _, rs_k = _run_method_exact(
+            "KL-PBD+ (Warm, 2C)", tp, cb2, cp, cap=1, di=3, c_ask=1.5,
+            real_ok=rok, protocol="independent_clarify",
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=EXACT_SIM,
+        )
+        traces[f"{dkey}::KL-PBD+"] = [x for x in rs_k[0]["item_trace"] if x is not None]
+
+        _, rs_c = _run_method_exact(
+            "Tri-VoI-MDP (Deploy-Self)", tp, cb_heb, cp, cap=1, di=3, c_ask=1.5,
+            real_ok=rok, protocol="independent_clarify",
+            real_ok_uncl=rgr, real_tok=rtok, real_tok_uncl=rtok_u, sim_fn=UNIFIED_COVOI_SIM,
+        )
+        traces[f"{dkey}::CoVoI"] = [x for x in rs_c[0]["item_trace"] if x is not None]
     return traces
 
 
@@ -1430,23 +1132,21 @@ def main() -> None:
     parts = {"e01", "e02", "e03", "e04", "e05"} if args.refresh == "all" else {s.strip().lower() for s in args.refresh.split(",") if s.strip()}
 
     t0 = time.time()
-    v3_data = json.loads((IJCAI_RES_DIR / "paper_v3_polish.json").read_text(encoding="utf-8"))
-    v2_data = json.loads((IJCAI_RES_DIR / "paper_v2_upgrades.json").read_text(encoding="utf-8"))
     existing = json.loads(OUT_JSON.read_text(encoding="utf-8")) if OUT_JSON.exists() and parts != {"e01", "e02", "e03", "e04", "e05"} else {}
 
-    verify_parity(v3_data)
+    verify_parity()
 
     sample_traces: Dict[str, List[Dict[str, Any]]] = {}
     if "e01" in parts or "e01_decomposed" not in existing:
-        e01, sample_traces = run_e01_decomposed(v3_data)
+        e01, sample_traces = run_e01_decomposed()
     else:
         e01 = existing["e01_decomposed"]
         if "e05" in parts:
-            sample_traces = _collect_case_sample_traces(v3_data)
+            sample_traces = _collect_case_sample_traces()
 
     e02 = run_e02_sensitivity() if ("e02" in parts or "e02_sensitivity" not in existing) else existing["e02_sensitivity"]
-    e03 = run_e03_bursty(v3_data) if ("e03" in parts or "e03_bursty" not in existing) else existing["e03_bursty"]
-    e04 = run_e04_probe_and_backbones(v2_data) if ("e04" in parts or "e04_probe_and_backbones" not in existing) else existing["e04_probe_and_backbones"]
+    e03 = run_e03_bursty() if ("e03" in parts or "e03_bursty" not in existing) else existing["e03_bursty"]
+    e04 = run_e04_probe_and_backbones() if ("e04" in parts or "e04_probe_and_backbones" not in existing) else existing["e04_probe_and_backbones"]
     e05 = run_e05_case_studies(sample_traces) if ("e05" in parts or "e05_case_studies" not in existing) else existing["e05_case_studies"]
 
     payload = {
@@ -1455,6 +1155,7 @@ def main() -> None:
             "runtime_sec": round(time.time() - t0, 2),
             "api_calls": 0,
             "api_cost_rmb": 0.0,
+            "unified_method": "CoVoI (HEB kappa=8.0 + Online Prop. 5B Soft Guard + Online Pi)",
         },
         "e01_decomposed": e01,
         "e02_sensitivity": e02,

@@ -7,7 +7,7 @@ and the already-cached cross-family `glm-5.3-flash` user persona replies from
 
 Re-probes Stage-2 (`post_ask_combined_legal_v2` + `post_ask_s1`) on `deepseek-v4.1-flash-1017`
 and evaluates Setup B (`real_ok=None, n_seeds=5`, Protocol I, Cap=2/2 & Cap=1/3) across all
-baselines, measuring eta_ovr, FPR, mandatory miss %, utility, and CoVoI-Guard lift.
+baselines and unified CoVoI, measuring eta_ovr, FPR, mandatory miss %, and utility.
 """
 
 import argparse
@@ -32,32 +32,26 @@ from controller import (
     extract_answer_with_status,
     parse_json_obj_with_status,
 )
+from covoi_unified import EXACT_STATIC_SIM as EXACT_SIM, UNIFIED_COVOI_SIM, make_heb_calibrator
 from probe_profiles import get_item_profile
-from run_acl_0api_suite import (
-    EXACT_S2OFF_SIM,
-    EXACT_SIM,
-    _clone_1d_merged,
-    _run_method_exact,
-    estimate_oob_guard_local,
-    select_granularity_oof_local,
-)
+from run_acl_0api_suite import _run_method_exact
 from run_e1_4_user_personas import PERSONA_INSTRUCTIONS, PERSONAS
 
 RES_DIR = ACL_DIR / "results"
 TRAJ_DIR = RES_DIR / "trajectories"
+OUT_DIR = ACL_DIR / "all_experiments" / "05_e1_4_user_personas"
 REL_TRAJ_DIR = ROOT_DIR / "anonymized_release" / "trajectories"
 
 SIM_MODEL_ID = "glm-5.3-flash"
 STAGE2_MODEL_ID = "deepseek-v4.1-flash-1017"
 
-EVAL_METHODS = [
+EXT_METHODS = [
     ("Direct-ACT", "Direct-ACT"),
     ("KL-PBD+", "KL-PBD+ (Warm, 2C)"),
     ("NetVoI+DP", "ACL-2026-VoI (Live)+Full-Defer+MDP (2C-Self)"),
     ("SC-Naor (5C)", "Tri-VoI-L2D"),
     ("Joint-Greedy+DP", "Joint-Greedy+MDP (2C-Self)"),
     ("Cascade+DP", "Calibrated-Cascade+MDP (2C-Self)"),
-    ("CoVoI", "Tri-VoI-MDP (Deploy-Self)"),
 ]
 
 CAP_REGIMES = [
@@ -249,13 +243,12 @@ def _stage2_diag_metrics(recs: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 def _eval_persona_strong(persona: str, cp: List[Dict[str, Any]], tp: List[Dict[str, Any]]) -> Dict[str, Any]:
     cb2 = HeldOutCalibrator(cp, stratify_post_clear=False)
-    mcp, mtp = _clone_1d_merged(cp), _clone_1d_merged(tp)
-    cb1 = HeldOutCalibrator(mcp, stratify_post_clear=False)
+    cb_heb = make_heb_calibrator(cp, kappa=8.0)
 
     out: Dict[str, Any] = {}
     for rlbl, cap, di in CAP_REGIMES:
         cell: Dict[str, Any] = {}
-        for disp, mkey in EVAL_METHODS:
+        for disp, mkey in EXT_METHODS:
             met, _ = _run_method_exact(
                 mkey,
                 tp,
@@ -273,39 +266,10 @@ def _eval_persona_strong(persona: str, cp: List[Dict[str, Any]], tp: List[Dict[s
             )
             cell[disp] = met
 
-        met_1d, _ = _run_method_exact(
-            "Tri-VoI-MDP (Deploy-Self)",
-            mtp,
-            cb1,
-            mcp,
-            cap=cap,
-            di=di,
-            c_ask=1.5,
-            gamma_queue=0.85,
-            delayed_feedback=True,
-            real_ok=None,
-            protocol="independent_clarify",
-            n_seeds=5,
-            sim_fn=EXACT_SIM,
-        )
-        cell["CoVoI-Merged"] = met_1d
-
-        guard_2d = estimate_oob_guard_local(
-            cp,
-            cap=cap,
-            di=di,
-            c_ask=1.5,
-            gamma_queue=0.85,
-            real_ok_cal=None,
-            sim_main=EXACT_SIM,
-            sim_s2off=EXACT_S2OFF_SIM,
-            k_folds=5,
-            n_boot_per_fold=10,
-        )
-        met_g, _ = _run_method_exact(
+        met_cov, _ = _run_method_exact(
             "Tri-VoI-MDP (Deploy-Self)",
             tp,
-            cb2,
+            cb_heb,
             cp,
             cap=cap,
             di=di,
@@ -315,62 +279,13 @@ def _eval_persona_strong(persona: str, cp: List[Dict[str, Any]], tp: List[Dict[s
             real_ok=None,
             protocol="independent_clarify",
             n_seeds=5,
-            sim_fn=EXACT_S2OFF_SIM if guard_2d["trigger"] else EXACT_SIM,
+            sim_fn=UNIFIED_COVOI_SIM,
         )
-        met_g["guard_triggered"] = guard_2d["trigger"]
-        met_g["oob_s2_mean"] = guard_2d["oob_s2_mean"]
-        cell["CoVoI-Guard"] = met_g
-
-        oof_g = select_granularity_oof_local(
-            cp,
-            cap=cap,
-            di=di,
-            c_ask=1.5,
-            gamma_queue=0.85,
-            real_ok_cal=None,
-            sim_fn=EXACT_SIM,
-            k_folds=5,
-            n_boot_per_fold=2,
-        )
-        use_cp, use_tp, use_cb = (cp, tp, cb2) if oof_g["pick"] == "2D" else (mcp, mtp, cb1)
-        guard_full = estimate_oob_guard_local(
-            use_cp,
-            cap=cap,
-            di=di,
-            c_ask=1.5,
-            gamma_queue=0.85,
-            real_ok_cal=None,
-            sim_main=EXACT_SIM,
-            sim_s2off=EXACT_S2OFF_SIM,
-            k_folds=5,
-            n_boot_per_fold=10,
-        )
-        met_f, _ = _run_method_exact(
-            "Tri-VoI-MDP (Deploy-Self)",
-            use_tp,
-            use_cb,
-            use_cp,
-            cap=cap,
-            di=di,
-            c_ask=1.5,
-            gamma_queue=0.85,
-            delayed_feedback=True,
-            real_ok=None,
-            protocol="independent_clarify",
-            n_seeds=5,
-            sim_fn=EXACT_S2OFF_SIM if guard_full["trigger"] else EXACT_SIM,
-        )
-        met_f["pick"] = oof_g["pick"]
-        met_f["guard_triggered"] = guard_full["trigger"]
-        met_f["oob_s2_mean"] = guard_full["oob_s2_mean"]
-        cell["CoVoI-Full"] = met_f
+        cell["CoVoI"] = met_cov
 
         out[rlbl] = cell
         print(
-            f"  [{persona}-Strong] {rlbl} | CoVoI={cell['CoVoI']['mean_utility']:.3f} "
-            f"Guard={cell['CoVoI-Guard']['mean_utility']:.3f}(trig={guard_2d['trigger']}, "
-            f"lift={cell['CoVoI-Guard']['mean_utility'] - cell['CoVoI']['mean_utility']:+.3f}) "
-            f"Full={cell['CoVoI-Full']['mean_utility']:.3f}(pick={oof_g['pick']}) | "
+            f"  [{persona}-Strong] {rlbl} | CoVoI={cell['CoVoI']['mean_utility']:.3f} | "
             f"KL-PBD+={cell['KL-PBD+']['mean_utility']:.3f} SC-Naor={cell['SC-Naor (5C)']['mean_utility']:.3f}",
             flush=True,
         )
@@ -399,10 +314,10 @@ def _render_md(data: Dict[str, Any]) -> str:
         "",
         "## Protocol I Setup B Coupled Triage Performance (`ContractNLI-Triage` -> Senior Counsel Oracle)",
         "",
-        "| Persona | Regime | Method | Util | Acc % | Miss % | Ask % | Defer % | Avg Q | Guard Trig (OOB) |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Persona | Regime | Method | Util | Acc % | Miss % | Ask % | Defer % | Avg Q |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ])
-    disp_order = [d for d, _ in EVAL_METHODS] + ["CoVoI-Merged", "CoVoI-Guard", "CoVoI-Full"]
+    disp_order = [d for d, _ in EXT_METHODS] + ["CoVoI"]
     for p in PERSONAS:
         if p not in data["personas"]:
             continue
@@ -410,11 +325,10 @@ def _render_md(data: Dict[str, Any]) -> str:
             cell = data["personas"][p][rlbl]
             for dname in disp_order:
                 m = cell[dname]
-                gt = f"{m['guard_triggered']} ({m.get('oob_s2_mean')})" if "guard_triggered" in m else "-"
                 lines.append(
                     f"| `{p}` | {rlbl} | {dname} | {m['mean_utility']:.3f} | {m['acc_pct']:.1f} | "
                     f"{m['mandatory_miss_pct']:.1f} | {m['ask_rate_pct']:.1f} | {m['defer_rate_pct']:.1f} | "
-                    f"{m['mean_queue_len']:.2f} | {gt} |"
+                    f"{m['mean_queue_len']:.2f} |"
                 )
     lines.append("")
     return "\n".join(lines)
@@ -429,6 +343,7 @@ def main() -> None:
     args = parser.parse_args()
 
     RES_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     TRAJ_DIR.mkdir(parents=True, exist_ok=True)
 
     base_ds = json.loads((REL_TRAJ_DIR / "contractnli_triage__deepseek.json").read_text(encoding="utf-8"))
@@ -440,7 +355,7 @@ def main() -> None:
         for it in (cnli_manifest.get("cal_items", []) + cnli_manifest.get("test_items", []))
     }
 
-    tracker = ACLBudgetTracker(max_budget_rmb=float(args.max_budget_rmb), state_path=RES_DIR / "e1_4_strong_budget.json")
+    tracker = ACLBudgetTracker(max_budget_rmb=float(args.max_budget_rmb), state_path=OUT_DIR / "e1_4_strong_budget.json")
 
     stage2_diag: Dict[str, Any] = {}
     personas_eval: Dict[str, Any] = {}
@@ -471,8 +386,8 @@ def main() -> None:
         personas_eval[p] = _eval_persona_strong(p, cp, tp)
 
     out_payload = {"stage2_diagnostics": stage2_diag, "personas": personas_eval, "budget": tracker.snapshot()}
-    json_path = RES_DIR / "e1_4_strong_personas.json"
-    md_path = RES_DIR / "e1_4_strong_personas.md"
+    json_path = OUT_DIR / "e1_4_strong_personas.json"
+    md_path = OUT_DIR / "e1_4_strong_personas.md"
     json_path.write_text(json.dumps(out_payload, indent=2), encoding="utf-8")
     md_path.write_text(_render_md(out_payload), encoding="utf-8")
     print(f"\nSaved {json_path} & {md_path} | {'RMB %.4f' % tracker.snapshot()['estimated_rmb']}", flush=True)
