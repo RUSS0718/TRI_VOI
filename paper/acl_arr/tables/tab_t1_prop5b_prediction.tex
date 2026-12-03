@@ -1,0 +1,17 @@
+\begin{table*}[t]
+\centering
+\fontsize{7.4}{9.0}\selectfont
+\setlength{\tabcolsep}{3.6pt}
+\caption{\textbf{T1 Pre-Locked Proposition 5B Prediction Verification} (zero test leakage; calibration predictors SHA-256 locked prior to intervention execution; evaluated against exact Self-Consistent Stage-2 OFF). Primary independent entity-disjoint holdout comprises \texttt{ShARC\_Blind} and \texttt{TauBench\_Blind}; \texttt{ContractNLI} and \texttt{ShARC\_B/TauBench\_B} are conditional historical noise interventions.}
+\label{tab:t1_prop5b_prediction}
+\begin{tabular}{@{}ll|cccc|cc@{}}
+\toprule
+\textbf{Regime / Scope} & \textbf{Calibration} & \textbf{Pre-Locked 3-Class Acc} & \textbf{95\% Wilson CI} & \textbf{Queue-Blind $q{=}0$} & \textbf{Always-POS} & \textbf{Decisive Acc ($n$)} & \textbf{Cross MAE} \\
+\midrule
+Independent Holdout (\texttt{ShARC\_B}, \texttt{Tau\_B}) & Clean-Cal & \textbf{74.0\%} & [60.5, 84.1]\% & 42.0\% & 42.0\% & 80.0\% (35) & 4.7 pp \\
+Independent Holdout (\texttt{ShARC\_B}, \texttt{Tau\_B}) & Matched-Cal & \textbf{50.0\%} & [36.6, 63.4]\% & 42.0\% & 42.0\% & 71.4\% (21) & 17.6 pp \\
+Conditional Historical (\texttt{CNLI}, \texttt{ShARC}, \texttt{Tau}) & Clean-Cal & \textbf{57.3\%} & [46.1, 67.9]\% & 41.3\% & 41.3\% & 67.2\% (58) & 8.6 pp \\
+Conditional Historical (\texttt{CNLI}, \texttt{ShARC}, \texttt{Tau}) & Matched-Cal & \textbf{42.7\%} & [32.1, 53.9]\% & 54.7\% & 54.7\% & 57.8\% (45) & 20.6 pp \\
+\bottomrule
+\end{tabular}
+\end{table*}

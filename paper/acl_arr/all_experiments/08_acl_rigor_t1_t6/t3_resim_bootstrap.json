@@ -1,0 +1,5501 @@
+{
+  "meta": {
+    "timestamp": "2026-12-03 11:58:38",
+    "elapsed_sec": 1417.69,
+    "n_boot_blind": 2000,
+    "n_boot_pub": 1000,
+    "n_workers": 14,
+    "api_spend_rmb": 0.0
+  },
+  "manifest_audit": {
+    "freeze_lock_sha256_ok": true,
+    "per_domain": [
+      {
+        "domain": "MediQ_Blind",
+        "smoke_items": 20,
+        "smoke_entities": 20,
+        "cal_items": 60,
+        "cal_entities": 60,
+        "test_items": 120,
+        "test_clusters": 120,
+        "zero_overlap_smoke_cal_test": true
+      },
+      {
+        "domain": "ContractNLI_Blind",
+        "smoke_items": 16,
+        "smoke_entities": 16,
+        "cal_items": 48,
+        "cal_entities": 48,
+        "test_items": 108,
+        "test_clusters": 108,
+        "zero_overlap_smoke_cal_test": true
+      },
+      {
+        "domain": "ShARC_Blind",
+        "smoke_items": 20,
+        "smoke_entities": 8,
+        "cal_items": 60,
+        "cal_entities": 21,
+        "test_items": 120,
+        "test_clusters": 40,
+        "zero_overlap_smoke_cal_test": true
+      },
+      {
+        "domain": "TauBench_Blind",
+        "smoke_items": 16,
+        "smoke_entities": 12,
+        "cal_items": 36,
+        "cal_entities": 26,
+        "test_items": 76,
+        "test_clusters": 54,
+        "zero_overlap_smoke_cal_test": true
+      }
+    ],
+    "totals": {
+      "smoke_items": 72,
+      "smoke_entities": 56,
+      "cal_items": 204,
+      "cal_entities": 155,
+      "test_items": 424,
+      "test_clusters": 322,
+      "formal_cal_plus_test_items": 628,
+      "formal_cal_plus_test_entities": 477
+    },
+    "note": "Formal 628 new Exp 4 items = 204 cal + 424 test (322 independent test entity clusters); zero smoke/cal/test/historical overlap."
+  },
+  "suites": {
+    "Blind_Setup_B": {
+      "n_boot": 2000,
+      "elapsed_sec": 278.43,
+      "domains": [
+        {
+          "name": "MediQ_Blind",
+          "n_cal": 60,
+          "n_test": 120,
+          "n_test_clusters": 120
+        },
+        {
+          "name": "ContractNLI_Blind",
+          "n_cal": 48,
+          "n_test": 108,
+          "n_test_clusters": 108
+        },
+        {
+          "name": "ShARC_Blind",
+          "n_cal": 60,
+          "n_test": 120,
+          "n_test_clusters": 40
+        },
+        {
+          "name": "TauBench_Blind",
+          "n_cal": 36,
+          "n_test": 76,
+          "n_test_clusters": 54
+        }
+      ],
+      "cells": {
+        "MediQ_Blind__2/2": {
+          "CoVoI": {
+            "mean_utility": 3.526,
+            "acc_pct": 77.58,
+            "mand_recall_pct": 89.45,
+            "mandatory_miss_pct": 10.55,
+            "waste_defer_pct": 43.87,
+            "ask_rate_pct": 10.92,
+            "defer_rate_pct": 77.42,
+            "mean_queue_len": 0.383,
+            "lazy_tokens": 952.8
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 3.214,
+            "acc_pct": 77.38,
+            "mand_recall_pct": 87.89,
+            "mandatory_miss_pct": 12.11,
+            "waste_defer_pct": 40.04,
+            "ask_rate_pct": 36.67,
+            "defer_rate_pct": 73.0,
+            "mean_queue_len": 0.363,
+            "lazy_tokens": 1167.6
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.521,
+            "acc_pct": 77.46,
+            "mand_recall_pct": 89.33,
+            "mandatory_miss_pct": 10.67,
+            "waste_defer_pct": 43.67,
+            "ask_rate_pct": 10.0,
+            "defer_rate_pct": 77.17,
+            "mean_queue_len": 0.383,
+            "lazy_tokens": 943.0
+          },
+          "NetVoI+DP": {
+            "mean_utility": 3.372,
+            "acc_pct": 77.79,
+            "mand_recall_pct": 90.0,
+            "mandatory_miss_pct": 10.0,
+            "waste_defer_pct": 40.29,
+            "ask_rate_pct": 30.0,
+            "defer_rate_pct": 74.04,
+            "mean_queue_len": 0.369,
+            "lazy_tokens": 1474.7
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 3.613,
+            "acc_pct": 77.42,
+            "mand_recall_pct": 88.22,
+            "mandatory_miss_pct": 11.78,
+            "waste_defer_pct": 40.12,
+            "ask_rate_pct": 10.88,
+            "defer_rate_pct": 73.21,
+            "mean_queue_len": 0.388,
+            "lazy_tokens": 2887.8
+          },
+          "KL-PBD+": {
+            "mean_utility": 3.674,
+            "acc_pct": 77.46,
+            "mand_recall_pct": 88.78,
+            "mandatory_miss_pct": 11.22,
+            "waste_defer_pct": 43.67,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 76.96,
+            "mean_queue_len": 0.39,
+            "lazy_tokens": 1414.8
+          }
+        },
+        "MediQ_Blind__1/3": {
+          "CoVoI": {
+            "mean_utility": 2.06,
+            "acc_pct": 67.83,
+            "mand_recall_pct": 61.22,
+            "mandatory_miss_pct": 38.78,
+            "waste_defer_pct": 11.71,
+            "ask_rate_pct": 34.21,
+            "defer_rate_pct": 34.67,
+            "mean_queue_len": 1.319,
+            "lazy_tokens": 1282.4
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 1.971,
+            "acc_pct": 68.17,
+            "mand_recall_pct": 61.56,
+            "mandatory_miss_pct": 38.44,
+            "waste_defer_pct": 11.75,
+            "ask_rate_pct": 36.67,
+            "defer_rate_pct": 34.83,
+            "mean_queue_len": 1.699,
+            "lazy_tokens": 1297.6
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 2.075,
+            "acc_pct": 67.96,
+            "mand_recall_pct": 62.22,
+            "mandatory_miss_pct": 37.78,
+            "waste_defer_pct": 11.17,
+            "ask_rate_pct": 33.0,
+            "defer_rate_pct": 34.5,
+            "mean_queue_len": 1.432,
+            "lazy_tokens": 1262.3
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.347,
+            "acc_pct": 69.42,
+            "mand_recall_pct": 63.33,
+            "mandatory_miss_pct": 36.67,
+            "waste_defer_pct": 11.21,
+            "ask_rate_pct": 30.0,
+            "defer_rate_pct": 34.96,
+            "mean_queue_len": 1.596,
+            "lazy_tokens": 1634.0
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 2.084,
+            "acc_pct": 70.42,
+            "mand_recall_pct": 63.22,
+            "mandatory_miss_pct": 36.78,
+            "waste_defer_pct": 11.29,
+            "ask_rate_pct": 25.71,
+            "defer_rate_pct": 35.0,
+            "mean_queue_len": 3.523,
+            "lazy_tokens": 3160.8
+          },
+          "KL-PBD+": {
+            "mean_utility": 2.358,
+            "acc_pct": 65.58,
+            "mand_recall_pct": 50.22,
+            "mandatory_miss_pct": 49.78,
+            "waste_defer_pct": 14.13,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 32.96,
+            "mean_queue_len": 0.785,
+            "lazy_tokens": 1414.8
+          }
+        },
+        "MediQ_Blind__1/5": {
+          "CoVoI": {
+            "mean_utility": 1.217,
+            "acc_pct": 64.21,
+            "mand_recall_pct": 45.56,
+            "mandatory_miss_pct": 54.44,
+            "waste_defer_pct": 7.88,
+            "ask_rate_pct": 36.12,
+            "defer_rate_pct": 24.96,
+            "mean_queue_len": 3.054,
+            "lazy_tokens": 1343.3
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 1.116,
+            "acc_pct": 64.54,
+            "mand_recall_pct": 47.55,
+            "mandatory_miss_pct": 52.45,
+            "waste_defer_pct": 7.67,
+            "ask_rate_pct": 36.67,
+            "defer_rate_pct": 25.5,
+            "mean_queue_len": 3.737,
+            "lazy_tokens": 1341.8
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 1.176,
+            "acc_pct": 64.5,
+            "mand_recall_pct": 48.67,
+            "mandatory_miss_pct": 51.33,
+            "waste_defer_pct": 6.79,
+            "ask_rate_pct": 35.96,
+            "defer_rate_pct": 25.04,
+            "mean_queue_len": 3.612,
+            "lazy_tokens": 1329.5
+          },
+          "NetVoI+DP": {
+            "mean_utility": 1.524,
+            "acc_pct": 66.0,
+            "mand_recall_pct": 48.11,
+            "mandatory_miss_pct": 51.89,
+            "waste_defer_pct": 7.42,
+            "ask_rate_pct": 30.0,
+            "defer_rate_pct": 25.46,
+            "mean_queue_len": 3.67,
+            "lazy_tokens": 1683.9
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 1.434,
+            "acc_pct": 65.58,
+            "mand_recall_pct": 44.44,
+            "mandatory_miss_pct": 55.56,
+            "waste_defer_pct": 7.04,
+            "ask_rate_pct": 26.83,
+            "defer_rate_pct": 23.71,
+            "mean_queue_len": 4.77,
+            "lazy_tokens": 3235.1
+          },
+          "KL-PBD+": {
+            "mean_utility": 1.575,
+            "acc_pct": 59.88,
+            "mand_recall_pct": 28.45,
+            "mandatory_miss_pct": 71.55,
+            "waste_defer_pct": 9.13,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 19.79,
+            "mean_queue_len": 0.644,
+            "lazy_tokens": 1414.8
+          }
+        },
+        "ContractNLI_Blind__2/2": {
+          "CoVoI": {
+            "mean_utility": 4.672,
+            "acc_pct": 82.92,
+            "mand_recall_pct": 97.14,
+            "mandatory_miss_pct": 2.86,
+            "waste_defer_pct": 33.94,
+            "ask_rate_pct": 48.61,
+            "defer_rate_pct": 52.82,
+            "mean_queue_len": 0.261,
+            "lazy_tokens": 1999.0
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 4.518,
+            "acc_pct": 82.27,
+            "mand_recall_pct": 95.24,
+            "mandatory_miss_pct": 4.76,
+            "waste_defer_pct": 22.69,
+            "ask_rate_pct": 69.44,
+            "defer_rate_pct": 41.2,
+            "mean_queue_len": 0.207,
+            "lazy_tokens": 2253.6
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 4.301,
+            "acc_pct": 80.0,
+            "mand_recall_pct": 84.05,
+            "mandatory_miss_pct": 15.95,
+            "waste_defer_pct": 43.89,
+            "ask_rate_pct": 20.32,
+            "defer_rate_pct": 60.23,
+            "mean_queue_len": 0.3,
+            "lazy_tokens": 1638.0
+          },
+          "NetVoI+DP": {
+            "mean_utility": 4.449,
+            "acc_pct": 81.57,
+            "mand_recall_pct": 95.24,
+            "mandatory_miss_pct": 4.76,
+            "waste_defer_pct": 25.69,
+            "ask_rate_pct": 60.19,
+            "defer_rate_pct": 44.21,
+            "mean_queue_len": 0.222,
+            "lazy_tokens": 2957.2
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 4.261,
+            "acc_pct": 80.14,
+            "mand_recall_pct": 88.81,
+            "mandatory_miss_pct": 11.19,
+            "waste_defer_pct": 32.5,
+            "ask_rate_pct": 43.94,
+            "defer_rate_pct": 49.77,
+            "mean_queue_len": 0.278,
+            "lazy_tokens": 4460.6
+          },
+          "KL-PBD+": {
+            "mean_utility": 3.749,
+            "acc_pct": 78.15,
+            "mand_recall_pct": 99.76,
+            "mandatory_miss_pct": 0.24,
+            "waste_defer_pct": 60.74,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 80.14,
+            "mean_queue_len": 0.409,
+            "lazy_tokens": 2058.3
+          }
+        },
+        "ContractNLI_Blind__1/3": {
+          "CoVoI": {
+            "mean_utility": 4.172,
+            "acc_pct": 79.49,
+            "mand_recall_pct": 74.29,
+            "mandatory_miss_pct": 25.71,
+            "waste_defer_pct": 14.21,
+            "ask_rate_pct": 66.99,
+            "defer_rate_pct": 28.66,
+            "mean_queue_len": 0.768,
+            "lazy_tokens": 2233.5
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 3.814,
+            "acc_pct": 79.4,
+            "mand_recall_pct": 85.71,
+            "mandatory_miss_pct": 14.29,
+            "waste_defer_pct": 16.16,
+            "ask_rate_pct": 69.44,
+            "defer_rate_pct": 32.82,
+            "mean_queue_len": 1.497,
+            "lazy_tokens": 2264.9
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.273,
+            "acc_pct": 73.38,
+            "mand_recall_pct": 61.43,
+            "mandatory_miss_pct": 38.57,
+            "waste_defer_pct": 18.8,
+            "ask_rate_pct": 48.98,
+            "defer_rate_pct": 30.74,
+            "mean_queue_len": 0.569,
+            "lazy_tokens": 2006.0
+          },
+          "NetVoI+DP": {
+            "mean_utility": 3.46,
+            "acc_pct": 77.73,
+            "mand_recall_pct": 81.43,
+            "mandatory_miss_pct": 18.57,
+            "waste_defer_pct": 18.98,
+            "ask_rate_pct": 60.19,
+            "defer_rate_pct": 34.81,
+            "mean_queue_len": 1.907,
+            "lazy_tokens": 2968.5
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 3.515,
+            "acc_pct": 77.64,
+            "mand_recall_pct": 82.14,
+            "mandatory_miss_pct": 17.86,
+            "waste_defer_pct": 17.59,
+            "ask_rate_pct": 63.52,
+            "defer_rate_pct": 33.56,
+            "mean_queue_len": 1.649,
+            "lazy_tokens": 4713.6
+          },
+          "KL-PBD+": {
+            "mean_utility": 0.641,
+            "acc_pct": 56.99,
+            "mand_recall_pct": 62.14,
+            "mandatory_miss_pct": 37.86,
+            "waste_defer_pct": 22.27,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 34.35,
+            "mean_queue_len": 0.71,
+            "lazy_tokens": 2058.3
+          }
+        },
+        "ContractNLI_Blind__1/5": {
+          "CoVoI": {
+            "mean_utility": 3.544,
+            "acc_pct": 76.3,
+            "mand_recall_pct": 67.38,
+            "mandatory_miss_pct": 32.62,
+            "waste_defer_pct": 8.15,
+            "ask_rate_pct": 69.26,
+            "defer_rate_pct": 21.25,
+            "mean_queue_len": 1.79,
+            "lazy_tokens": 2263.8
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 3.157,
+            "acc_pct": 76.16,
+            "mand_recall_pct": 72.38,
+            "mandatory_miss_pct": 27.62,
+            "waste_defer_pct": 10.74,
+            "ask_rate_pct": 69.44,
+            "defer_rate_pct": 24.81,
+            "mean_queue_len": 2.768,
+            "lazy_tokens": 2265.6
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.058,
+            "acc_pct": 72.18,
+            "mand_recall_pct": 55.71,
+            "mandatory_miss_pct": 44.29,
+            "waste_defer_pct": 9.95,
+            "ask_rate_pct": 58.84,
+            "defer_rate_pct": 20.79,
+            "mean_queue_len": 0.694,
+            "lazy_tokens": 2131.7
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.828,
+            "acc_pct": 74.91,
+            "mand_recall_pct": 68.1,
+            "mandatory_miss_pct": 31.9,
+            "waste_defer_pct": 12.78,
+            "ask_rate_pct": 60.19,
+            "defer_rate_pct": 26.02,
+            "mean_queue_len": 3.615,
+            "lazy_tokens": 2975.0
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 2.959,
+            "acc_pct": 75.97,
+            "mand_recall_pct": 71.91,
+            "mandatory_miss_pct": 28.09,
+            "waste_defer_pct": 10.23,
+            "ask_rate_pct": 68.7,
+            "defer_rate_pct": 24.21,
+            "mean_queue_len": 4.042,
+            "lazy_tokens": 4779.5
+          },
+          "KL-PBD+": {
+            "mean_utility": -0.255,
+            "acc_pct": 50.93,
+            "mand_recall_pct": 27.38,
+            "mandatory_miss_pct": 72.62,
+            "waste_defer_pct": 15.93,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 21.25,
+            "mean_queue_len": 0.762,
+            "lazy_tokens": 2058.3
+          }
+        },
+        "ShARC_Blind__2/2": {
+          "CoVoI": {
+            "mean_utility": 3.058,
+            "acc_pct": 75.42,
+            "mand_recall_pct": 86.33,
+            "mandatory_miss_pct": 13.67,
+            "waste_defer_pct": 40.46,
+            "ask_rate_pct": 21.29,
+            "defer_rate_pct": 72.83,
+            "mean_queue_len": 0.36,
+            "lazy_tokens": 867.4
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 2.3,
+            "acc_pct": 74.92,
+            "mand_recall_pct": 82.33,
+            "mandatory_miss_pct": 17.67,
+            "waste_defer_pct": 35.08,
+            "ask_rate_pct": 76.67,
+            "defer_rate_pct": 65.96,
+            "mean_queue_len": 0.325,
+            "lazy_tokens": 1219.2
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 2.819,
+            "acc_pct": 74.21,
+            "mand_recall_pct": 87.22,
+            "mandatory_miss_pct": 12.78,
+            "waste_defer_pct": 45.08,
+            "ask_rate_pct": 13.04,
+            "defer_rate_pct": 77.79,
+            "mean_queue_len": 0.383,
+            "lazy_tokens": 815.1
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.5,
+            "acc_pct": 74.92,
+            "mand_recall_pct": 86.11,
+            "mandatory_miss_pct": 13.89,
+            "waste_defer_pct": 37.33,
+            "ask_rate_pct": 57.5,
+            "defer_rate_pct": 69.62,
+            "mean_queue_len": 0.346,
+            "lazy_tokens": 1650.4
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 2.995,
+            "acc_pct": 75.21,
+            "mand_recall_pct": 86.55,
+            "mandatory_miss_pct": 13.45,
+            "waste_defer_pct": 40.83,
+            "ask_rate_pct": 22.17,
+            "defer_rate_pct": 73.29,
+            "mean_queue_len": 0.376,
+            "lazy_tokens": 2181.0
+          },
+          "KL-PBD+": {
+            "mean_utility": 2.481,
+            "acc_pct": 72.42,
+            "mand_recall_pct": 91.45,
+            "mandatory_miss_pct": 8.55,
+            "waste_defer_pct": 50.25,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 84.54,
+            "mean_queue_len": 0.423,
+            "lazy_tokens": 1127.5
+          }
+        },
+        "ShARC_Blind__1/3": {
+          "CoVoI": {
+            "mean_utility": 1.643,
+            "acc_pct": 67.83,
+            "mand_recall_pct": 63.45,
+            "mandatory_miss_pct": 36.55,
+            "waste_defer_pct": 9.5,
+            "ask_rate_pct": 68.21,
+            "defer_rate_pct": 33.29,
+            "mean_queue_len": 1.083,
+            "lazy_tokens": 1165.7
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 1.659,
+            "acc_pct": 68.79,
+            "mand_recall_pct": 66.11,
+            "mandatory_miss_pct": 33.89,
+            "waste_defer_pct": 8.29,
+            "ask_rate_pct": 76.67,
+            "defer_rate_pct": 33.08,
+            "mean_queue_len": 1.277,
+            "lazy_tokens": 1219.4
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 1.375,
+            "acc_pct": 65.58,
+            "mand_recall_pct": 58.67,
+            "mandatory_miss_pct": 41.33,
+            "waste_defer_pct": 12.38,
+            "ask_rate_pct": 56.46,
+            "defer_rate_pct": 34.37,
+            "mean_queue_len": 1.008,
+            "lazy_tokens": 1091.4
+          },
+          "NetVoI+DP": {
+            "mean_utility": 1.704,
+            "acc_pct": 68.17,
+            "mand_recall_pct": 66.56,
+            "mandatory_miss_pct": 33.44,
+            "waste_defer_pct": 9.42,
+            "ask_rate_pct": 57.5,
+            "defer_rate_pct": 34.38,
+            "mean_queue_len": 1.59,
+            "lazy_tokens": 1674.8
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 1.034,
+            "acc_pct": 68.75,
+            "mand_recall_pct": 65.33,
+            "mandatory_miss_pct": 34.67,
+            "waste_defer_pct": 10.92,
+            "ask_rate_pct": 66.04,
+            "defer_rate_pct": 35.42,
+            "mean_queue_len": 3.863,
+            "lazy_tokens": 2466.1
+          },
+          "KL-PBD+": {
+            "mean_utility": -0.583,
+            "acc_pct": 51.25,
+            "mand_recall_pct": 51.67,
+            "mandatory_miss_pct": 48.33,
+            "waste_defer_pct": 14.83,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 34.21,
+            "mean_queue_len": 0.985,
+            "lazy_tokens": 1127.5
+          }
+        },
+        "ShARC_Blind__1/5": {
+          "CoVoI": {
+            "mean_utility": 0.683,
+            "acc_pct": 65.38,
+            "mand_recall_pct": 53.89,
+            "mandatory_miss_pct": 46.11,
+            "waste_defer_pct": 4.58,
+            "ask_rate_pct": 75.88,
+            "defer_rate_pct": 24.79,
+            "mean_queue_len": 4.016,
+            "lazy_tokens": 1221.3
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 0.589,
+            "acc_pct": 67.71,
+            "mand_recall_pct": 61.22,
+            "mandatory_miss_pct": 38.78,
+            "waste_defer_pct": 5.08,
+            "ask_rate_pct": 76.67,
+            "defer_rate_pct": 28.04,
+            "mean_queue_len": 5.649,
+            "lazy_tokens": 1224.3
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 0.425,
+            "acc_pct": 62.58,
+            "mand_recall_pct": 49.56,
+            "mandatory_miss_pct": 50.44,
+            "waste_defer_pct": 6.29,
+            "ask_rate_pct": 65.96,
+            "defer_rate_pct": 24.88,
+            "mean_queue_len": 3.13,
+            "lazy_tokens": 1151.8
+          },
+          "NetVoI+DP": {
+            "mean_utility": 0.495,
+            "acc_pct": 65.5,
+            "mand_recall_pct": 57.67,
+            "mandatory_miss_pct": 42.33,
+            "waste_defer_pct": 5.83,
+            "ask_rate_pct": 57.5,
+            "defer_rate_pct": 27.46,
+            "mean_queue_len": 5.662,
+            "lazy_tokens": 1696.4
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 0.204,
+            "acc_pct": 64.04,
+            "mand_recall_pct": 52.22,
+            "mandatory_miss_pct": 47.78,
+            "waste_defer_pct": 5.83,
+            "ask_rate_pct": 68.83,
+            "defer_rate_pct": 25.42,
+            "mean_queue_len": 5.791,
+            "lazy_tokens": 2508.3
+          },
+          "KL-PBD+": {
+            "mean_utility": -2.022,
+            "acc_pct": 41.88,
+            "mand_recall_pct": 30.89,
+            "mandatory_miss_pct": 69.11,
+            "waste_defer_pct": 7.79,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 19.38,
+            "mean_queue_len": 0.613,
+            "lazy_tokens": 1127.5
+          }
+        },
+        "TauBench_Blind__2/2": {
+          "CoVoI": {
+            "mean_utility": 4.767,
+            "acc_pct": 84.21,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 7.3,
+            "ask_rate_pct": 34.61,
+            "defer_rate_pct": 67.83,
+            "mean_queue_len": 0.339,
+            "lazy_tokens": 1117.3
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 4.953,
+            "acc_pct": 85.13,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 1.32,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 61.84,
+            "mean_queue_len": 0.318,
+            "lazy_tokens": 1191.5
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.924,
+            "acc_pct": 79.34,
+            "mand_recall_pct": 96.42,
+            "mandatory_miss_pct": 3.58,
+            "waste_defer_pct": 20.59,
+            "ask_rate_pct": 6.58,
+            "defer_rate_pct": 78.95,
+            "mean_queue_len": 0.391,
+            "lazy_tokens": 906.3
+          },
+          "NetVoI+DP": {
+            "mean_utility": 4.953,
+            "acc_pct": 85.13,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 1.32,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 61.84,
+            "mean_queue_len": 0.318,
+            "lazy_tokens": 1534.9
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 4.92,
+            "acc_pct": 84.87,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 4.01,
+            "ask_rate_pct": 39.08,
+            "defer_rate_pct": 64.54,
+            "mean_queue_len": 0.337,
+            "lazy_tokens": 2725.9
+          },
+          "KL-PBD+": {
+            "mean_utility": 3.952,
+            "acc_pct": 79.87,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 25.0,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 85.53,
+            "mean_queue_len": 0.423,
+            "lazy_tokens": 1306.5
+          }
+        },
+        "TauBench_Blind__1/3": {
+          "CoVoI": {
+            "mean_utility": 1.612,
+            "acc_pct": 70.2,
+            "mand_recall_pct": 67.28,
+            "mandatory_miss_pct": 32.72,
+            "waste_defer_pct": 1.12,
+            "ask_rate_pct": 44.61,
+            "defer_rate_pct": 41.84,
+            "mean_queue_len": 2.582,
+            "lazy_tokens": 1245.8
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 1.437,
+            "acc_pct": 73.03,
+            "mand_recall_pct": 73.04,
+            "mandatory_miss_pct": 26.96,
+            "waste_defer_pct": 1.05,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 45.26,
+            "mean_queue_len": 4.05,
+            "lazy_tokens": 1245.6
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 1.28,
+            "acc_pct": 69.54,
+            "mand_recall_pct": 64.89,
+            "mandatory_miss_pct": 35.11,
+            "waste_defer_pct": 2.57,
+            "ask_rate_pct": 42.37,
+            "defer_rate_pct": 41.84,
+            "mean_queue_len": 3.514,
+            "lazy_tokens": 1181.7
+          },
+          "NetVoI+DP": {
+            "mean_utility": 1.437,
+            "acc_pct": 73.03,
+            "mand_recall_pct": 73.04,
+            "mandatory_miss_pct": 26.96,
+            "waste_defer_pct": 1.05,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 45.26,
+            "mean_queue_len": 4.05,
+            "lazy_tokens": 1589.0
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 1.181,
+            "acc_pct": 73.22,
+            "mand_recall_pct": 69.46,
+            "mandatory_miss_pct": 30.54,
+            "waste_defer_pct": 0.99,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 43.03,
+            "mean_queue_len": 6.042,
+            "lazy_tokens": 2827.3
+          },
+          "KL-PBD+": {
+            "mean_utility": -2.146,
+            "acc_pct": 43.36,
+            "mand_recall_pct": 42.39,
+            "mandatory_miss_pct": 57.61,
+            "waste_defer_pct": 11.32,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 36.97,
+            "mean_queue_len": 0.678,
+            "lazy_tokens": 1306.5
+          }
+        },
+        "TauBench_Blind__1/5": {
+          "CoVoI": {
+            "mean_utility": 0.109,
+            "acc_pct": 65.46,
+            "mand_recall_pct": 58.04,
+            "mandatory_miss_pct": 41.96,
+            "waste_defer_pct": 0.86,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 35.99,
+            "mean_queue_len": 4.711,
+            "lazy_tokens": 1276.5
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 0.005,
+            "acc_pct": 67.3,
+            "mand_recall_pct": 61.31,
+            "mandatory_miss_pct": 38.69,
+            "waste_defer_pct": 0.86,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 37.96,
+            "mean_queue_len": 5.923,
+            "lazy_tokens": 1274.4
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": -0.048,
+            "acc_pct": 66.84,
+            "mand_recall_pct": 58.59,
+            "mandatory_miss_pct": 41.41,
+            "waste_defer_pct": 1.32,
+            "ask_rate_pct": 44.28,
+            "defer_rate_pct": 36.78,
+            "mean_queue_len": 6.652,
+            "lazy_tokens": 1216.4
+          },
+          "NetVoI+DP": {
+            "mean_utility": 0.005,
+            "acc_pct": 67.3,
+            "mand_recall_pct": 61.31,
+            "mandatory_miss_pct": 38.69,
+            "waste_defer_pct": 0.86,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 37.96,
+            "mean_queue_len": 5.923,
+            "lazy_tokens": 1617.8
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 0.077,
+            "acc_pct": 64.28,
+            "mand_recall_pct": 50.54,
+            "mandatory_miss_pct": 49.46,
+            "waste_defer_pct": 0.53,
+            "ask_rate_pct": 44.74,
+            "defer_rate_pct": 31.12,
+            "mean_queue_len": 6.821,
+            "lazy_tokens": 2872.3
+          },
+          "KL-PBD+": {
+            "mean_utility": -3.878,
+            "acc_pct": 33.03,
+            "mand_recall_pct": 27.28,
+            "mandatory_miss_pct": 72.72,
+            "waste_defer_pct": 6.12,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 22.63,
+            "mean_queue_len": 0.774,
+            "lazy_tokens": 1306.5
+          }
+        }
+      },
+      "slices": {
+        "Main_22_13": {
+          "n_cells": 8,
+          "macro_utility_by_method": {
+            "CoVoI": 3.1887,
+            "Cascade+OwnDP": 2.9832,
+            "Joint-Greedy+OwnDP": 2.821,
+            "NetVoI+DP": 3.0278,
+            "SC-Naor (5C)": 2.9504,
+            "KL-PBD+": 1.7658
+          },
+          "primary_resim_macro_tests": {
+            "Cascade+OwnDP": {
+              "point_diff_20seed": 0.2055,
+              "boot_mean_diff": 0.1822,
+              "boot_se": 0.1371,
+              "ci95_low": -0.0852,
+              "ci95_high": 0.453,
+              "mc_se_mean": 0.00307,
+              "mc_se_ci95_low": 0.0124,
+              "mc_se_ci95_high": 0.015,
+              "p_raw": 0.17841,
+              "mc_se_p": 0.00856,
+              "n_boot": 2000,
+              "p_holm": 0.35682
+            },
+            "Joint-Greedy+OwnDP": {
+              "point_diff_20seed": 0.3677,
+              "boot_mean_diff": 0.3709,
+              "boot_se": 0.1592,
+              "ci95_low": 0.0612,
+              "ci95_high": 0.6832,
+              "mc_se_mean": 0.00356,
+              "mc_se_ci95_low": 0.0151,
+              "mc_se_ci95_high": 0.015,
+              "p_raw": 0.02649,
+              "mc_se_p": 0.00359,
+              "n_boot": 2000,
+              "p_holm": 0.10596
+            },
+            "NetVoI+DP": {
+              "point_diff_20seed": 0.1609,
+              "boot_mean_diff": 0.1547,
+              "boot_se": 0.1475,
+              "ci95_low": -0.1375,
+              "ci95_high": 0.4374,
+              "mc_se_mean": 0.0033,
+              "mc_se_ci95_low": 0.0118,
+              "mc_se_ci95_high": 0.016,
+              "p_raw": 0.29635,
+              "mc_se_p": 0.01021,
+              "n_boot": 2000,
+              "p_holm": 0.35682
+            },
+            "SC-Naor (5C)": {
+              "point_diff_20seed": 0.2383,
+              "boot_mean_diff": 0.2401,
+              "boot_se": 0.1474,
+              "ci95_low": -0.0479,
+              "ci95_high": 0.5234,
+              "mc_se_mean": 0.0033,
+              "mc_se_ci95_low": 0.012,
+              "mc_se_ci95_high": 0.0119,
+              "p_raw": 0.10545,
+              "mc_se_p": 0.00687,
+              "n_boot": 2000,
+              "p_holm": 0.31635
+            },
+            "KL-PBD+": {
+              "point_diff_20seed": 1.4229,
+              "boot_mean_diff": 1.388,
+              "boot_se": 0.2893,
+              "ci95_low": 0.8388,
+              "ci95_high": 1.9692,
+              "mc_se_mean": 0.00647,
+              "mc_se_ci95_low": 0.0233,
+              "mc_se_ci95_high": 0.0224,
+              "p_raw": 0.0005,
+              "mc_se_p": 0.0005,
+              "n_boot": 2000,
+              "p_holm": 0.0025
+            }
+          },
+          "simultaneous_margin_vs_macro_best": {
+            "post_hoc_best_baseline": "NetVoI+DP",
+            "point_diff_20seed": 0.1609,
+            "boot_mean_diff": 0.1013,
+            "boot_se": 0.1271,
+            "ci95_low": -0.1582,
+            "ci95_high": 0.3386,
+            "mc_se_mean": 0.00284,
+            "mc_se_ci95_low": 0.0106,
+            "mc_se_ci95_high": 0.0117,
+            "p_raw": 0.41529,
+            "mc_se_p": 0.01102,
+            "n_boot": 2000
+          },
+          "post_hoc_cell_summary": {
+            "wins_vs_cell_best": "4/8",
+            "mean_positive_regret_pt": 0.0866,
+            "mean_positive_regret_boot_ci95": [
+              0.0736,
+              0.4248
+            ]
+          },
+          "per_domain_resim_tests": {
+            "MediQ_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.2005,
+                "boot_mean_diff": 0.1676,
+                "boot_se": 0.2024,
+                "ci95_low": -0.2146,
+                "ci95_high": 0.5604,
+                "mc_se_mean": 0.00453,
+                "mc_se_ci95_low": 0.0164,
+                "mc_se_ci95_high": 0.0226,
+                "p_raw": 0.4003,
+                "mc_se_p": 0.01096,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": -0.005,
+                "boot_mean_diff": -0.0336,
+                "boot_se": 0.1625,
+                "ci95_low": -0.384,
+                "ci95_high": 0.264,
+                "mc_se_mean": 0.00363,
+                "mc_se_ci95_low": 0.019,
+                "mc_se_ci95_high": 0.0164,
+                "p_raw": 0.83908,
+                "mc_se_p": 0.00822,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": -0.0665,
+                "boot_mean_diff": -0.0765,
+                "boot_se": 0.2276,
+                "ci95_low": -0.5459,
+                "ci95_high": 0.3663,
+                "mc_se_mean": 0.00509,
+                "mc_se_ci95_low": 0.0224,
+                "mc_se_ci95_high": 0.0182,
+                "p_raw": 0.72814,
+                "mc_se_p": 0.00995,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": -0.0555,
+                "boot_mean_diff": -0.0319,
+                "boot_se": 0.2779,
+                "ci95_low": -0.5886,
+                "ci95_high": 0.5026,
+                "mc_se_mean": 0.00621,
+                "mc_se_ci95_low": 0.0245,
+                "mc_se_ci95_high": 0.0214,
+                "p_raw": 0.92404,
+                "mc_se_p": 0.00592,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": -0.223,
+                "boot_mean_diff": -0.1713,
+                "boot_se": 0.3301,
+                "ci95_low": -0.8642,
+                "ci95_high": 0.4586,
+                "mc_se_mean": 0.00738,
+                "mc_se_ci95_low": 0.0325,
+                "mc_se_ci95_high": 0.0268,
+                "p_raw": 0.6062,
+                "mc_se_p": 0.01093,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              }
+            },
+            "ContractNLI_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.256,
+                "boot_mean_diff": 0.1701,
+                "boot_se": 0.3288,
+                "ci95_low": -0.4354,
+                "ci95_high": 0.8306,
+                "mc_se_mean": 0.00735,
+                "mc_se_ci95_low": 0.0309,
+                "mc_se_ci95_high": 0.0407,
+                "p_raw": 0.61219,
+                "mc_se_p": 0.0109,
+                "n_boot": 2000,
+                "p_holm": 0.86156
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.635,
+                "boot_mean_diff": 0.5091,
+                "boot_se": 0.4031,
+                "ci95_low": -0.3021,
+                "ci95_high": 1.2709,
+                "mc_se_mean": 0.00901,
+                "mc_se_ci95_low": 0.0333,
+                "mc_se_ci95_high": 0.0416,
+                "p_raw": 0.21539,
+                "mc_se_p": 0.00919,
+                "n_boot": 2000,
+                "p_holm": 0.86156
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.4675,
+                "boot_mean_diff": 0.3878,
+                "boot_se": 0.3665,
+                "ci95_low": -0.2963,
+                "ci95_high": 1.1346,
+                "mc_se_mean": 0.0082,
+                "mc_se_ci95_low": 0.0291,
+                "mc_se_ci95_high": 0.0435,
+                "p_raw": 0.28636,
+                "mc_se_p": 0.01011,
+                "n_boot": 2000,
+                "p_holm": 0.86156
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.534,
+                "boot_mean_diff": 0.454,
+                "boot_se": 0.3784,
+                "ci95_low": -0.2612,
+                "ci95_high": 1.2398,
+                "mc_se_mean": 0.00846,
+                "mc_se_ci95_low": 0.0337,
+                "mc_se_ci95_high": 0.0313,
+                "p_raw": 0.23438,
+                "mc_se_p": 0.00947,
+                "n_boot": 2000,
+                "p_holm": 0.86156
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 2.227,
+                "boot_mean_diff": 1.9908,
+                "boot_se": 0.6255,
+                "ci95_low": 0.7772,
+                "ci95_high": 3.1989,
+                "mc_se_mean": 0.01399,
+                "mc_se_ci95_low": 0.0508,
+                "mc_se_ci95_high": 0.064,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              }
+            },
+            "ShARC_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.371,
+                "boot_mean_diff": 0.384,
+                "boot_se": 0.2321,
+                "ci95_low": -0.0653,
+                "ci95_high": 0.8842,
+                "mc_se_mean": 0.00519,
+                "mc_se_ci95_low": 0.0184,
+                "mc_se_ci95_high": 0.0218,
+                "p_raw": 0.08546,
+                "mc_se_p": 0.00625,
+                "n_boot": 2000,
+                "p_holm": 0.34184
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.2535,
+                "boot_mean_diff": 0.2856,
+                "boot_se": 0.2634,
+                "ci95_low": -0.2086,
+                "ci95_high": 0.8214,
+                "mc_se_mean": 0.00589,
+                "mc_se_ci95_low": 0.0255,
+                "mc_se_ci95_high": 0.0226,
+                "p_raw": 0.25837,
+                "mc_se_p": 0.00979,
+                "n_boot": 2000,
+                "p_holm": 0.6072
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.2485,
+                "boot_mean_diff": 0.3003,
+                "boot_se": 0.2672,
+                "ci95_low": -0.2113,
+                "ci95_high": 0.829,
+                "mc_se_mean": 0.00597,
+                "mc_se_ci95_low": 0.0222,
+                "mc_se_ci95_high": 0.0214,
+                "p_raw": 0.25337,
+                "mc_se_p": 0.00973,
+                "n_boot": 2000,
+                "p_holm": 0.6072
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.336,
+                "boot_mean_diff": 0.3162,
+                "boot_se": 0.2476,
+                "ci95_low": -0.1731,
+                "ci95_high": 0.7794,
+                "mc_se_mean": 0.00554,
+                "mc_se_ci95_low": 0.0211,
+                "mc_se_ci95_high": 0.0219,
+                "p_raw": 0.2024,
+                "mc_se_p": 0.00898,
+                "n_boot": 2000,
+                "p_holm": 0.6072
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 1.4015,
+                "boot_mean_diff": 1.3459,
+                "boot_se": 0.5292,
+                "ci95_low": 0.3229,
+                "ci95_high": 2.4132,
+                "mc_se_mean": 0.01183,
+                "mc_se_ci95_low": 0.0395,
+                "mc_se_ci95_high": 0.061,
+                "p_raw": 0.0095,
+                "mc_se_p": 0.00217,
+                "n_boot": 2000,
+                "p_holm": 0.0475
+              }
+            },
+            "TauBench_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": -0.0055,
+                "boot_mean_diff": 0.007,
+                "boot_se": 0.2431,
+                "ci95_low": -0.511,
+                "ci95_high": 0.4673,
+                "mc_se_mean": 0.00544,
+                "mc_se_ci95_low": 0.0278,
+                "mc_se_ci95_high": 0.0225,
+                "p_raw": 0.91104,
+                "mc_se_p": 0.00637,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.5875,
+                "boot_mean_diff": 0.7224,
+                "boot_se": 0.3658,
+                "ci95_low": 0.0301,
+                "ci95_high": 1.4792,
+                "mc_se_mean": 0.00818,
+                "mc_se_ci95_low": 0.029,
+                "mc_se_ci95_high": 0.0359,
+                "p_raw": 0.03948,
+                "mc_se_p": 0.00435,
+                "n_boot": 2000,
+                "p_holm": 0.15792
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": -0.0055,
+                "boot_mean_diff": 0.007,
+                "boot_se": 0.2431,
+                "ci95_low": -0.511,
+                "ci95_high": 0.4673,
+                "mc_se_mean": 0.00544,
+                "mc_se_ci95_low": 0.0278,
+                "mc_se_ci95_high": 0.0225,
+                "p_raw": 0.91104,
+                "mc_se_p": 0.00637,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.139,
+                "boot_mean_diff": 0.222,
+                "boot_se": 0.2605,
+                "ci95_low": -0.3461,
+                "ci95_high": 0.7027,
+                "mc_se_mean": 0.00583,
+                "mc_se_ci95_low": 0.0323,
+                "mc_se_ci95_high": 0.0223,
+                "p_raw": 0.36432,
+                "mc_se_p": 0.01076,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 2.2865,
+                "boot_mean_diff": 2.3866,
+                "boot_se": 0.661,
+                "ci95_low": 1.1767,
+                "ci95_high": 3.8113,
+                "mc_se_mean": 0.01478,
+                "mc_se_ci95_low": 0.0513,
+                "mc_se_ci95_high": 0.0644,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              }
+            }
+          },
+          "sensitivity_fixed_trace_item_weighted": {
+            "Cascade+OwnDP": {
+              "mean_diff": 0.2259,
+              "se": 0.0922,
+              "ci95_low": 0.0456,
+              "ci95_high": 0.406,
+              "p_two_sided": 0.009,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.009,
+              "p_holm_finite": 0.027
+            },
+            "Joint-Greedy+OwnDP": {
+              "mean_diff": 0.3374,
+              "se": 0.1054,
+              "ci95_low": 0.1303,
+              "ci95_high": 0.5445,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            },
+            "NetVoI+DP": {
+              "mean_diff": 0.1695,
+              "se": 0.0994,
+              "ci95_low": -0.0167,
+              "ci95_high": 0.3716,
+              "p_two_sided": 0.074,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.074,
+              "p_holm_finite": 0.074
+            },
+            "SC-Naor (5C)": {
+              "mean_diff": 0.2405,
+              "se": 0.1142,
+              "ci95_low": 0.0232,
+              "ci95_high": 0.459,
+              "p_two_sided": 0.034,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.034,
+              "p_holm_finite": 0.068
+            },
+            "KL-PBD+": {
+              "mean_diff": 1.3106,
+              "se": 0.2272,
+              "ci95_low": 0.8522,
+              "ci95_high": 1.7391,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            }
+          }
+        },
+        "All_3_Caps": {
+          "n_cells": 12,
+          "macro_utility_by_method": {
+            "CoVoI": 2.5886,
+            "Cascade+OwnDP": 2.3944,
+            "Joint-Greedy+OwnDP": 2.2649,
+            "NetVoI+DP": 2.4228,
+            "SC-Naor (5C)": 2.3564,
+            "KL-PBD+": 0.7955
+          },
+          "primary_resim_macro_tests": {
+            "Cascade+OwnDP": {
+              "point_diff_20seed": 0.1942,
+              "boot_mean_diff": 0.1661,
+              "boot_se": 0.1153,
+              "ci95_low": -0.0547,
+              "ci95_high": 0.3893,
+              "mc_se_mean": 0.00258,
+              "mc_se_ci95_low": 0.0118,
+              "mc_se_ci95_high": 0.0142,
+              "p_raw": 0.15142,
+              "mc_se_p": 0.00802,
+              "n_boot": 2000,
+              "p_holm": 0.30284
+            },
+            "Joint-Greedy+OwnDP": {
+              "point_diff_20seed": 0.3237,
+              "boot_mean_diff": 0.3189,
+              "boot_se": 0.1293,
+              "ci95_low": 0.0745,
+              "ci95_high": 0.5679,
+              "mc_se_mean": 0.00289,
+              "mc_se_ci95_low": 0.0123,
+              "mc_se_ci95_high": 0.0097,
+              "p_raw": 0.01649,
+              "mc_se_p": 0.00285,
+              "n_boot": 2000,
+              "p_holm": 0.06596
+            },
+            "NetVoI+DP": {
+              "point_diff_20seed": 0.1658,
+              "boot_mean_diff": 0.1574,
+              "boot_se": 0.1371,
+              "ci95_low": -0.1201,
+              "ci95_high": 0.4236,
+              "mc_se_mean": 0.00307,
+              "mc_se_ci95_low": 0.0129,
+              "mc_se_ci95_high": 0.0136,
+              "p_raw": 0.25137,
+              "mc_se_p": 0.0097,
+              "n_boot": 2000,
+              "p_holm": 0.30284
+            },
+            "SC-Naor (5C)": {
+              "point_diff_20seed": 0.2322,
+              "boot_mean_diff": 0.2238,
+              "boot_se": 0.1337,
+              "ci95_low": -0.0407,
+              "ci95_high": 0.4932,
+              "mc_se_mean": 0.00299,
+              "mc_se_ci95_low": 0.0116,
+              "mc_se_ci95_high": 0.0123,
+              "p_raw": 0.09445,
+              "mc_se_p": 0.00654,
+              "n_boot": 2000,
+              "p_holm": 0.28335
+            },
+            "KL-PBD+": {
+              "point_diff_20seed": 1.7931,
+              "boot_mean_diff": 1.7551,
+              "boot_se": 0.3092,
+              "ci95_low": 1.1534,
+              "ci95_high": 2.3606,
+              "mc_se_mean": 0.00691,
+              "mc_se_ci95_low": 0.0233,
+              "mc_se_ci95_high": 0.0254,
+              "p_raw": 0.0005,
+              "mc_se_p": 0.0005,
+              "n_boot": 2000,
+              "p_holm": 0.0025
+            }
+          },
+          "simultaneous_margin_vs_macro_best": {
+            "post_hoc_best_baseline": "NetVoI+DP",
+            "point_diff_20seed": 0.1658,
+            "boot_mean_diff": 0.0993,
+            "boot_se": 0.111,
+            "ci95_low": -0.127,
+            "ci95_high": 0.3033,
+            "mc_se_mean": 0.00248,
+            "mc_se_ci95_low": 0.0118,
+            "mc_se_ci95_high": 0.0085,
+            "p_raw": 0.36832,
+            "mc_se_p": 0.01079,
+            "n_boot": 2000
+          },
+          "post_hoc_cell_summary": {
+            "wins_vs_cell_best": "7/12",
+            "mean_positive_regret_pt": 0.0876,
+            "mean_positive_regret_boot_ci95": [
+              0.0966,
+              0.4109
+            ]
+          },
+          "per_domain_resim_tests": {
+            "MediQ_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.1673,
+                "boot_mean_diff": 0.1347,
+                "boot_se": 0.1505,
+                "ci95_low": -0.1523,
+                "ci95_high": 0.4229,
+                "mc_se_mean": 0.00337,
+                "mc_se_ci95_low": 0.0141,
+                "mc_se_ci95_high": 0.0182,
+                "p_raw": 0.36532,
+                "mc_se_p": 0.01077,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.0103,
+                "boot_mean_diff": -0.0142,
+                "boot_se": 0.1417,
+                "ci95_low": -0.3133,
+                "ci95_high": 0.252,
+                "mc_se_mean": 0.00317,
+                "mc_se_ci95_low": 0.0149,
+                "mc_se_ci95_high": 0.0123,
+                "p_raw": 0.94703,
+                "mc_se_p": 0.00501,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": -0.1467,
+                "boot_mean_diff": -0.159,
+                "boot_se": 0.2096,
+                "ci95_low": -0.5989,
+                "ci95_high": 0.2128,
+                "mc_se_mean": 0.00469,
+                "mc_se_ci95_low": 0.0227,
+                "mc_se_ci95_high": 0.015,
+                "p_raw": 0.45627,
+                "mc_se_p": 0.01114,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": -0.1093,
+                "boot_mean_diff": -0.0925,
+                "boot_se": 0.2555,
+                "ci95_low": -0.5999,
+                "ci95_high": 0.3903,
+                "mc_se_mean": 0.00571,
+                "mc_se_ci95_low": 0.0226,
+                "mc_se_ci95_high": 0.0209,
+                "p_raw": 0.74113,
+                "mc_se_p": 0.00979,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": -0.268,
+                "boot_mean_diff": -0.2549,
+                "boot_se": 0.327,
+                "ci95_low": -0.9335,
+                "ci95_high": 0.3724,
+                "mc_se_mean": 0.00731,
+                "mc_se_ci95_low": 0.0304,
+                "mc_se_ci95_high": 0.0267,
+                "p_raw": 0.42629,
+                "mc_se_p": 0.01106,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              }
+            },
+            "ContractNLI_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.2997,
+                "boot_mean_diff": 0.2098,
+                "boot_se": 0.2844,
+                "ci95_low": -0.3085,
+                "ci95_high": 0.7893,
+                "mc_se_mean": 0.00636,
+                "mc_se_ci95_low": 0.023,
+                "mc_se_ci95_high": 0.0305,
+                "p_raw": 0.46827,
+                "mc_se_p": 0.01116,
+                "n_boot": 2000,
+                "p_holm": 0.58172
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.5853,
+                "boot_mean_diff": 0.4549,
+                "boot_se": 0.3312,
+                "ci95_low": -0.2178,
+                "ci95_high": 1.1164,
+                "mc_se_mean": 0.00741,
+                "mc_se_ci95_low": 0.0241,
+                "mc_se_ci95_high": 0.0299,
+                "p_raw": 0.18041,
+                "mc_se_p": 0.0086,
+                "n_boot": 2000,
+                "p_holm": 0.58172
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.5503,
+                "boot_mean_diff": 0.4904,
+                "boot_se": 0.3419,
+                "ci95_low": -0.143,
+                "ci95_high": 1.205,
+                "mc_se_mean": 0.00765,
+                "mc_se_ci95_low": 0.028,
+                "mc_se_ci95_high": 0.0345,
+                "p_raw": 0.14543,
+                "mc_se_p": 0.00788,
+                "n_boot": 2000,
+                "p_holm": 0.58172
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.551,
+                "boot_mean_diff": 0.4548,
+                "boot_se": 0.3285,
+                "ci95_low": -0.1953,
+                "ci95_high": 1.1267,
+                "mc_se_mean": 0.00735,
+                "mc_se_ci95_low": 0.0267,
+                "mc_se_ci95_high": 0.0239,
+                "p_raw": 0.16142,
+                "mc_se_p": 0.00823,
+                "n_boot": 2000,
+                "p_holm": 0.58172
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 2.751,
+                "boot_mean_diff": 2.5795,
+                "boot_se": 0.6408,
+                "ci95_low": 1.3236,
+                "ci95_high": 3.8427,
+                "mc_se_mean": 0.01433,
+                "mc_se_ci95_low": 0.0588,
+                "mc_se_ci95_high": 0.065,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              }
+            },
+            "ShARC_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.2787,
+                "boot_mean_diff": 0.2765,
+                "boot_se": 0.1692,
+                "ci95_low": -0.0621,
+                "ci95_high": 0.6306,
+                "mc_se_mean": 0.00378,
+                "mc_se_ci95_low": 0.0172,
+                "mc_se_ci95_high": 0.0158,
+                "p_raw": 0.10245,
+                "mc_se_p": 0.00678,
+                "n_boot": 2000,
+                "p_holm": 0.4098
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.255,
+                "boot_mean_diff": 0.2843,
+                "boot_se": 0.2239,
+                "ci95_low": -0.1258,
+                "ci95_high": 0.7549,
+                "mc_se_mean": 0.00501,
+                "mc_se_ci95_low": 0.0191,
+                "mc_se_ci95_high": 0.0291,
+                "p_raw": 0.1934,
+                "mc_se_p": 0.00883,
+                "n_boot": 2000,
+                "p_holm": 0.4098
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.2283,
+                "boot_mean_diff": 0.2549,
+                "boot_se": 0.2381,
+                "ci95_low": -0.1854,
+                "ci95_high": 0.7399,
+                "mc_se_mean": 0.00532,
+                "mc_se_ci95_low": 0.0177,
+                "mc_se_ci95_high": 0.0225,
+                "p_raw": 0.28336,
+                "mc_se_p": 0.01008,
+                "n_boot": 2000,
+                "p_holm": 0.4098
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.3837,
+                "boot_mean_diff": 0.3536,
+                "boot_se": 0.2315,
+                "ci95_low": -0.1135,
+                "ci95_high": 0.8065,
+                "mc_se_mean": 0.00518,
+                "mc_se_ci95_low": 0.0187,
+                "mc_se_ci95_high": 0.0217,
+                "p_raw": 0.12644,
+                "mc_se_p": 0.00743,
+                "n_boot": 2000,
+                "p_holm": 0.4098
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 1.836,
+                "boot_mean_diff": 1.7493,
+                "boot_se": 0.5834,
+                "ci95_low": 0.5879,
+                "ci95_high": 2.9404,
+                "mc_se_mean": 0.01305,
+                "mc_se_ci95_low": 0.0463,
+                "mc_se_ci95_high": 0.054,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              }
+            },
+            "TauBench_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.031,
+                "boot_mean_diff": 0.0432,
+                "boot_se": 0.1885,
+                "ci95_low": -0.3726,
+                "ci95_high": 0.3996,
+                "mc_se_mean": 0.00422,
+                "mc_se_ci95_low": 0.0241,
+                "mc_se_ci95_high": 0.02,
+                "p_raw": 0.77311,
+                "mc_se_p": 0.00937,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.444,
+                "boot_mean_diff": 0.5508,
+                "boot_se": 0.2794,
+                "ci95_low": 0.0018,
+                "ci95_high": 1.1167,
+                "mc_se_mean": 0.00625,
+                "mc_se_ci95_low": 0.0264,
+                "mc_se_ci95_high": 0.0277,
+                "p_raw": 0.04948,
+                "mc_se_p": 0.00485,
+                "n_boot": 2000,
+                "p_holm": 0.19792
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.031,
+                "boot_mean_diff": 0.0432,
+                "boot_se": 0.1885,
+                "ci95_low": -0.3726,
+                "ci95_high": 0.3996,
+                "mc_se_mean": 0.00422,
+                "mc_se_ci95_low": 0.0241,
+                "mc_se_ci95_high": 0.02,
+                "p_raw": 0.77311,
+                "mc_se_p": 0.00937,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.1033,
+                "boot_mean_diff": 0.1793,
+                "boot_se": 0.2292,
+                "ci95_low": -0.3116,
+                "ci95_high": 0.6101,
+                "mc_se_mean": 0.00512,
+                "mc_se_ci95_low": 0.0227,
+                "mc_se_ci95_high": 0.0159,
+                "p_raw": 0.42629,
+                "mc_se_p": 0.01106,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 2.8533,
+                "boot_mean_diff": 2.9465,
+                "boot_se": 0.7319,
+                "ci95_low": 1.545,
+                "ci95_high": 4.4626,
+                "mc_se_mean": 0.01637,
+                "mc_se_ci95_low": 0.0608,
+                "mc_se_ci95_high": 0.0664,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              }
+            }
+          },
+          "sensitivity_fixed_trace_item_weighted": {
+            "Cascade+OwnDP": {
+              "mean_diff": 0.208,
+              "se": 0.0706,
+              "ci95_low": 0.0661,
+              "ci95_high": 0.3485,
+              "p_two_sided": 0.005,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.005,
+              "p_holm_finite": 0.015
+            },
+            "Joint-Greedy+OwnDP": {
+              "mean_diff": 0.3037,
+              "se": 0.0906,
+              "ci95_low": 0.1249,
+              "ci95_high": 0.4774,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            },
+            "NetVoI+DP": {
+              "mean_diff": 0.1688,
+              "se": 0.0938,
+              "ci95_low": -0.0026,
+              "ci95_high": 0.358,
+              "p_two_sided": 0.056,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.056,
+              "p_holm_finite": 0.056
+            },
+            "SC-Naor (5C)": {
+              "mean_diff": 0.2366,
+              "se": 0.1058,
+              "ci95_low": 0.0318,
+              "ci95_high": 0.4514,
+              "p_two_sided": 0.023,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.023,
+              "p_holm_finite": 0.046
+            },
+            "KL-PBD+": {
+              "mean_diff": 1.656,
+              "se": 0.2603,
+              "ci95_low": 1.1381,
+              "ci95_high": 2.149,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            }
+          }
+        }
+      },
+      "negative_cells_vs_posthoc_best": [
+        {
+          "cell": "MediQ_Blind__2/2",
+          "covoi_u": 3.526,
+          "winner": "KL-PBD+",
+          "winner_u": 3.674,
+          "delta": -0.148,
+          "covoi_mand_miss_pct": 10.55,
+          "winner_mand_miss_pct": 11.22
+        },
+        {
+          "cell": "MediQ_Blind__1/3",
+          "covoi_u": 2.06,
+          "winner": "KL-PBD+",
+          "winner_u": 2.358,
+          "delta": -0.298,
+          "covoi_mand_miss_pct": 38.78,
+          "winner_mand_miss_pct": 49.78
+        },
+        {
+          "cell": "MediQ_Blind__1/5",
+          "covoi_u": 1.217,
+          "winner": "KL-PBD+",
+          "winner_u": 1.575,
+          "delta": -0.358,
+          "covoi_mand_miss_pct": 54.44,
+          "winner_mand_miss_pct": 71.55
+        },
+        {
+          "cell": "ShARC_Blind__1/3",
+          "covoi_u": 1.643,
+          "winner": "NetVoI+DP",
+          "winner_u": 1.704,
+          "delta": -0.061,
+          "covoi_mand_miss_pct": 36.55,
+          "winner_mand_miss_pct": 33.44
+        },
+        {
+          "cell": "TauBench_Blind__2/2",
+          "covoi_u": 4.767,
+          "winner": "Cascade+OwnDP",
+          "winner_u": 4.953,
+          "delta": -0.186,
+          "covoi_mand_miss_pct": 0.0,
+          "winner_mand_miss_pct": 0.0
+        }
+      ]
+    },
+    "Blind_Setup_A": {
+      "n_boot": 2000,
+      "elapsed_sec": 434.36,
+      "domains": [
+        {
+          "name": "MediQ_Blind",
+          "n_cal": 60,
+          "n_test": 120,
+          "n_test_clusters": 120
+        },
+        {
+          "name": "ContractNLI_Blind",
+          "n_cal": 48,
+          "n_test": 108,
+          "n_test_clusters": 108
+        },
+        {
+          "name": "ShARC_Blind",
+          "n_cal": 60,
+          "n_test": 120,
+          "n_test_clusters": 40
+        },
+        {
+          "name": "TauBench_Blind",
+          "n_cal": 36,
+          "n_test": 76,
+          "n_test_clusters": 54
+        }
+      ],
+      "cells": {
+        "MediQ_Blind__2/2": {
+          "CoVoI": {
+            "mean_utility": 3.022,
+            "acc_pct": 77.12,
+            "mand_recall_pct": 99.22,
+            "mandatory_miss_pct": 0.78,
+            "waste_defer_pct": 61.92,
+            "ask_rate_pct": 0.17,
+            "defer_rate_pct": 99.13,
+            "mean_queue_len": 0.495,
+            "lazy_tokens": 1514.3
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 2.027,
+            "acc_pct": 75.88,
+            "mand_recall_pct": 97.45,
+            "mandatory_miss_pct": 2.55,
+            "waste_defer_pct": 58.5,
+            "ask_rate_pct": 57.5,
+            "defer_rate_pct": 95.04,
+            "mean_queue_len": 0.475,
+            "lazy_tokens": 1984.8
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.022,
+            "acc_pct": 77.12,
+            "mand_recall_pct": 99.22,
+            "mandatory_miss_pct": 0.78,
+            "waste_defer_pct": 61.92,
+            "ask_rate_pct": 0.17,
+            "defer_rate_pct": 99.13,
+            "mean_queue_len": 0.495,
+            "lazy_tokens": 1514.3
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.099,
+            "acc_pct": 76.17,
+            "mand_recall_pct": 97.67,
+            "mandatory_miss_pct": 2.33,
+            "waste_defer_pct": 58.79,
+            "ask_rate_pct": 55.83,
+            "defer_rate_pct": 95.42,
+            "mean_queue_len": 0.475,
+            "lazy_tokens": 2532.4
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 2.796,
+            "acc_pct": 75.71,
+            "mand_recall_pct": 95.56,
+            "mandatory_miss_pct": 4.44,
+            "waste_defer_pct": 59.92,
+            "ask_rate_pct": 2.54,
+            "defer_rate_pct": 95.75,
+            "mean_queue_len": 0.492,
+            "lazy_tokens": 3548.4
+          },
+          "KL-PBD+": {
+            "mean_utility": 3.04,
+            "acc_pct": 77.29,
+            "mand_recall_pct": 99.56,
+            "mandatory_miss_pct": 0.44,
+            "waste_defer_pct": 62.42,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 99.75,
+            "mean_queue_len": 0.5,
+            "lazy_tokens": 2188.8
+          }
+        },
+        "MediQ_Blind__1/3": {
+          "CoVoI": {
+            "mean_utility": -0.247,
+            "acc_pct": 56.54,
+            "mand_recall_pct": 56.0,
+            "mandatory_miss_pct": 44.0,
+            "waste_defer_pct": 15.71,
+            "ask_rate_pct": 42.92,
+            "defer_rate_pct": 36.71,
+            "mean_queue_len": 0.685,
+            "lazy_tokens": 1582.7
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": -0.736,
+            "acc_pct": 55.33,
+            "mand_recall_pct": 55.78,
+            "mandatory_miss_pct": 44.22,
+            "waste_defer_pct": 14.88,
+            "ask_rate_pct": 57.5,
+            "defer_rate_pct": 35.79,
+            "mean_queue_len": 0.966,
+            "lazy_tokens": 1702.7
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": -0.253,
+            "acc_pct": 56.5,
+            "mand_recall_pct": 56.33,
+            "mandatory_miss_pct": 43.67,
+            "waste_defer_pct": 15.37,
+            "ask_rate_pct": 42.62,
+            "defer_rate_pct": 36.5,
+            "mean_queue_len": 0.719,
+            "lazy_tokens": 1573.6
+          },
+          "NetVoI+DP": {
+            "mean_utility": -0.667,
+            "acc_pct": 55.08,
+            "mand_recall_pct": 54.45,
+            "mandatory_miss_pct": 45.55,
+            "waste_defer_pct": 15.04,
+            "ask_rate_pct": 55.83,
+            "defer_rate_pct": 35.46,
+            "mean_queue_len": 0.647,
+            "lazy_tokens": 2240.1
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": -1.191,
+            "acc_pct": 55.0,
+            "mand_recall_pct": 52.0,
+            "mandatory_miss_pct": 48.0,
+            "waste_defer_pct": 15.88,
+            "ask_rate_pct": 41.96,
+            "defer_rate_pct": 35.38,
+            "mean_queue_len": 3.338,
+            "lazy_tokens": 3597.2
+          },
+          "KL-PBD+": {
+            "mean_utility": -0.49,
+            "acc_pct": 51.5,
+            "mand_recall_pct": 46.67,
+            "mandatory_miss_pct": 53.33,
+            "waste_defer_pct": 17.21,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 34.71,
+            "mean_queue_len": 0.828,
+            "lazy_tokens": 1721.3
+          }
+        },
+        "MediQ_Blind__1/5": {
+          "CoVoI": {
+            "mean_utility": -1.101,
+            "acc_pct": 52.33,
+            "mand_recall_pct": 45.44,
+            "mandatory_miss_pct": 54.56,
+            "waste_defer_pct": 7.5,
+            "ask_rate_pct": 51.04,
+            "defer_rate_pct": 24.54,
+            "mean_queue_len": 1.561,
+            "lazy_tokens": 1591.6
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": -1.441,
+            "acc_pct": 51.79,
+            "mand_recall_pct": 46.44,
+            "mandatory_miss_pct": 53.56,
+            "waste_defer_pct": 6.88,
+            "ask_rate_pct": 57.5,
+            "defer_rate_pct": 24.29,
+            "mean_queue_len": 2.443,
+            "lazy_tokens": 1627.7
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": -1.189,
+            "acc_pct": 52.25,
+            "mand_recall_pct": 46.67,
+            "mandatory_miss_pct": 53.33,
+            "waste_defer_pct": 6.5,
+            "ask_rate_pct": 52.42,
+            "defer_rate_pct": 24.0,
+            "mean_queue_len": 2.061,
+            "lazy_tokens": 1583.0
+          },
+          "NetVoI+DP": {
+            "mean_utility": -1.299,
+            "acc_pct": 51.75,
+            "mand_recall_pct": 46.11,
+            "mandatory_miss_pct": 53.89,
+            "waste_defer_pct": 6.38,
+            "ask_rate_pct": 55.83,
+            "defer_rate_pct": 23.67,
+            "mean_queue_len": 1.941,
+            "lazy_tokens": 2173.9
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": -1.915,
+            "acc_pct": 50.04,
+            "mand_recall_pct": 39.78,
+            "mandatory_miss_pct": 60.22,
+            "waste_defer_pct": 8.54,
+            "ask_rate_pct": 48.46,
+            "defer_rate_pct": 23.46,
+            "mean_queue_len": 4.397,
+            "lazy_tokens": 3607.3
+          },
+          "KL-PBD+": {
+            "mean_utility": -1.6,
+            "acc_pct": 44.13,
+            "mand_recall_pct": 26.22,
+            "mandatory_miss_pct": 73.78,
+            "waste_defer_pct": 10.79,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 20.62,
+            "mean_queue_len": 0.712,
+            "lazy_tokens": 1625.9
+          }
+        },
+        "ContractNLI_Blind__2/2": {
+          "CoVoI": {
+            "mean_utility": 3.066,
+            "acc_pct": 76.81,
+            "mand_recall_pct": 90.71,
+            "mandatory_miss_pct": 9.29,
+            "waste_defer_pct": 71.76,
+            "ask_rate_pct": 8.94,
+            "defer_rate_pct": 89.4,
+            "mean_queue_len": 0.446,
+            "lazy_tokens": 2327.2
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 1.931,
+            "acc_pct": 76.02,
+            "mand_recall_pct": 90.72,
+            "mandatory_miss_pct": 9.28,
+            "waste_defer_pct": 66.16,
+            "ask_rate_pct": 85.19,
+            "defer_rate_pct": 83.8,
+            "mean_queue_len": 0.416,
+            "lazy_tokens": 3183.5
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.166,
+            "acc_pct": 77.5,
+            "mand_recall_pct": 93.57,
+            "mandatory_miss_pct": 6.43,
+            "waste_defer_pct": 75.23,
+            "ask_rate_pct": 4.86,
+            "defer_rate_pct": 93.43,
+            "mean_queue_len": 0.471,
+            "lazy_tokens": 2319.9
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.7,
+            "acc_pct": 77.04,
+            "mand_recall_pct": 92.62,
+            "mandatory_miss_pct": 7.38,
+            "waste_defer_pct": 69.44,
+            "ask_rate_pct": 41.67,
+            "defer_rate_pct": 87.45,
+            "mean_queue_len": 0.433,
+            "lazy_tokens": 3636.1
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 3.304,
+            "acc_pct": 78.33,
+            "mand_recall_pct": 96.19,
+            "mandatory_miss_pct": 3.81,
+            "waste_defer_pct": 78.47,
+            "ask_rate_pct": 1.2,
+            "defer_rate_pct": 97.18,
+            "mean_queue_len": 0.499,
+            "lazy_tokens": 4817.8
+          },
+          "KL-PBD+": {
+            "mean_utility": 3.387,
+            "acc_pct": 78.75,
+            "mand_recall_pct": 95.48,
+            "mandatory_miss_pct": 4.52,
+            "waste_defer_pct": 79.26,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 97.82,
+            "mean_queue_len": 0.494,
+            "lazy_tokens": 3134.0
+          }
+        },
+        "ContractNLI_Blind__1/3": {
+          "CoVoI": {
+            "mean_utility": 1.279,
+            "acc_pct": 64.54,
+            "mand_recall_pct": 43.57,
+            "mandatory_miss_pct": 56.43,
+            "waste_defer_pct": 26.53,
+            "ask_rate_pct": 57.08,
+            "defer_rate_pct": 35.0,
+            "mean_queue_len": 0.174,
+            "lazy_tokens": 2378.0
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 0.929,
+            "acc_pct": 64.95,
+            "mand_recall_pct": 50.71,
+            "mandatory_miss_pct": 49.29,
+            "waste_defer_pct": 25.83,
+            "ask_rate_pct": 85.19,
+            "defer_rate_pct": 35.69,
+            "mean_queue_len": 0.309,
+            "lazy_tokens": 2651.9
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 0.724,
+            "acc_pct": 61.02,
+            "mand_recall_pct": 26.9,
+            "mandatory_miss_pct": 73.1,
+            "waste_defer_pct": 27.96,
+            "ask_rate_pct": 50.88,
+            "defer_rate_pct": 33.19,
+            "mean_queue_len": 0.537,
+            "lazy_tokens": 2346.7
+          },
+          "NetVoI+DP": {
+            "mean_utility": 0.831,
+            "acc_pct": 64.44,
+            "mand_recall_pct": 39.29,
+            "mandatory_miss_pct": 60.71,
+            "waste_defer_pct": 29.54,
+            "ask_rate_pct": 41.67,
+            "defer_rate_pct": 37.18,
+            "mean_queue_len": 2.462,
+            "lazy_tokens": 3270.1
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 0.059,
+            "acc_pct": 61.11,
+            "mand_recall_pct": 31.91,
+            "mandatory_miss_pct": 68.09,
+            "waste_defer_pct": 29.31,
+            "ask_rate_pct": 50.97,
+            "defer_rate_pct": 35.51,
+            "mean_queue_len": 2.831,
+            "lazy_tokens": 4851.3
+          },
+          "KL-PBD+": {
+            "mean_utility": 0.197,
+            "acc_pct": 54.58,
+            "mand_recall_pct": 31.91,
+            "mandatory_miss_pct": 68.09,
+            "waste_defer_pct": 28.75,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 34.95,
+            "mean_queue_len": 0.659,
+            "lazy_tokens": 2429.4
+          }
+        },
+        "ContractNLI_Blind__1/5": {
+          "CoVoI": {
+            "mean_utility": 0.719,
+            "acc_pct": 61.39,
+            "mand_recall_pct": 34.05,
+            "mandatory_miss_pct": 65.95,
+            "waste_defer_pct": 17.08,
+            "ask_rate_pct": 66.57,
+            "defer_rate_pct": 23.7,
+            "mean_queue_len": 0.2,
+            "lazy_tokens": 2385.4
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 0.561,
+            "acc_pct": 62.08,
+            "mand_recall_pct": 38.81,
+            "mandatory_miss_pct": 61.19,
+            "waste_defer_pct": 16.3,
+            "ask_rate_pct": 85.19,
+            "defer_rate_pct": 23.84,
+            "mean_queue_len": 0.474,
+            "lazy_tokens": 2529.2
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 0.312,
+            "acc_pct": 58.7,
+            "mand_recall_pct": 21.9,
+            "mandatory_miss_pct": 78.09,
+            "waste_defer_pct": 18.75,
+            "ask_rate_pct": 60.88,
+            "defer_rate_pct": 23.01,
+            "mean_queue_len": 0.463,
+            "lazy_tokens": 2356.3
+          },
+          "NetVoI+DP": {
+            "mean_utility": -0.145,
+            "acc_pct": 58.47,
+            "mand_recall_pct": 25.71,
+            "mandatory_miss_pct": 74.28,
+            "waste_defer_pct": 20.79,
+            "ask_rate_pct": 41.67,
+            "defer_rate_pct": 25.79,
+            "mean_queue_len": 3.566,
+            "lazy_tokens": 3228.9
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": -0.217,
+            "acc_pct": 58.24,
+            "mand_recall_pct": 18.33,
+            "mandatory_miss_pct": 81.67,
+            "waste_defer_pct": 19.07,
+            "ask_rate_pct": 62.36,
+            "defer_rate_pct": 22.64,
+            "mean_queue_len": 3.197,
+            "lazy_tokens": 4860.2
+          },
+          "KL-PBD+": {
+            "mean_utility": -0.71,
+            "acc_pct": 48.56,
+            "mand_recall_pct": 17.14,
+            "mandatory_miss_pct": 82.86,
+            "waste_defer_pct": 17.55,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 20.88,
+            "mean_queue_len": 0.774,
+            "lazy_tokens": 2276.3
+          }
+        },
+        "ShARC_Blind__2/2": {
+          "CoVoI": {
+            "mean_utility": 1.109,
+            "acc_pct": 65.5,
+            "mand_recall_pct": 63.44,
+            "mandatory_miss_pct": 36.56,
+            "waste_defer_pct": 28.71,
+            "ask_rate_pct": 53.25,
+            "defer_rate_pct": 52.5,
+            "mean_queue_len": 0.25,
+            "lazy_tokens": 1306.8
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 0.558,
+            "acc_pct": 62.75,
+            "mand_recall_pct": 53.11,
+            "mandatory_miss_pct": 46.89,
+            "waste_defer_pct": 19.12,
+            "ask_rate_pct": 75.83,
+            "defer_rate_pct": 39.04,
+            "mean_queue_len": 0.195,
+            "lazy_tokens": 1375.9
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 1.745,
+            "acc_pct": 69.71,
+            "mand_recall_pct": 81.11,
+            "mandatory_miss_pct": 18.89,
+            "waste_defer_pct": 49.88,
+            "ask_rate_pct": 18.71,
+            "defer_rate_pct": 80.29,
+            "mean_queue_len": 0.393,
+            "lazy_tokens": 1238.5
+          },
+          "NetVoI+DP": {
+            "mean_utility": 0.791,
+            "acc_pct": 64.29,
+            "mand_recall_pct": 57.22,
+            "mandatory_miss_pct": 42.78,
+            "waste_defer_pct": 23.04,
+            "ask_rate_pct": 72.5,
+            "defer_rate_pct": 44.5,
+            "mean_queue_len": 0.215,
+            "lazy_tokens": 1897.0
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 1.227,
+            "acc_pct": 66.21,
+            "mand_recall_pct": 81.0,
+            "mandatory_miss_pct": 19.0,
+            "waste_defer_pct": 47.08,
+            "ask_rate_pct": 13.38,
+            "defer_rate_pct": 77.46,
+            "mean_queue_len": 0.422,
+            "lazy_tokens": 2554.7
+          },
+          "KL-PBD+": {
+            "mean_utility": 2.574,
+            "acc_pct": 74.71,
+            "mand_recall_pct": 98.11,
+            "mandatory_miss_pct": 1.89,
+            "waste_defer_pct": 61.0,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 97.79,
+            "mean_queue_len": 0.491,
+            "lazy_tokens": 1651.1
+          }
+        },
+        "ShARC_Blind__1/3": {
+          "CoVoI": {
+            "mean_utility": -0.165,
+            "acc_pct": 57.71,
+            "mand_recall_pct": 39.67,
+            "mandatory_miss_pct": 60.33,
+            "waste_defer_pct": 14.12,
+            "ask_rate_pct": 71.54,
+            "defer_rate_pct": 29.0,
+            "mean_queue_len": 0.456,
+            "lazy_tokens": 1336.0
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": -0.339,
+            "acc_pct": 57.0,
+            "mand_recall_pct": 37.44,
+            "mandatory_miss_pct": 62.56,
+            "waste_defer_pct": 12.71,
+            "ask_rate_pct": 75.83,
+            "defer_rate_pct": 26.75,
+            "mean_queue_len": 0.494,
+            "lazy_tokens": 1352.6
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": -0.259,
+            "acc_pct": 56.96,
+            "mand_recall_pct": 38.56,
+            "mandatory_miss_pct": 61.44,
+            "waste_defer_pct": 19.75,
+            "ask_rate_pct": 60.96,
+            "defer_rate_pct": 34.21,
+            "mean_queue_len": 0.315,
+            "lazy_tokens": 1280.4
+          },
+          "NetVoI+DP": {
+            "mean_utility": -0.419,
+            "acc_pct": 56.5,
+            "mand_recall_pct": 38.33,
+            "mandatory_miss_pct": 61.67,
+            "waste_defer_pct": 13.75,
+            "ask_rate_pct": 72.5,
+            "defer_rate_pct": 28.12,
+            "mean_queue_len": 0.514,
+            "lazy_tokens": 1860.0
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": -1.297,
+            "acc_pct": 53.5,
+            "mand_recall_pct": 41.44,
+            "mandatory_miss_pct": 58.56,
+            "waste_defer_pct": 19.0,
+            "ask_rate_pct": 49.38,
+            "defer_rate_pct": 34.54,
+            "mean_queue_len": 2.359,
+            "lazy_tokens": 2591.1
+          },
+          "KL-PBD+": {
+            "mean_utility": -1.627,
+            "acc_pct": 45.42,
+            "mand_recall_pct": 30.33,
+            "mandatory_miss_pct": 69.67,
+            "waste_defer_pct": 21.33,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 32.71,
+            "mean_queue_len": 0.711,
+            "lazy_tokens": 1307.9
+          }
+        },
+        "ShARC_Blind__1/5": {
+          "CoVoI": {
+            "mean_utility": -0.838,
+            "acc_pct": 53.62,
+            "mand_recall_pct": 28.22,
+            "mandatory_miss_pct": 71.78,
+            "waste_defer_pct": 8.83,
+            "ask_rate_pct": 73.96,
+            "defer_rate_pct": 19.42,
+            "mean_queue_len": 0.635,
+            "lazy_tokens": 1336.3
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": -1.179,
+            "acc_pct": 52.08,
+            "mand_recall_pct": 25.33,
+            "mandatory_miss_pct": 74.67,
+            "waste_defer_pct": 8.75,
+            "ask_rate_pct": 75.83,
+            "defer_rate_pct": 18.25,
+            "mean_queue_len": 0.829,
+            "lazy_tokens": 1345.3
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": -1.074,
+            "acc_pct": 52.33,
+            "mand_recall_pct": 25.11,
+            "mandatory_miss_pct": 74.89,
+            "waste_defer_pct": 12.42,
+            "ask_rate_pct": 70.08,
+            "defer_rate_pct": 21.83,
+            "mean_queue_len": 0.495,
+            "lazy_tokens": 1288.5
+          },
+          "NetVoI+DP": {
+            "mean_utility": -1.426,
+            "acc_pct": 50.58,
+            "mand_recall_pct": 25.44,
+            "mandatory_miss_pct": 74.56,
+            "waste_defer_pct": 8.71,
+            "ask_rate_pct": 72.5,
+            "defer_rate_pct": 18.25,
+            "mean_queue_len": 0.805,
+            "lazy_tokens": 1851.8
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": -2.108,
+            "acc_pct": 48.17,
+            "mand_recall_pct": 24.89,
+            "mandatory_miss_pct": 75.11,
+            "waste_defer_pct": 12.37,
+            "ask_rate_pct": 56.58,
+            "defer_rate_pct": 21.71,
+            "mean_queue_len": 3.068,
+            "lazy_tokens": 2595.6
+          },
+          "KL-PBD+": {
+            "mean_utility": -2.485,
+            "acc_pct": 39.54,
+            "mand_recall_pct": 18.33,
+            "mandatory_miss_pct": 81.67,
+            "waste_defer_pct": 11.17,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 18.04,
+            "mean_queue_len": 0.663,
+            "lazy_tokens": 1227.6
+          }
+        },
+        "TauBench_Blind__2/2": {
+          "CoVoI": {
+            "mean_utility": 7.976,
+            "acc_pct": 100.0,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 20.99,
+            "ask_rate_pct": 7.3,
+            "defer_rate_pct": 81.51,
+            "mean_queue_len": 0.403,
+            "lazy_tokens": 1457.7
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 7.942,
+            "acc_pct": 100.0,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 0.0,
+            "ask_rate_pct": 46.05,
+            "defer_rate_pct": 60.53,
+            "mean_queue_len": 0.311,
+            "lazy_tokens": 1603.1
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 7.978,
+            "acc_pct": 100.0,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 25.0,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 85.53,
+            "mean_queue_len": 0.423,
+            "lazy_tokens": 1430.6
+          },
+          "NetVoI+DP": {
+            "mean_utility": 7.984,
+            "acc_pct": 100.0,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 9.21,
+            "ask_rate_pct": 27.63,
+            "defer_rate_pct": 69.74,
+            "mean_queue_len": 0.357,
+            "lazy_tokens": 1879.8
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 8.004,
+            "acc_pct": 100.0,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 12.17,
+            "ask_rate_pct": 22.17,
+            "defer_rate_pct": 72.7,
+            "mean_queue_len": 0.412,
+            "lazy_tokens": 3105.4
+          },
+          "KL-PBD+": {
+            "mean_utility": 7.946,
+            "acc_pct": 100.0,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 26.18,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 86.71,
+            "mean_queue_len": 0.433,
+            "lazy_tokens": 1891.8
+          }
+        },
+        "TauBench_Blind__1/3": {
+          "CoVoI": {
+            "mean_utility": 3.97,
+            "acc_pct": 83.95,
+            "mand_recall_pct": 73.48,
+            "mandatory_miss_pct": 26.52,
+            "waste_defer_pct": 0.0,
+            "ask_rate_pct": 45.92,
+            "defer_rate_pct": 44.47,
+            "mean_queue_len": 3.067,
+            "lazy_tokens": 1550.2
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 3.868,
+            "acc_pct": 85.99,
+            "mand_recall_pct": 76.85,
+            "mandatory_miss_pct": 23.15,
+            "waste_defer_pct": 0.0,
+            "ask_rate_pct": 46.05,
+            "defer_rate_pct": 46.51,
+            "mean_queue_len": 4.151,
+            "lazy_tokens": 1593.8
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.405,
+            "acc_pct": 80.59,
+            "mand_recall_pct": 67.94,
+            "mandatory_miss_pct": 32.06,
+            "waste_defer_pct": 2.83,
+            "ask_rate_pct": 40.33,
+            "defer_rate_pct": 43.95,
+            "mean_queue_len": 3.303,
+            "lazy_tokens": 1434.3
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.37,
+            "acc_pct": 80.33,
+            "mand_recall_pct": 67.5,
+            "mandatory_miss_pct": 32.5,
+            "waste_defer_pct": 9.08,
+            "ask_rate_pct": 27.63,
+            "defer_rate_pct": 49.93,
+            "mean_queue_len": 5.103,
+            "lazy_tokens": 1870.8
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 3.133,
+            "acc_pct": 83.49,
+            "mand_recall_pct": 72.72,
+            "mandatory_miss_pct": 27.28,
+            "waste_defer_pct": 0.0,
+            "ask_rate_pct": 46.05,
+            "defer_rate_pct": 44.01,
+            "mean_queue_len": 6.024,
+            "lazy_tokens": 3157.7
+          },
+          "KL-PBD+": {
+            "mean_utility": -0.263,
+            "acc_pct": 53.09,
+            "mand_recall_pct": 43.8,
+            "mandatory_miss_pct": 56.2,
+            "waste_defer_pct": 11.45,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 37.96,
+            "mean_queue_len": 0.724,
+            "lazy_tokens": 1558.5
+          }
+        },
+        "TauBench_Blind__1/5": {
+          "CoVoI": {
+            "mean_utility": 2.152,
+            "acc_pct": 74.93,
+            "mand_recall_pct": 58.59,
+            "mandatory_miss_pct": 41.41,
+            "waste_defer_pct": 0.0,
+            "ask_rate_pct": 46.05,
+            "defer_rate_pct": 35.46,
+            "mean_queue_len": 4.109,
+            "lazy_tokens": 1542.6
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 2.102,
+            "acc_pct": 77.43,
+            "mand_recall_pct": 62.72,
+            "mandatory_miss_pct": 37.28,
+            "waste_defer_pct": 0.0,
+            "ask_rate_pct": 46.05,
+            "defer_rate_pct": 37.96,
+            "mean_queue_len": 5.463,
+            "lazy_tokens": 1583.7
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 1.773,
+            "acc_pct": 75.33,
+            "mand_recall_pct": 59.24,
+            "mandatory_miss_pct": 40.76,
+            "waste_defer_pct": 0.39,
+            "ask_rate_pct": 45.59,
+            "defer_rate_pct": 36.25,
+            "mean_queue_len": 6.307,
+            "lazy_tokens": 1435.2
+          },
+          "NetVoI+DP": {
+            "mean_utility": 0.563,
+            "acc_pct": 71.25,
+            "mand_recall_pct": 52.5,
+            "mandatory_miss_pct": 47.5,
+            "waste_defer_pct": 8.95,
+            "ask_rate_pct": 27.63,
+            "defer_rate_pct": 40.72,
+            "mean_queue_len": 6.603,
+            "lazy_tokens": 1855.9
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 1.367,
+            "acc_pct": 70.66,
+            "mand_recall_pct": 51.52,
+            "mandatory_miss_pct": 48.48,
+            "waste_defer_pct": 0.0,
+            "ask_rate_pct": 46.05,
+            "defer_rate_pct": 31.18,
+            "mean_queue_len": 6.601,
+            "lazy_tokens": 3122.9
+          },
+          "KL-PBD+": {
+            "mean_utility": -2.696,
+            "acc_pct": 39.08,
+            "mand_recall_pct": 28.04,
+            "mandatory_miss_pct": 71.96,
+            "waste_defer_pct": 6.32,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 23.29,
+            "mean_queue_len": 0.791,
+            "lazy_tokens": 1459.8
+          }
+        }
+      },
+      "slices": {
+        "Main_22_13": {
+          "n_cells": 8,
+          "macro_utility_by_method": {
+            "CoVoI": 2.5012,
+            "Cascade+OwnDP": 2.0225,
+            "Joint-Greedy+OwnDP": 2.441,
+            "NetVoI+DP": 1.9611,
+            "SC-Naor (5C)": 2.0044,
+            "KL-PBD+": 1.8455
+          },
+          "primary_resim_macro_tests": {
+            "Cascade+OwnDP": {
+              "point_diff_20seed": 0.4787,
+              "boot_mean_diff": 0.4814,
+              "boot_se": 0.1801,
+              "ci95_low": 0.1033,
+              "ci95_high": 0.8225,
+              "mc_se_mean": 0.00403,
+              "mc_se_ci95_low": 0.0204,
+              "mc_se_ci95_high": 0.0161,
+              "p_raw": 0.02649,
+              "mc_se_p": 0.00359,
+              "n_boot": 2000,
+              "p_holm": 0.10596
+            },
+            "Joint-Greedy+OwnDP": {
+              "point_diff_20seed": 0.0602,
+              "boot_mean_diff": 0.1257,
+              "boot_se": 0.2689,
+              "ci95_low": -0.3701,
+              "ci95_high": 0.7152,
+              "mc_se_mean": 0.00601,
+              "mc_se_ci95_low": 0.022,
+              "mc_se_ci95_high": 0.0255,
+              "p_raw": 0.67016,
+              "mc_se_p": 0.01051,
+              "n_boot": 2000,
+              "p_holm": 0.67016
+            },
+            "NetVoI+DP": {
+              "point_diff_20seed": 0.5401,
+              "boot_mean_diff": 0.5938,
+              "boot_se": 0.2145,
+              "ci95_low": 0.1451,
+              "ci95_high": 0.9864,
+              "mc_se_mean": 0.0048,
+              "mc_se_ci95_low": 0.0226,
+              "mc_se_ci95_high": 0.0238,
+              "p_raw": 0.01449,
+              "mc_se_p": 0.00267,
+              "n_boot": 2000,
+              "p_holm": 0.07245
+            },
+            "SC-Naor (5C)": {
+              "point_diff_20seed": 0.4968,
+              "boot_mean_diff": 0.538,
+              "boot_se": 0.2402,
+              "ci95_low": 0.02,
+              "ci95_high": 0.9861,
+              "mc_se_mean": 0.00537,
+              "mc_se_ci95_low": 0.0231,
+              "mc_se_ci95_high": 0.026,
+              "p_raw": 0.04148,
+              "mc_se_p": 0.00446,
+              "n_boot": 2000,
+              "p_holm": 0.10596
+            },
+            "KL-PBD+": {
+              "point_diff_20seed": 0.6557,
+              "boot_mean_diff": 0.669,
+              "boot_se": 0.2972,
+              "ci95_low": 0.0657,
+              "ci95_high": 1.2419,
+              "mc_se_mean": 0.00664,
+              "mc_se_ci95_low": 0.0288,
+              "mc_se_ci95_high": 0.0236,
+              "p_raw": 0.03248,
+              "mc_se_p": 0.00396,
+              "n_boot": 2000,
+              "p_holm": 0.10596
+            }
+          },
+          "simultaneous_margin_vs_macro_best": {
+            "post_hoc_best_baseline": "Joint-Greedy+OwnDP",
+            "point_diff_20seed": 0.0602,
+            "boot_mean_diff": 0.091,
+            "boot_se": 0.2287,
+            "ci95_low": -0.384,
+            "ci95_high": 0.5162,
+            "mc_se_mean": 0.00511,
+            "mc_se_ci95_low": 0.0217,
+            "mc_se_ci95_high": 0.015,
+            "p_raw": 0.70915,
+            "mc_se_p": 0.01016,
+            "n_boot": 2000
+          },
+          "post_hoc_cell_summary": {
+            "wins_vs_cell_best": "4/8",
+            "mean_positive_regret_pt": 0.229,
+            "mean_positive_regret_boot_ci95": [
+              0.0646,
+              0.7833
+            ]
+          },
+          "per_domain_resim_tests": {
+            "MediQ_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.742,
+                "boot_mean_diff": 0.8077,
+                "boot_se": 0.2755,
+                "ci95_low": 0.3416,
+                "ci95_high": 1.4415,
+                "mc_se_mean": 0.00616,
+                "mc_se_ci95_low": 0.0154,
+                "mc_se_ci95_high": 0.0538,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.003,
+                "boot_mean_diff": -0.0245,
+                "boot_se": 0.1413,
+                "ci95_low": -0.3317,
+                "ci95_high": 0.2453,
+                "mc_se_mean": 0.00316,
+                "mc_se_ci95_low": 0.0201,
+                "mc_se_ci95_high": 0.0152,
+                "p_raw": 0.90005,
+                "mc_se_p": 0.00671,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.6715,
+                "boot_mean_diff": 0.7224,
+                "boot_se": 0.2563,
+                "ci95_low": 0.3185,
+                "ci95_high": 1.319,
+                "mc_se_mean": 0.00573,
+                "mc_se_ci95_low": 0.0188,
+                "mc_se_ci95_high": 0.051,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.585,
+                "boot_mean_diff": 0.7089,
+                "boot_se": 0.3318,
+                "ci95_low": 0.0712,
+                "ci95_high": 1.3779,
+                "mc_se_mean": 0.00742,
+                "mc_se_ci95_low": 0.0295,
+                "mc_se_ci95_high": 0.0512,
+                "p_raw": 0.03248,
+                "mc_se_p": 0.00396,
+                "n_boot": 2000,
+                "p_holm": 0.09744
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 0.1125,
+                "boot_mean_diff": 0.1917,
+                "boot_se": 0.3391,
+                "ci95_low": -0.4774,
+                "ci95_high": 0.8513,
+                "mc_se_mean": 0.00758,
+                "mc_se_ci95_low": 0.0357,
+                "mc_se_ci95_high": 0.0277,
+                "p_raw": 0.55622,
+                "mc_se_p": 0.01111,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              }
+            },
+            "ContractNLI_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.7425,
+                "boot_mean_diff": 0.6547,
+                "boot_se": 0.5752,
+                "ci95_low": -0.7463,
+                "ci95_high": 1.5974,
+                "mc_se_mean": 0.01286,
+                "mc_se_ci95_low": 0.0716,
+                "mc_se_ci95_high": 0.0546,
+                "p_raw": 0.24938,
+                "mc_se_p": 0.00967,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.2275,
+                "boot_mean_diff": 0.3897,
+                "boot_se": 0.6837,
+                "ci95_low": -0.8416,
+                "ci95_high": 2.0535,
+                "mc_se_mean": 0.01529,
+                "mc_se_ci95_low": 0.0838,
+                "mc_se_ci95_high": 0.0913,
+                "p_raw": 0.51224,
+                "mc_se_p": 0.01118,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.407,
+                "boot_mean_diff": 0.4379,
+                "boot_se": 0.6429,
+                "ci95_low": -1.0936,
+                "ci95_high": 1.5584,
+                "mc_se_mean": 0.01438,
+                "mc_se_ci95_low": 0.0728,
+                "mc_se_ci95_high": 0.058,
+                "p_raw": 0.42229,
+                "mc_se_p": 0.01104,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.491,
+                "boot_mean_diff": 0.4981,
+                "boot_se": 0.6283,
+                "ci95_low": -1.0121,
+                "ci95_high": 1.567,
+                "mc_se_mean": 0.01405,
+                "mc_se_ci95_low": 0.097,
+                "mc_se_ci95_high": 0.0827,
+                "p_raw": 0.34233,
+                "mc_se_p": 0.01061,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 0.3805,
+                "boot_mean_diff": 0.3826,
+                "boot_se": 0.7238,
+                "ci95_low": -1.2918,
+                "ci95_high": 1.5898,
+                "mc_se_mean": 0.01619,
+                "mc_se_ci95_low": 0.0996,
+                "mc_se_ci95_high": 0.053,
+                "p_raw": 0.51724,
+                "mc_se_p": 0.01117,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              }
+            },
+            "ShARC_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.3625,
+                "boot_mean_diff": 0.4053,
+                "boot_se": 0.3593,
+                "ci95_low": -0.1903,
+                "ci95_high": 1.2097,
+                "mc_se_mean": 0.00803,
+                "mc_se_ci95_low": 0.035,
+                "mc_se_ci95_high": 0.0418,
+                "p_raw": 0.2024,
+                "mc_se_p": 0.00898,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": -0.271,
+                "boot_mean_diff": -0.1993,
+                "boot_se": 0.8162,
+                "ci95_low": -1.6667,
+                "ci95_high": 1.7434,
+                "mc_se_mean": 0.01825,
+                "mc_se_ci95_low": 0.0789,
+                "mc_se_ci95_high": 0.092,
+                "p_raw": 0.73813,
+                "mc_se_p": 0.00983,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.286,
+                "boot_mean_diff": 0.4112,
+                "boot_se": 0.3936,
+                "ci95_low": -0.2951,
+                "ci95_high": 1.278,
+                "mc_se_mean": 0.0088,
+                "mc_se_ci95_low": 0.031,
+                "mc_se_ci95_high": 0.05,
+                "p_raw": 0.26537,
+                "mc_se_p": 0.00987,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.507,
+                "boot_mean_diff": 0.5115,
+                "boot_se": 0.621,
+                "ci95_low": -0.7504,
+                "ci95_high": 1.6667,
+                "mc_se_mean": 0.01389,
+                "mc_se_ci95_low": 0.068,
+                "mc_se_ci95_high": 0.0694,
+                "p_raw": 0.38531,
+                "mc_se_p": 0.01088,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": -0.0015,
+                "boot_mean_diff": 0.0036,
+                "boot_se": 0.8168,
+                "ci95_low": -1.71,
+                "ci95_high": 1.595,
+                "mc_se_mean": 0.01826,
+                "mc_se_ci95_low": 0.0855,
+                "mc_se_ci95_high": 0.1366,
+                "p_raw": 0.97301,
+                "mc_se_p": 0.00362,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              }
+            },
+            "TauBench_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.068,
+                "boot_mean_diff": 0.0581,
+                "boot_se": 0.086,
+                "ci95_low": -0.1312,
+                "ci95_high": 0.2049,
+                "mc_se_mean": 0.00192,
+                "mc_se_ci95_low": 0.0112,
+                "mc_se_ci95_high": 0.0065,
+                "p_raw": 0.44428,
+                "mc_se_p": 0.01111,
+                "n_boot": 2000,
+                "p_holm": 0.44428
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.2815,
+                "boot_mean_diff": 0.3369,
+                "boot_se": 0.1754,
+                "ci95_low": 0.0224,
+                "ci95_high": 0.7095,
+                "mc_se_mean": 0.00392,
+                "mc_se_ci95_low": 0.0121,
+                "mc_se_ci95_high": 0.0246,
+                "p_raw": 0.03548,
+                "mc_se_p": 0.00414,
+                "n_boot": 2000,
+                "p_holm": 0.07096
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.796,
+                "boot_mean_diff": 0.8038,
+                "boot_se": 0.3239,
+                "ci95_low": 0.2249,
+                "ci95_high": 1.5085,
+                "mc_se_mean": 0.00724,
+                "mc_se_ci95_low": 0.0146,
+                "mc_se_ci95_high": 0.0322,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.4045,
+                "boot_mean_diff": 0.4334,
+                "boot_se": 0.1787,
+                "ci95_low": 0.0648,
+                "ci95_high": 0.745,
+                "mc_se_mean": 0.004,
+                "mc_se_ci95_low": 0.0169,
+                "mc_se_ci95_high": 0.0109,
+                "p_raw": 0.02049,
+                "mc_se_p": 0.00317,
+                "n_boot": 2000,
+                "p_holm": 0.06147
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 2.1315,
+                "boot_mean_diff": 2.0982,
+                "boot_se": 0.4092,
+                "ci95_low": 1.3537,
+                "ci95_high": 2.9314,
+                "mc_se_mean": 0.00915,
+                "mc_se_ci95_low": 0.0319,
+                "mc_se_ci95_high": 0.0423,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              }
+            }
+          },
+          "sensitivity_fixed_trace_item_weighted": {
+            "Cascade+OwnDP": {
+              "mean_diff": 0.5139,
+              "se": 0.0955,
+              "ci95_low": 0.3363,
+              "ci95_high": 0.7116,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            },
+            "Joint-Greedy+OwnDP": {
+              "mean_diff": 0.0325,
+              "se": 0.1365,
+              "ci95_low": -0.2337,
+              "ci95_high": 0.2993,
+              "p_two_sided": 0.814,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.814,
+              "p_holm_finite": 0.814
+            },
+            "NetVoI+DP": {
+              "mean_diff": 0.5175,
+              "se": 0.1205,
+              "ci95_low": 0.2782,
+              "ci95_high": 0.7586,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            },
+            "SC-Naor (5C)": {
+              "mean_diff": 0.5067,
+              "se": 0.1386,
+              "ci95_low": 0.2442,
+              "ci95_high": 0.8019,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            },
+            "KL-PBD+": {
+              "mean_diff": 0.5103,
+              "se": 0.221,
+              "ci95_low": 0.0694,
+              "ci95_high": 0.9336,
+              "p_two_sided": 0.019,
+              "n_clusters": 322,
+              "n_items": 848,
+              "n_seeds": 20,
+              "p_finite": 0.019,
+              "p_holm_finite": 0.038
+            }
+          }
+        },
+        "All_3_Caps": {
+          "n_cells": 12,
+          "macro_utility_by_method": {
+            "CoVoI": 1.7452,
+            "Cascade+OwnDP": 1.3519,
+            "Joint-Greedy+OwnDP": 1.6125,
+            "NetVoI+DP": 1.1152,
+            "SC-Naor (5C)": 1.0968,
+            "KL-PBD+": 0.6061
+          },
+          "primary_resim_macro_tests": {
+            "Cascade+OwnDP": {
+              "point_diff_20seed": 0.3933,
+              "boot_mean_diff": 0.3885,
+              "boot_se": 0.1381,
+              "ci95_low": 0.0917,
+              "ci95_high": 0.6485,
+              "mc_se_mean": 0.00309,
+              "mc_se_ci95_low": 0.0165,
+              "mc_se_ci95_high": 0.0098,
+              "p_raw": 0.01749,
+              "mc_se_p": 0.00293,
+              "n_boot": 2000,
+              "p_holm": 0.03498
+            },
+            "Joint-Greedy+OwnDP": {
+              "point_diff_20seed": 0.1327,
+              "boot_mean_diff": 0.1894,
+              "boot_se": 0.2153,
+              "ci95_low": -0.206,
+              "ci95_high": 0.6514,
+              "mc_se_mean": 0.00481,
+              "mc_se_ci95_low": 0.0165,
+              "mc_se_ci95_high": 0.0245,
+              "p_raw": 0.36432,
+              "mc_se_p": 0.01076,
+              "n_boot": 2000,
+              "p_holm": 0.36432
+            },
+            "NetVoI+DP": {
+              "point_diff_20seed": 0.63,
+              "boot_mean_diff": 0.6626,
+              "boot_se": 0.2019,
+              "ci95_low": 0.2617,
+              "ci95_high": 1.0447,
+              "mc_se_mean": 0.00451,
+              "mc_se_ci95_low": 0.0185,
+              "mc_se_ci95_high": 0.0163,
+              "p_raw": 0.0015,
+              "mc_se_p": 0.00087,
+              "n_boot": 2000,
+              "p_holm": 0.0045
+            },
+            "SC-Naor (5C)": {
+              "point_diff_20seed": 0.6484,
+              "boot_mean_diff": 0.6854,
+              "boot_se": 0.2019,
+              "ci95_low": 0.2852,
+              "ci95_high": 1.0844,
+              "mc_se_mean": 0.00451,
+              "mc_se_ci95_low": 0.0181,
+              "mc_se_ci95_high": 0.0216,
+              "p_raw": 0.0005,
+              "mc_se_p": 0.0005,
+              "n_boot": 2000,
+              "p_holm": 0.0025
+            },
+            "KL-PBD+": {
+              "point_diff_20seed": 1.1391,
+              "boot_mean_diff": 1.1499,
+              "boot_se": 0.2949,
+              "ci95_low": 0.5829,
+              "ci95_high": 1.7322,
+              "mc_se_mean": 0.0066,
+              "mc_se_ci95_low": 0.0274,
+              "mc_se_ci95_high": 0.0287,
+              "p_raw": 0.0005,
+              "mc_se_p": 0.0005,
+              "n_boot": 2000,
+              "p_holm": 0.0025
+            }
+          },
+          "simultaneous_margin_vs_macro_best": {
+            "post_hoc_best_baseline": "Joint-Greedy+OwnDP",
+            "point_diff_20seed": 0.1327,
+            "boot_mean_diff": 0.1562,
+            "boot_se": 0.1765,
+            "ci95_low": -0.2066,
+            "ci95_high": 0.4716,
+            "mc_se_mean": 0.00395,
+            "mc_se_ci95_low": 0.0165,
+            "mc_se_ci95_high": 0.0135,
+            "p_raw": 0.37531,
+            "mc_se_p": 0.01083,
+            "n_boot": 2000
+          },
+          "post_hoc_cell_summary": {
+            "wins_vs_cell_best": "8/12",
+            "mean_positive_regret_pt": 0.1527,
+            "mean_positive_regret_boot_ci95": [
+              0.0713,
+              0.5918
+            ]
+          },
+          "per_domain_resim_tests": {
+            "MediQ_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.608,
+                "boot_mean_diff": 0.6494,
+                "boot_se": 0.23,
+                "ci95_low": 0.2519,
+                "ci95_high": 1.1397,
+                "mc_se_mean": 0.00514,
+                "mc_se_ci95_low": 0.018,
+                "mc_se_ci95_high": 0.0316,
+                "p_raw": 0.0045,
+                "mc_se_p": 0.0015,
+                "n_boot": 2000,
+                "p_holm": 0.0225
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.0313,
+                "boot_mean_diff": -0.0061,
+                "boot_se": 0.1416,
+                "ci95_low": -0.288,
+                "ci95_high": 0.2706,
+                "mc_se_mean": 0.00317,
+                "mc_se_ci95_low": 0.0197,
+                "mc_se_ci95_high": 0.0165,
+                "p_raw": 0.96902,
+                "mc_se_p": 0.00387,
+                "n_boot": 2000,
+                "p_holm": 0.96902
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.5137,
+                "boot_mean_diff": 0.5522,
+                "boot_se": 0.2152,
+                "ci95_low": 0.1796,
+                "ci95_high": 1.02,
+                "mc_se_mean": 0.00481,
+                "mc_se_ci95_low": 0.0202,
+                "mc_se_ci95_high": 0.0341,
+                "p_raw": 0.0085,
+                "mc_se_p": 0.00205,
+                "n_boot": 2000,
+                "p_holm": 0.034
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.6613,
+                "boot_mean_diff": 0.7749,
+                "boot_se": 0.309,
+                "ci95_low": 0.198,
+                "ci95_high": 1.4152,
+                "mc_se_mean": 0.00691,
+                "mc_se_ci95_low": 0.0292,
+                "mc_se_ci95_high": 0.0274,
+                "p_raw": 0.01249,
+                "mc_se_p": 0.00248,
+                "n_boot": 2000,
+                "p_holm": 0.03747
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 0.2413,
+                "boot_mean_diff": 0.2961,
+                "boot_se": 0.371,
+                "ci95_low": -0.4239,
+                "ci95_high": 1.0209,
+                "mc_se_mean": 0.0083,
+                "mc_se_ci95_low": 0.0345,
+                "mc_se_ci95_high": 0.0318,
+                "p_raw": 0.41729,
+                "mc_se_p": 0.01103,
+                "n_boot": 2000,
+                "p_holm": 0.83458
+              }
+            },
+            "ContractNLI_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.5477,
+                "boot_mean_diff": 0.4843,
+                "boot_se": 0.4385,
+                "ci95_low": -0.5366,
+                "ci95_high": 1.222,
+                "mc_se_mean": 0.0098,
+                "mc_se_ci95_low": 0.0556,
+                "mc_se_ci95_high": 0.0337,
+                "p_raw": 0.26437,
+                "mc_se_p": 0.00986,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.2873,
+                "boot_mean_diff": 0.4333,
+                "boot_se": 0.5415,
+                "ci95_low": -0.5195,
+                "ci95_high": 1.7067,
+                "mc_se_mean": 0.01211,
+                "mc_se_ci95_low": 0.062,
+                "mc_se_ci95_high": 0.0854,
+                "p_raw": 0.37231,
+                "mc_se_p": 0.01081,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.5593,
+                "boot_mean_diff": 0.5736,
+                "boot_se": 0.5733,
+                "ci95_low": -0.667,
+                "ci95_high": 1.6207,
+                "mc_se_mean": 0.01282,
+                "mc_se_ci95_low": 0.063,
+                "mc_se_ci95_high": 0.0501,
+                "p_raw": 0.29235,
+                "mc_se_p": 0.01017,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.6393,
+                "boot_mean_diff": 0.6384,
+                "boot_se": 0.5028,
+                "ci95_low": -0.4631,
+                "ci95_high": 1.5599,
+                "mc_se_mean": 0.01124,
+                "mc_se_ci95_low": 0.0572,
+                "mc_se_ci95_high": 0.0655,
+                "p_raw": 0.2024,
+                "mc_se_p": 0.00898,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 0.73,
+                "boot_mean_diff": 0.7278,
+                "boot_se": 0.6716,
+                "ci95_low": -0.6484,
+                "ci95_high": 1.9337,
+                "mc_se_mean": 0.01502,
+                "mc_se_ci95_low": 0.0782,
+                "mc_se_ci95_high": 0.05,
+                "p_raw": 0.27636,
+                "mc_se_p": 0.01,
+                "n_boot": 2000,
+                "p_holm": 1.0
+              }
+            },
+            "ShARC_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.3553,
+                "boot_mean_diff": 0.3662,
+                "boot_se": 0.2681,
+                "ci95_low": -0.0832,
+                "ci95_high": 0.9699,
+                "mc_se_mean": 0.006,
+                "mc_se_ci95_low": 0.021,
+                "mc_se_ci95_high": 0.0312,
+                "p_raw": 0.14043,
+                "mc_se_p": 0.00777,
+                "n_boot": 2000,
+                "p_holm": 0.6222
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": -0.102,
+                "boot_mean_diff": -0.0373,
+                "boot_se": 0.6543,
+                "ci95_low": -1.2364,
+                "ci95_high": 1.4273,
+                "mc_se_mean": 0.01463,
+                "mc_se_ci95_low": 0.0581,
+                "mc_se_ci95_high": 0.0896,
+                "p_raw": 0.88506,
+                "mc_se_p": 0.00713,
+                "n_boot": 2000,
+                "p_holm": 0.89056
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.3867,
+                "boot_mean_diff": 0.4537,
+                "boot_se": 0.3112,
+                "ci95_low": -0.1038,
+                "ci95_high": 1.105,
+                "mc_se_mean": 0.00696,
+                "mc_se_ci95_low": 0.0204,
+                "mc_se_ci95_high": 0.036,
+                "p_raw": 0.12444,
+                "mc_se_p": 0.00738,
+                "n_boot": 2000,
+                "p_holm": 0.6222
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.7613,
+                "boot_mean_diff": 0.7621,
+                "boot_se": 0.5351,
+                "ci95_low": -0.2599,
+                "ci95_high": 1.7737,
+                "mc_se_mean": 0.01197,
+                "mc_se_ci95_low": 0.0619,
+                "mc_se_ci95_high": 0.0593,
+                "p_raw": 0.14943,
+                "mc_se_p": 0.00797,
+                "n_boot": 2000,
+                "p_holm": 0.6222
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 0.548,
+                "boot_mean_diff": 0.5267,
+                "boot_se": 0.7438,
+                "ci95_low": -0.9777,
+                "ci95_high": 1.9716,
+                "mc_se_mean": 0.01663,
+                "mc_se_ci95_low": 0.082,
+                "mc_se_ci95_high": 0.0867,
+                "p_raw": 0.44528,
+                "mc_se_p": 0.01111,
+                "n_boot": 2000,
+                "p_holm": 0.89056
+              }
+            },
+            "TauBench_Blind": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.062,
+                "boot_mean_diff": 0.054,
+                "boot_se": 0.0739,
+                "ci95_low": -0.0948,
+                "ci95_high": 0.186,
+                "mc_se_mean": 0.00165,
+                "mc_se_ci95_low": 0.0094,
+                "mc_se_ci95_high": 0.0054,
+                "p_raw": 0.4093,
+                "mc_se_p": 0.01099,
+                "n_boot": 2000,
+                "p_holm": 0.4093
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.314,
+                "boot_mean_diff": 0.3676,
+                "boot_se": 0.1596,
+                "ci95_low": 0.0822,
+                "ci95_high": 0.7065,
+                "mc_se_mean": 0.00357,
+                "mc_se_ci95_low": 0.0111,
+                "mc_se_ci95_high": 0.0209,
+                "p_raw": 0.01349,
+                "mc_se_p": 0.00258,
+                "n_boot": 2000,
+                "p_holm": 0.02698
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 1.0603,
+                "boot_mean_diff": 1.0708,
+                "boot_se": 0.4106,
+                "ci95_low": 0.3389,
+                "ci95_high": 1.9411,
+                "mc_se_mean": 0.00918,
+                "mc_se_ci95_low": 0.0202,
+                "mc_se_ci95_high": 0.0401,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.5313,
+                "boot_mean_diff": 0.5662,
+                "boot_se": 0.1824,
+                "ci95_low": 0.194,
+                "ci95_high": 0.8863,
+                "mc_se_mean": 0.00408,
+                "mc_se_ci95_low": 0.0194,
+                "mc_se_ci95_high": 0.0113,
+                "p_raw": 0.0065,
+                "mc_se_p": 0.0018,
+                "n_boot": 2000,
+                "p_holm": 0.0195
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 3.037,
+                "boot_mean_diff": 3.049,
+                "boot_se": 0.5493,
+                "ci95_low": 2.0557,
+                "ci95_high": 4.1819,
+                "mc_se_mean": 0.01228,
+                "mc_se_ci95_low": 0.0443,
+                "mc_se_ci95_high": 0.0497,
+                "p_raw": 0.0005,
+                "mc_se_p": 0.0005,
+                "n_boot": 2000,
+                "p_holm": 0.0025
+              }
+            }
+          },
+          "sensitivity_fixed_trace_item_weighted": {
+            "Cascade+OwnDP": {
+              "mean_diff": 0.4233,
+              "se": 0.0862,
+              "ci95_low": 0.2615,
+              "ci95_high": 0.5954,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            },
+            "Joint-Greedy+OwnDP": {
+              "mean_diff": 0.1095,
+              "se": 0.1319,
+              "ci95_low": -0.1431,
+              "ci95_high": 0.378,
+              "p_two_sided": 0.413,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.413,
+              "p_holm_finite": 0.413
+            },
+            "NetVoI+DP": {
+              "mean_diff": 0.5877,
+              "se": 0.1271,
+              "ci95_low": 0.3414,
+              "ci95_high": 0.8419,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            },
+            "SC-Naor (5C)": {
+              "mean_diff": 0.6608,
+              "se": 0.1419,
+              "ci95_low": 0.3813,
+              "ci95_high": 0.9613,
+              "p_two_sided": 0.0,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.0005,
+              "p_holm_finite": 0.0025
+            },
+            "KL-PBD+": {
+              "mean_diff": 0.9537,
+              "se": 0.2489,
+              "ci95_low": 0.4628,
+              "ci95_high": 1.4463,
+              "p_two_sided": 0.001,
+              "n_clusters": 322,
+              "n_items": 1272,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.0025
+            }
+          }
+        }
+      },
+      "negative_cells_vs_posthoc_best": [
+        {
+          "cell": "MediQ_Blind__2/2",
+          "covoi_u": 3.022,
+          "winner": "KL-PBD+",
+          "winner_u": 3.04,
+          "delta": -0.018,
+          "covoi_mand_miss_pct": 0.78,
+          "winner_mand_miss_pct": 0.44
+        },
+        {
+          "cell": "ContractNLI_Blind__2/2",
+          "covoi_u": 3.066,
+          "winner": "KL-PBD+",
+          "winner_u": 3.387,
+          "delta": -0.321,
+          "covoi_mand_miss_pct": 9.29,
+          "winner_mand_miss_pct": 4.52
+        },
+        {
+          "cell": "ShARC_Blind__2/2",
+          "covoi_u": 1.109,
+          "winner": "KL-PBD+",
+          "winner_u": 2.574,
+          "delta": -1.465,
+          "covoi_mand_miss_pct": 36.56,
+          "winner_mand_miss_pct": 1.89
+        },
+        {
+          "cell": "TauBench_Blind__2/2",
+          "covoi_u": 7.976,
+          "winner": "SC-Naor (5C)",
+          "winner_u": 8.004,
+          "delta": -0.028,
+          "covoi_mand_miss_pct": 0.0,
+          "winner_mand_miss_pct": 0.0
+        }
+      ]
+    },
+    "Public_4": {
+      "n_boot": 1000,
+      "elapsed_sec": 639.5,
+      "domains": [
+        {
+          "name": "MediQ",
+          "n_cal": 60,
+          "n_test": 180,
+          "n_test_clusters": 180
+        },
+        {
+          "name": "ContractNLI",
+          "n_cal": 60,
+          "n_test": 300,
+          "n_test_clusters": 300
+        },
+        {
+          "name": "ShARC_B",
+          "n_cal": 60,
+          "n_test": 240,
+          "n_test_clusters": 102
+        },
+        {
+          "name": "TauBench_B",
+          "n_cal": 60,
+          "n_test": 240,
+          "n_test_clusters": 148
+        }
+      ],
+      "cells": {
+        "MediQ__2/2": {
+          "CoVoI": {
+            "mean_utility": 4.058,
+            "acc_pct": 77.06,
+            "mand_recall_pct": 85.67,
+            "mandatory_miss_pct": 14.33,
+            "waste_defer_pct": 16.72,
+            "ask_rate_pct": 18.22,
+            "defer_rate_pct": 48.61,
+            "mean_queue_len": 0.242,
+            "lazy_tokens": 1632.7
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 3.909,
+            "acc_pct": 76.11,
+            "mand_recall_pct": 82.69,
+            "mandatory_miss_pct": 17.31,
+            "waste_defer_pct": 9.58,
+            "ask_rate_pct": 28.89,
+            "defer_rate_pct": 40.36,
+            "mean_queue_len": 0.201,
+            "lazy_tokens": 1663.9
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 4.254,
+            "acc_pct": 78.14,
+            "mand_recall_pct": 88.06,
+            "mandatory_miss_pct": 11.94,
+            "waste_defer_pct": 19.92,
+            "ask_rate_pct": 13.06,
+            "defer_rate_pct": 52.69,
+            "mean_queue_len": 0.259,
+            "lazy_tokens": 1617.0
+          },
+          "NetVoI+DP": {
+            "mean_utility": 3.912,
+            "acc_pct": 76.11,
+            "mand_recall_pct": 85.59,
+            "mandatory_miss_pct": 14.41,
+            "waste_defer_pct": 11.28,
+            "ask_rate_pct": 24.44,
+            "defer_rate_pct": 43.14,
+            "mean_queue_len": 0.215,
+            "lazy_tokens": 1988.1
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 4.023,
+            "acc_pct": 77.28,
+            "mand_recall_pct": 88.66,
+            "mandatory_miss_pct": 11.34,
+            "waste_defer_pct": 14.61,
+            "ask_rate_pct": 25.61,
+            "defer_rate_pct": 47.61,
+            "mean_queue_len": 0.248,
+            "lazy_tokens": 4115.9
+          },
+          "KL-PBD+": {
+            "mean_utility": 4.184,
+            "acc_pct": 78.25,
+            "mand_recall_pct": 91.49,
+            "mandatory_miss_pct": 8.51,
+            "waste_defer_pct": 30.17,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 64.22,
+            "mean_queue_len": 0.336,
+            "lazy_tokens": 2108.1
+          }
+        },
+        "MediQ__1/3": {
+          "CoVoI": {
+            "mean_utility": 3.344,
+            "acc_pct": 73.5,
+            "mand_recall_pct": 72.46,
+            "mandatory_miss_pct": 27.54,
+            "waste_defer_pct": 5.28,
+            "ask_rate_pct": 28.28,
+            "defer_rate_pct": 32.25,
+            "mean_queue_len": 1.272,
+            "lazy_tokens": 1649.5
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 3.279,
+            "acc_pct": 74.03,
+            "mand_recall_pct": 74.55,
+            "mandatory_miss_pct": 25.45,
+            "waste_defer_pct": 5.19,
+            "ask_rate_pct": 28.89,
+            "defer_rate_pct": 32.94,
+            "mean_queue_len": 1.776,
+            "lazy_tokens": 1651.6
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.259,
+            "acc_pct": 73.83,
+            "mand_recall_pct": 74.18,
+            "mandatory_miss_pct": 25.82,
+            "waste_defer_pct": 5.5,
+            "ask_rate_pct": 27.61,
+            "defer_rate_pct": 33.11,
+            "mean_queue_len": 1.775,
+            "lazy_tokens": 1638.1
+          },
+          "NetVoI+DP": {
+            "mean_utility": 3.191,
+            "acc_pct": 73.53,
+            "mand_recall_pct": 75.37,
+            "mandatory_miss_pct": 24.63,
+            "waste_defer_pct": 5.53,
+            "ask_rate_pct": 24.44,
+            "defer_rate_pct": 33.58,
+            "mean_queue_len": 1.904,
+            "lazy_tokens": 1982.1
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 2.822,
+            "acc_pct": 74.33,
+            "mand_recall_pct": 75.74,
+            "mandatory_miss_pct": 24.26,
+            "waste_defer_pct": 6.78,
+            "ask_rate_pct": 28.39,
+            "defer_rate_pct": 34.97,
+            "mean_queue_len": 3.484,
+            "lazy_tokens": 4138.2
+          },
+          "KL-PBD+": {
+            "mean_utility": 3.196,
+            "acc_pct": 70.03,
+            "mand_recall_pct": 63.06,
+            "mandatory_miss_pct": 36.94,
+            "waste_defer_pct": 9.14,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 32.61,
+            "mean_queue_len": 0.926,
+            "lazy_tokens": 1864.8
+          }
+        },
+        "MediQ__1/5": {
+          "CoVoI": {
+            "mean_utility": 2.265,
+            "acc_pct": 68.03,
+            "mand_recall_pct": 52.46,
+            "mandatory_miss_pct": 47.54,
+            "waste_defer_pct": 3.06,
+            "ask_rate_pct": 28.83,
+            "defer_rate_pct": 22.58,
+            "mean_queue_len": 2.707,
+            "lazy_tokens": 1655.5
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 2.104,
+            "acc_pct": 68.5,
+            "mand_recall_pct": 54.1,
+            "mandatory_miss_pct": 45.9,
+            "waste_defer_pct": 3.22,
+            "ask_rate_pct": 28.89,
+            "defer_rate_pct": 23.36,
+            "mean_queue_len": 3.947,
+            "lazy_tokens": 1656.5
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 2.039,
+            "acc_pct": 68.39,
+            "mand_recall_pct": 54.33,
+            "mandatory_miss_pct": 45.67,
+            "waste_defer_pct": 3.14,
+            "ask_rate_pct": 28.58,
+            "defer_rate_pct": 23.36,
+            "mean_queue_len": 4.208,
+            "lazy_tokens": 1650.0
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.063,
+            "acc_pct": 67.97,
+            "mand_recall_pct": 53.88,
+            "mandatory_miss_pct": 46.12,
+            "waste_defer_pct": 3.36,
+            "ask_rate_pct": 24.44,
+            "defer_rate_pct": 23.42,
+            "mean_queue_len": 3.927,
+            "lazy_tokens": 1992.2
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 1.771,
+            "acc_pct": 67.39,
+            "mand_recall_pct": 50.52,
+            "mandatory_miss_pct": 49.48,
+            "waste_defer_pct": 3.81,
+            "ask_rate_pct": 28.53,
+            "defer_rate_pct": 22.61,
+            "mean_queue_len": 4.972,
+            "lazy_tokens": 4146.7
+          },
+          "KL-PBD+": {
+            "mean_utility": 2.265,
+            "acc_pct": 63.31,
+            "mand_recall_pct": 37.01,
+            "mandatory_miss_pct": 62.99,
+            "waste_defer_pct": 5.75,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 19.53,
+            "mean_queue_len": 0.59,
+            "lazy_tokens": 1773.6
+          }
+        },
+        "ContractNLI__2/2": {
+          "CoVoI": {
+            "mean_utility": 4.366,
+            "acc_pct": 83.32,
+            "mand_recall_pct": 97.5,
+            "mandatory_miss_pct": 2.5,
+            "waste_defer_pct": 45.63,
+            "ask_rate_pct": 23.73,
+            "defer_rate_pct": 82.03,
+            "mean_queue_len": 0.405,
+            "lazy_tokens": 2436.5
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 4.188,
+            "acc_pct": 82.72,
+            "mand_recall_pct": 94.82,
+            "mandatory_miss_pct": 5.18,
+            "waste_defer_pct": 25.08,
+            "ask_rate_pct": 66.0,
+            "defer_rate_pct": 60.48,
+            "mean_queue_len": 0.295,
+            "lazy_tokens": 2719.4
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 4.342,
+            "acc_pct": 83.4,
+            "mand_recall_pct": 97.81,
+            "mandatory_miss_pct": 2.19,
+            "waste_defer_pct": 59.32,
+            "ask_rate_pct": 1.73,
+            "defer_rate_pct": 95.83,
+            "mean_queue_len": 0.477,
+            "lazy_tokens": 2322.0
+          },
+          "NetVoI+DP": {
+            "mean_utility": 4.201,
+            "acc_pct": 82.68,
+            "mand_recall_pct": 96.43,
+            "mandatory_miss_pct": 3.57,
+            "waste_defer_pct": 36.7,
+            "ask_rate_pct": 44.0,
+            "defer_rate_pct": 72.7,
+            "mean_queue_len": 0.364,
+            "lazy_tokens": 3467.7
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 4.443,
+            "acc_pct": 83.33,
+            "mand_recall_pct": 97.37,
+            "mandatory_miss_pct": 2.63,
+            "waste_defer_pct": 49.6,
+            "ask_rate_pct": 12.62,
+            "defer_rate_pct": 85.95,
+            "mean_queue_len": 0.471,
+            "lazy_tokens": 5027.9
+          },
+          "KL-PBD+": {
+            "mean_utility": 4.443,
+            "acc_pct": 83.3,
+            "mand_recall_pct": 97.77,
+            "mandatory_miss_pct": 2.23,
+            "waste_defer_pct": 56.08,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 92.58,
+            "mean_queue_len": 0.475,
+            "lazy_tokens": 3128.0
+          }
+        },
+        "ContractNLI__1/3": {
+          "CoVoI": {
+            "mean_utility": 3.238,
+            "acc_pct": 78.2,
+            "mand_recall_pct": 78.97,
+            "mandatory_miss_pct": 21.03,
+            "waste_defer_pct": 5.43,
+            "ask_rate_pct": 64.52,
+            "defer_rate_pct": 34.92,
+            "mean_queue_len": 2.765,
+            "lazy_tokens": 2551.6
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 2.834,
+            "acc_pct": 79.38,
+            "mand_recall_pct": 82.9,
+            "mandatory_miss_pct": 17.1,
+            "waste_defer_pct": 4.65,
+            "ask_rate_pct": 66.0,
+            "defer_rate_pct": 35.6,
+            "mean_queue_len": 4.746,
+            "lazy_tokens": 2581.2
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 2.695,
+            "acc_pct": 71.8,
+            "mand_recall_pct": 59.55,
+            "mandatory_miss_pct": 40.45,
+            "waste_defer_pct": 12.67,
+            "ask_rate_pct": 52.12,
+            "defer_rate_pct": 34.9,
+            "mean_queue_len": 0.828,
+            "lazy_tokens": 2376.1
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.082,
+            "acc_pct": 72.95,
+            "mand_recall_pct": 75.31,
+            "mandatory_miss_pct": 24.69,
+            "waste_defer_pct": 7.88,
+            "ask_rate_pct": 44.0,
+            "defer_rate_pct": 36.0,
+            "mean_queue_len": 3.966,
+            "lazy_tokens": 3332.9
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 2.415,
+            "acc_pct": 78.05,
+            "mand_recall_pct": 78.97,
+            "mandatory_miss_pct": 21.03,
+            "waste_defer_pct": 5.88,
+            "ask_rate_pct": 64.1,
+            "defer_rate_pct": 35.37,
+            "mean_queue_len": 5.537,
+            "lazy_tokens": 5214.8
+          },
+          "KL-PBD+": {
+            "mean_utility": 0.726,
+            "acc_pct": 57.67,
+            "mand_recall_pct": 55.04,
+            "mandatory_miss_pct": 44.96,
+            "waste_defer_pct": 13.58,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 34.13,
+            "mean_queue_len": 0.895,
+            "lazy_tokens": 2468.6
+          }
+        },
+        "ContractNLI__1/5": {
+          "CoVoI": {
+            "mean_utility": 1.517,
+            "acc_pct": 69.73,
+            "mand_recall_pct": 54.29,
+            "mandatory_miss_pct": 45.71,
+            "waste_defer_pct": 2.88,
+            "ask_rate_pct": 65.97,
+            "defer_rate_pct": 23.15,
+            "mean_queue_len": 5.372,
+            "lazy_tokens": 2472.9
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 1.031,
+            "acc_pct": 70.33,
+            "mand_recall_pct": 57.14,
+            "mandatory_miss_pct": 42.86,
+            "waste_defer_pct": 2.97,
+            "ask_rate_pct": 66.0,
+            "defer_rate_pct": 24.3,
+            "mean_queue_len": 8.232,
+            "lazy_tokens": 2515.4
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 1.696,
+            "acc_pct": 69.07,
+            "mand_recall_pct": 51.56,
+            "mandatory_miss_pct": 48.44,
+            "waste_defer_pct": 3.28,
+            "ask_rate_pct": 63.78,
+            "defer_rate_pct": 22.53,
+            "mean_queue_len": 4.061,
+            "lazy_tokens": 2389.9
+          },
+          "NetVoI+DP": {
+            "mean_utility": 0.25,
+            "acc_pct": 64.52,
+            "mand_recall_pct": 54.38,
+            "mandatory_miss_pct": 45.62,
+            "waste_defer_pct": 3.85,
+            "ask_rate_pct": 44.0,
+            "defer_rate_pct": 24.15,
+            "mean_queue_len": 8.018,
+            "lazy_tokens": 3286.0
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 1.001,
+            "acc_pct": 68.72,
+            "mand_recall_pct": 51.65,
+            "mandatory_miss_pct": 48.35,
+            "waste_defer_pct": 3.42,
+            "ask_rate_pct": 65.47,
+            "defer_rate_pct": 22.7,
+            "mean_queue_len": 7.578,
+            "lazy_tokens": 5146.5
+          },
+          "KL-PBD+": {
+            "mean_utility": -1.23,
+            "acc_pct": 45.98,
+            "mand_recall_pct": 26.07,
+            "mandatory_miss_pct": 73.93,
+            "waste_defer_pct": 10.4,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 20.13,
+            "mean_queue_len": 0.829,
+            "lazy_tokens": 2337.1
+          }
+        },
+        "ShARC_B__2/2": {
+          "CoVoI": {
+            "mean_utility": 3.585,
+            "acc_pct": 78.29,
+            "mand_recall_pct": 82.39,
+            "mandatory_miss_pct": 17.61,
+            "waste_defer_pct": 28.75,
+            "ask_rate_pct": 46.6,
+            "defer_rate_pct": 59.65,
+            "mean_queue_len": 0.29,
+            "lazy_tokens": 996.0
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 2.483,
+            "acc_pct": 72.81,
+            "mand_recall_pct": 67.89,
+            "mandatory_miss_pct": 32.11,
+            "waste_defer_pct": 12.9,
+            "ask_rate_pct": 83.75,
+            "defer_rate_pct": 38.35,
+            "mean_queue_len": 0.179,
+            "lazy_tokens": 1224.4
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.628,
+            "acc_pct": 78.58,
+            "mand_recall_pct": 88.39,
+            "mandatory_miss_pct": 11.61,
+            "waste_defer_pct": 42.83,
+            "ask_rate_pct": 19.88,
+            "defer_rate_pct": 75.98,
+            "mean_queue_len": 0.376,
+            "lazy_tokens": 826.9
+          },
+          "NetVoI+DP": {
+            "mean_utility": 2.798,
+            "acc_pct": 73.92,
+            "mand_recall_pct": 74.17,
+            "mandatory_miss_pct": 25.83,
+            "waste_defer_pct": 18.21,
+            "ask_rate_pct": 65.42,
+            "defer_rate_pct": 46.02,
+            "mean_queue_len": 0.216,
+            "lazy_tokens": 1710.3
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 3.454,
+            "acc_pct": 77.19,
+            "mand_recall_pct": 80.06,
+            "mandatory_miss_pct": 19.94,
+            "waste_defer_pct": 24.92,
+            "ask_rate_pct": 49.21,
+            "defer_rate_pct": 54.94,
+            "mean_queue_len": 0.301,
+            "lazy_tokens": 2304.3
+          },
+          "KL-PBD+": {
+            "mean_utility": 3.019,
+            "acc_pct": 75.71,
+            "mand_recall_pct": 95.72,
+            "mandatory_miss_pct": 4.28,
+            "waste_defer_pct": 52.9,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 88.79,
+            "mean_queue_len": 0.453,
+            "lazy_tokens": 1114.3
+          }
+        },
+        "ShARC_B__1/3": {
+          "CoVoI": {
+            "mean_utility": 2.056,
+            "acc_pct": 70.4,
+            "mand_recall_pct": 58.61,
+            "mandatory_miss_pct": 41.39,
+            "waste_defer_pct": 8.9,
+            "ask_rate_pct": 80.38,
+            "defer_rate_pct": 30.88,
+            "mean_queue_len": 0.984,
+            "lazy_tokens": 1219.0
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 2.054,
+            "acc_pct": 71.06,
+            "mand_recall_pct": 61.33,
+            "mandatory_miss_pct": 38.67,
+            "waste_defer_pct": 7.42,
+            "ask_rate_pct": 83.75,
+            "defer_rate_pct": 30.42,
+            "mean_queue_len": 1.319,
+            "lazy_tokens": 1239.5
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 1.667,
+            "acc_pct": 67.23,
+            "mand_recall_pct": 55.61,
+            "mandatory_miss_pct": 44.39,
+            "waste_defer_pct": 12.19,
+            "ask_rate_pct": 61.19,
+            "defer_rate_pct": 33.04,
+            "mean_queue_len": 1.022,
+            "lazy_tokens": 1092.7
+          },
+          "NetVoI+DP": {
+            "mean_utility": 1.839,
+            "acc_pct": 69.52,
+            "mand_recall_pct": 61.11,
+            "mandatory_miss_pct": 38.89,
+            "waste_defer_pct": 9.54,
+            "ask_rate_pct": 65.42,
+            "defer_rate_pct": 32.46,
+            "mean_queue_len": 1.821,
+            "lazy_tokens": 1749.2
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 1.904,
+            "acc_pct": 71.58,
+            "mand_recall_pct": 64.94,
+            "mandatory_miss_pct": 35.06,
+            "waste_defer_pct": 8.38,
+            "ask_rate_pct": 78.08,
+            "defer_rate_pct": 32.73,
+            "mean_queue_len": 2.403,
+            "lazy_tokens": 2488.3
+          },
+          "KL-PBD+": {
+            "mean_utility": -1.059,
+            "acc_pct": 48.79,
+            "mand_recall_pct": 48.22,
+            "mandatory_miss_pct": 51.78,
+            "waste_defer_pct": 14.48,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 32.56,
+            "mean_queue_len": 1.014,
+            "lazy_tokens": 1114.3
+          }
+        },
+        "ShARC_B__1/5": {
+          "CoVoI": {
+            "mean_utility": 0.876,
+            "acc_pct": 64.48,
+            "mand_recall_pct": 41.67,
+            "mandatory_miss_pct": 58.33,
+            "waste_defer_pct": 4.83,
+            "ask_rate_pct": 83.42,
+            "defer_rate_pct": 20.46,
+            "mean_queue_len": 2.418,
+            "lazy_tokens": 1256.4
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 0.688,
+            "acc_pct": 66.12,
+            "mand_recall_pct": 46.39,
+            "mandatory_miss_pct": 53.61,
+            "waste_defer_pct": 4.42,
+            "ask_rate_pct": 83.75,
+            "defer_rate_pct": 21.81,
+            "mean_queue_len": 5.05,
+            "lazy_tokens": 1263.3
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 0.601,
+            "acc_pct": 62.17,
+            "mand_recall_pct": 38.72,
+            "mandatory_miss_pct": 61.28,
+            "waste_defer_pct": 6.6,
+            "ask_rate_pct": 72.81,
+            "defer_rate_pct": 21.12,
+            "mean_queue_len": 2.151,
+            "lazy_tokens": 1165.8
+          },
+          "NetVoI+DP": {
+            "mean_utility": 0.346,
+            "acc_pct": 63.71,
+            "mand_recall_pct": 43.67,
+            "mandatory_miss_pct": 56.33,
+            "waste_defer_pct": 5.92,
+            "ask_rate_pct": 65.42,
+            "defer_rate_pct": 22.29,
+            "mean_queue_len": 5.681,
+            "lazy_tokens": 1783.3
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 0.585,
+            "acc_pct": 65.75,
+            "mand_recall_pct": 45.89,
+            "mandatory_miss_pct": 54.11,
+            "waste_defer_pct": 4.52,
+            "ask_rate_pct": 82.98,
+            "defer_rate_pct": 21.73,
+            "mean_queue_len": 5.445,
+            "lazy_tokens": 2536.6
+          },
+          "KL-PBD+": {
+            "mean_utility": -2.19,
+            "acc_pct": 40.92,
+            "mand_recall_pct": 32.33,
+            "mandatory_miss_pct": 67.67,
+            "waste_defer_pct": 6.46,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 18.58,
+            "mean_queue_len": 0.546,
+            "lazy_tokens": 1114.3
+          }
+        },
+        "TauBench_B__2/2": {
+          "CoVoI": {
+            "mean_utility": 6.514,
+            "acc_pct": 90.56,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 1.65,
+            "ask_rate_pct": 50.33,
+            "defer_rate_pct": 39.15,
+            "mean_queue_len": 0.195,
+            "lazy_tokens": 1280.5
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 6.531,
+            "acc_pct": 90.65,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 1.25,
+            "ask_rate_pct": 50.83,
+            "defer_rate_pct": 38.75,
+            "mean_queue_len": 0.194,
+            "lazy_tokens": 1284.2
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 5.359,
+            "acc_pct": 84.44,
+            "mand_recall_pct": 82.28,
+            "mandatory_miss_pct": 17.72,
+            "waste_defer_pct": 19.98,
+            "ask_rate_pct": 25.83,
+            "defer_rate_pct": 50.83,
+            "mean_queue_len": 0.256,
+            "lazy_tokens": 1094.4
+          },
+          "NetVoI+DP": {
+            "mean_utility": 6.52,
+            "acc_pct": 90.6,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 1.67,
+            "ask_rate_pct": 50.42,
+            "defer_rate_pct": 39.17,
+            "mean_queue_len": 0.196,
+            "lazy_tokens": 1671.3
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 6.512,
+            "acc_pct": 90.56,
+            "mand_recall_pct": 100.0,
+            "mandatory_miss_pct": 0.0,
+            "waste_defer_pct": 2.02,
+            "ask_rate_pct": 49.83,
+            "defer_rate_pct": 39.52,
+            "mean_queue_len": 0.201,
+            "lazy_tokens": 2824.7
+          },
+          "KL-PBD+": {
+            "mean_utility": 4.661,
+            "acc_pct": 82.19,
+            "mand_recall_pct": 99.89,
+            "mandatory_miss_pct": 0.11,
+            "waste_defer_pct": 39.0,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 76.46,
+            "mean_queue_len": 0.383,
+            "lazy_tokens": 1289.4
+          }
+        },
+        "TauBench_B__1/3": {
+          "CoVoI": {
+            "mean_utility": 5.423,
+            "acc_pct": 86.73,
+            "mand_recall_pct": 84.06,
+            "mandatory_miss_pct": 15.94,
+            "waste_defer_pct": 1.1,
+            "ask_rate_pct": 50.83,
+            "defer_rate_pct": 32.62,
+            "mean_queue_len": 2.058,
+            "lazy_tokens": 1288.5
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 5.218,
+            "acc_pct": 87.56,
+            "mand_recall_pct": 86.95,
+            "mandatory_miss_pct": 13.05,
+            "waste_defer_pct": 1.1,
+            "ask_rate_pct": 50.83,
+            "defer_rate_pct": 33.71,
+            "mean_queue_len": 3.267,
+            "lazy_tokens": 1288.2
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 4.905,
+            "acc_pct": 82.21,
+            "mand_recall_pct": 69.83,
+            "mandatory_miss_pct": 30.17,
+            "waste_defer_pct": 4.56,
+            "ask_rate_pct": 45.92,
+            "defer_rate_pct": 30.75,
+            "mean_queue_len": 1.096,
+            "lazy_tokens": 1246.9
+          },
+          "NetVoI+DP": {
+            "mean_utility": 5.121,
+            "acc_pct": 87.27,
+            "mand_recall_pct": 86.22,
+            "mandatory_miss_pct": 13.78,
+            "waste_defer_pct": 1.4,
+            "ask_rate_pct": 50.42,
+            "defer_rate_pct": 33.73,
+            "mean_queue_len": 3.428,
+            "lazy_tokens": 1676.2
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 5.057,
+            "acc_pct": 88.0,
+            "mand_recall_pct": 88.33,
+            "mandatory_miss_pct": 11.67,
+            "waste_defer_pct": 1.12,
+            "ask_rate_pct": 50.83,
+            "defer_rate_pct": 34.25,
+            "mean_queue_len": 4.116,
+            "lazy_tokens": 2840.5
+          },
+          "KL-PBD+": {
+            "mean_utility": 0.396,
+            "acc_pct": 55.75,
+            "mand_recall_pct": 53.83,
+            "mandatory_miss_pct": 46.17,
+            "waste_defer_pct": 13.4,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 33.58,
+            "mean_queue_len": 0.765,
+            "lazy_tokens": 1289.4
+          }
+        },
+        "TauBench_B__1/5": {
+          "CoVoI": {
+            "mean_utility": 3.599,
+            "acc_pct": 79.6,
+            "mand_recall_pct": 58.78,
+            "mandatory_miss_pct": 41.22,
+            "waste_defer_pct": 0.77,
+            "ask_rate_pct": 50.83,
+            "defer_rate_pct": 22.81,
+            "mean_queue_len": 6.322,
+            "lazy_tokens": 1317.6
+          },
+          "Cascade+OwnDP": {
+            "mean_utility": 3.408,
+            "acc_pct": 80.23,
+            "mand_recall_pct": 60.78,
+            "mandatory_miss_pct": 39.22,
+            "waste_defer_pct": 0.81,
+            "ask_rate_pct": 50.83,
+            "defer_rate_pct": 23.6,
+            "mean_queue_len": 7.775,
+            "lazy_tokens": 1314.2
+          },
+          "Joint-Greedy+OwnDP": {
+            "mean_utility": 3.613,
+            "acc_pct": 79.81,
+            "mand_recall_pct": 60.17,
+            "mandatory_miss_pct": 39.83,
+            "waste_defer_pct": 0.85,
+            "ask_rate_pct": 50.6,
+            "defer_rate_pct": 23.42,
+            "mean_queue_len": 6.172,
+            "lazy_tokens": 1299.1
+          },
+          "NetVoI+DP": {
+            "mean_utility": 3.399,
+            "acc_pct": 80.21,
+            "mand_recall_pct": 60.67,
+            "mandatory_miss_pct": 39.33,
+            "waste_defer_pct": 0.88,
+            "ask_rate_pct": 50.42,
+            "defer_rate_pct": 23.62,
+            "mean_queue_len": 7.821,
+            "lazy_tokens": 1703.4
+          },
+          "SC-Naor (5C)": {
+            "mean_utility": 3.501,
+            "acc_pct": 79.38,
+            "mand_recall_pct": 57.78,
+            "mandatory_miss_pct": 42.22,
+            "waste_defer_pct": 0.77,
+            "ask_rate_pct": 50.83,
+            "defer_rate_pct": 22.44,
+            "mean_queue_len": 6.889,
+            "lazy_tokens": 2880.8
+          },
+          "KL-PBD+": {
+            "mean_utility": -1.058,
+            "acc_pct": 46.75,
+            "mand_recall_pct": 27.11,
+            "mandatory_miss_pct": 72.89,
+            "waste_defer_pct": 10.04,
+            "ask_rate_pct": 0.0,
+            "defer_rate_pct": 20.21,
+            "mean_queue_len": 0.733,
+            "lazy_tokens": 1289.4
+          }
+        }
+      },
+      "slices": {
+        "Main_22_13": {
+          "n_cells": 8,
+          "macro_utility_by_method": {
+            "CoVoI": 4.073,
+            "Cascade+OwnDP": 3.812,
+            "Joint-Greedy+OwnDP": 3.7636,
+            "NetVoI+DP": 3.708,
+            "SC-Naor (5C)": 3.8287,
+            "KL-PBD+": 2.4457
+          },
+          "primary_resim_macro_tests": {
+            "Cascade+OwnDP": {
+              "point_diff_20seed": 0.261,
+              "boot_mean_diff": 0.2487,
+              "boot_se": 0.0952,
+              "ci95_low": 0.069,
+              "ci95_high": 0.4364,
+              "mc_se_mean": 0.00301,
+              "mc_se_ci95_low": 0.0126,
+              "mc_se_ci95_high": 0.0143,
+              "p_raw": 0.005,
+              "mc_se_p": 0.00223,
+              "n_boot": 1000,
+              "p_holm": 0.02
+            },
+            "Joint-Greedy+OwnDP": {
+              "point_diff_20seed": 0.3094,
+              "boot_mean_diff": 0.3078,
+              "boot_se": 0.1231,
+              "ci95_low": 0.0618,
+              "ci95_high": 0.5346,
+              "mc_se_mean": 0.00389,
+              "mc_se_ci95_low": 0.0129,
+              "mc_se_ci95_high": 0.0191,
+              "p_raw": 0.01299,
+              "mc_se_p": 0.00358,
+              "n_boot": 1000,
+              "p_holm": 0.02598
+            },
+            "NetVoI+DP": {
+              "point_diff_20seed": 0.365,
+              "boot_mean_diff": 0.338,
+              "boot_se": 0.1094,
+              "ci95_low": 0.1141,
+              "ci95_high": 0.5418,
+              "mc_se_mean": 0.00346,
+              "mc_se_ci95_low": 0.0205,
+              "mc_se_ci95_high": 0.0156,
+              "p_raw": 0.00699,
+              "mc_se_p": 0.00264,
+              "n_boot": 1000,
+              "p_holm": 0.02097
+            },
+            "SC-Naor (5C)": {
+              "point_diff_20seed": 0.2443,
+              "boot_mean_diff": 0.2187,
+              "boot_se": 0.0931,
+              "ci95_low": 0.0479,
+              "ci95_high": 0.3982,
+              "mc_se_mean": 0.00294,
+              "mc_se_ci95_low": 0.0098,
+              "mc_se_ci95_high": 0.0172,
+              "p_raw": 0.01898,
+              "mc_se_p": 0.00432,
+              "n_boot": 1000,
+              "p_holm": 0.02598
+            },
+            "KL-PBD+": {
+              "point_diff_20seed": 1.6273,
+              "boot_mean_diff": 1.6035,
+              "boot_se": 0.2001,
+              "ci95_low": 1.2094,
+              "ci95_high": 1.995,
+              "mc_se_mean": 0.00633,
+              "mc_se_ci95_low": 0.027,
+              "mc_se_ci95_high": 0.021,
+              "p_raw": 0.001,
+              "mc_se_p": 0.001,
+              "n_boot": 1000,
+              "p_holm": 0.005
+            }
+          },
+          "simultaneous_margin_vs_macro_best": {
+            "post_hoc_best_baseline": "SC-Naor (5C)",
+            "point_diff_20seed": 0.2443,
+            "boot_mean_diff": 0.1722,
+            "boot_se": 0.0799,
+            "ci95_low": 0.008,
+            "ci95_high": 0.3311,
+            "mc_se_mean": 0.00253,
+            "mc_se_ci95_low": 0.0108,
+            "mc_se_ci95_high": 0.0106,
+            "p_raw": 0.03896,
+            "mc_se_p": 0.00612,
+            "n_boot": 1000
+          },
+          "post_hoc_cell_summary": {
+            "wins_vs_cell_best": "4/8",
+            "mean_positive_regret_pt": 0.0416,
+            "mean_positive_regret_boot_ci95": [
+              0.0371,
+              0.3023
+            ]
+          },
+          "per_domain_resim_tests": {
+            "MediQ": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.107,
+                "boot_mean_diff": 0.1104,
+                "boot_se": 0.1611,
+                "ci95_low": -0.1714,
+                "ci95_high": 0.4834,
+                "mc_se_mean": 0.00509,
+                "mc_se_ci95_low": 0.0228,
+                "mc_se_ci95_high": 0.0392,
+                "p_raw": 0.49451,
+                "mc_se_p": 0.01581,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": -0.0555,
+                "boot_mean_diff": -0.0456,
+                "boot_se": 0.1665,
+                "ci95_low": -0.4035,
+                "ci95_high": 0.2599,
+                "mc_se_mean": 0.00527,
+                "mc_se_ci95_low": 0.0221,
+                "mc_se_ci95_high": 0.02,
+                "p_raw": 0.81618,
+                "mc_se_p": 0.01225,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.1495,
+                "boot_mean_diff": 0.1622,
+                "boot_se": 0.1932,
+                "ci95_low": -0.1642,
+                "ci95_high": 0.5842,
+                "mc_se_mean": 0.00611,
+                "mc_se_ci95_low": 0.0253,
+                "mc_se_ci95_high": 0.0312,
+                "p_raw": 0.41658,
+                "mc_se_p": 0.01559,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.2785,
+                "boot_mean_diff": 0.2956,
+                "boot_se": 0.2446,
+                "ci95_low": -0.1781,
+                "ci95_high": 0.7612,
+                "mc_se_mean": 0.00773,
+                "mc_se_ci95_low": 0.0308,
+                "mc_se_ci95_high": 0.0373,
+                "p_raw": 0.23477,
+                "mc_se_p": 0.0134,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 0.011,
+                "boot_mean_diff": -0.0092,
+                "boot_se": 0.311,
+                "ci95_low": -0.6343,
+                "ci95_high": 0.5725,
+                "mc_se_mean": 0.00984,
+                "mc_se_ci95_low": 0.0412,
+                "mc_se_ci95_high": 0.0398,
+                "p_raw": 0.98202,
+                "mc_se_p": 0.0042,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              }
+            },
+            "ContractNLI": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.291,
+                "boot_mean_diff": 0.327,
+                "boot_se": 0.1858,
+                "ci95_low": -0.0355,
+                "ci95_high": 0.685,
+                "mc_se_mean": 0.00588,
+                "mc_se_ci95_low": 0.0171,
+                "mc_se_ci95_high": 0.0188,
+                "p_raw": 0.07493,
+                "mc_se_p": 0.00833,
+                "n_boot": 1000,
+                "p_holm": 0.14986
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.2835,
+                "boot_mean_diff": 0.2658,
+                "boot_se": 0.2124,
+                "ci95_low": -0.1441,
+                "ci95_high": 0.7027,
+                "mc_se_mean": 0.00672,
+                "mc_se_ci95_low": 0.0197,
+                "mc_se_ci95_high": 0.0297,
+                "p_raw": 0.21279,
+                "mc_se_p": 0.01294,
+                "n_boot": 1000,
+                "p_holm": 0.21279
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.6605,
+                "boot_mean_diff": 0.6954,
+                "boot_se": 0.2149,
+                "ci95_low": 0.2811,
+                "ci95_high": 1.1106,
+                "mc_se_mean": 0.00679,
+                "mc_se_ci95_low": 0.0273,
+                "mc_se_ci95_high": 0.0305,
+                "p_raw": 0.003,
+                "mc_se_p": 0.00173,
+                "n_boot": 1000,
+                "p_holm": 0.012
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.373,
+                "boot_mean_diff": 0.355,
+                "boot_se": 0.1461,
+                "ci95_low": 0.0671,
+                "ci95_high": 0.6519,
+                "mc_se_mean": 0.00462,
+                "mc_se_ci95_low": 0.0257,
+                "mc_se_ci95_high": 0.0209,
+                "p_raw": 0.02098,
+                "mc_se_p": 0.00453,
+                "n_boot": 1000,
+                "p_holm": 0.06294
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 1.2175,
+                "boot_mean_diff": 1.216,
+                "boot_se": 0.291,
+                "ci95_low": 0.6523,
+                "ci95_high": 1.804,
+                "mc_se_mean": 0.0092,
+                "mc_se_ci95_low": 0.039,
+                "mc_se_ci95_high": 0.0445,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              }
+            },
+            "ShARC_B": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.552,
+                "boot_mean_diff": 0.4936,
+                "boot_se": 0.278,
+                "ci95_low": -0.0496,
+                "ci95_high": 1.0556,
+                "mc_se_mean": 0.00879,
+                "mc_se_ci95_low": 0.0403,
+                "mc_se_ci95_high": 0.0399,
+                "p_raw": 0.07692,
+                "mc_se_p": 0.00843,
+                "n_boot": 1000,
+                "p_holm": 0.30768
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.173,
+                "boot_mean_diff": 0.167,
+                "boot_se": 0.3102,
+                "ci95_low": -0.5333,
+                "ci95_high": 0.7033,
+                "mc_se_mean": 0.00981,
+                "mc_se_ci95_low": 0.0736,
+                "mc_se_ci95_high": 0.0279,
+                "p_raw": 0.51648,
+                "mc_se_p": 0.0158,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.502,
+                "boot_mean_diff": 0.4009,
+                "boot_se": 0.299,
+                "ci95_low": -0.1929,
+                "ci95_high": 0.9856,
+                "mc_se_mean": 0.00946,
+                "mc_se_ci95_low": 0.0379,
+                "mc_se_ci95_high": 0.0437,
+                "p_raw": 0.19081,
+                "mc_se_p": 0.01243,
+                "n_boot": 1000,
+                "p_holm": 0.57243
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.1415,
+                "boot_mean_diff": 0.066,
+                "boot_se": 0.213,
+                "ci95_low": -0.3307,
+                "ci95_high": 0.5007,
+                "mc_se_mean": 0.00674,
+                "mc_se_ci95_low": 0.0222,
+                "mc_se_ci95_high": 0.0365,
+                "p_raw": 0.73826,
+                "mc_se_p": 0.0139,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 1.8405,
+                "boot_mean_diff": 1.7781,
+                "boot_se": 0.4629,
+                "ci95_low": 0.8472,
+                "ci95_high": 2.6051,
+                "mc_se_mean": 0.01464,
+                "mc_se_ci95_low": 0.0739,
+                "mc_se_ci95_high": 0.0454,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              }
+            },
+            "TauBench_B": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.094,
+                "boot_mean_diff": 0.064,
+                "boot_se": 0.0897,
+                "ci95_low": -0.1083,
+                "ci95_high": 0.2325,
+                "mc_se_mean": 0.00284,
+                "mc_se_ci95_low": 0.0106,
+                "mc_se_ci95_high": 0.02,
+                "p_raw": 0.46454,
+                "mc_se_p": 0.01577,
+                "n_boot": 1000,
+                "p_holm": 0.66934
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.8365,
+                "boot_mean_diff": 0.8442,
+                "boot_se": 0.2645,
+                "ci95_low": 0.3361,
+                "ci95_high": 1.3882,
+                "mc_se_mean": 0.00836,
+                "mc_se_ci95_low": 0.0274,
+                "mc_se_ci95_high": 0.0397,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.148,
+                "boot_mean_diff": 0.0935,
+                "boot_se": 0.0993,
+                "ci95_low": -0.0989,
+                "ci95_high": 0.2959,
+                "mc_se_mean": 0.00314,
+                "mc_se_ci95_low": 0.0117,
+                "mc_se_ci95_high": 0.0167,
+                "p_raw": 0.33467,
+                "mc_se_p": 0.01492,
+                "n_boot": 1000,
+                "p_holm": 0.66934
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.184,
+                "boot_mean_diff": 0.1582,
+                "boot_se": 0.1286,
+                "ci95_low": -0.0913,
+                "ci95_high": 0.4084,
+                "mc_se_mean": 0.00407,
+                "mc_se_ci95_low": 0.0152,
+                "mc_se_ci95_high": 0.0155,
+                "p_raw": 0.20679,
+                "mc_se_p": 0.01281,
+                "n_boot": 1000,
+                "p_holm": 0.62037
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 3.44,
+                "boot_mean_diff": 3.429,
+                "boot_se": 0.4521,
+                "ci95_low": 2.4829,
+                "ci95_high": 4.3421,
+                "mc_se_mean": 0.0143,
+                "mc_se_ci95_low": 0.0579,
+                "mc_se_ci95_high": 0.0407,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              }
+            }
+          },
+          "sensitivity_fixed_trace_item_weighted": {
+            "Cascade+OwnDP": {
+              "mean_diff": 0.2724,
+              "se": 0.0548,
+              "ci95_low": 0.1676,
+              "ci95_high": 0.3822,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 1920,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            },
+            "Joint-Greedy+OwnDP": {
+              "mean_diff": 0.3304,
+              "se": 0.0899,
+              "ci95_low": 0.1603,
+              "ci95_high": 0.5057,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 1920,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            },
+            "NetVoI+DP": {
+              "mean_diff": 0.3971,
+              "se": 0.0758,
+              "ci95_low": 0.2496,
+              "ci95_high": 0.5422,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 1920,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            },
+            "SC-Naor (5C)": {
+              "mean_diff": 0.2501,
+              "se": 0.0559,
+              "ci95_low": 0.1441,
+              "ci95_high": 0.3607,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 1920,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            },
+            "KL-PBD+": {
+              "mean_diff": 1.7024,
+              "se": 0.1603,
+              "ci95_low": 1.3959,
+              "ci95_high": 2.0225,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 1920,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            }
+          }
+        },
+        "All_3_Caps": {
+          "n_cells": 12,
+          "macro_utility_by_method": {
+            "CoVoI": 3.4034,
+            "Cascade+OwnDP": 3.1439,
+            "Joint-Greedy+OwnDP": 3.1715,
+            "NetVoI+DP": 2.9768,
+            "SC-Naor (5C)": 3.124,
+            "KL-PBD+": 1.4461
+          },
+          "primary_resim_macro_tests": {
+            "Cascade+OwnDP": {
+              "point_diff_20seed": 0.2595,
+              "boot_mean_diff": 0.2472,
+              "boot_se": 0.0729,
+              "ci95_low": 0.1031,
+              "ci95_high": 0.3931,
+              "mc_se_mean": 0.0023,
+              "mc_se_ci95_low": 0.0168,
+              "mc_se_ci95_high": 0.0093,
+              "p_raw": 0.005,
+              "mc_se_p": 0.00223,
+              "n_boot": 1000,
+              "p_holm": 0.01
+            },
+            "Joint-Greedy+OwnDP": {
+              "point_diff_20seed": 0.2319,
+              "boot_mean_diff": 0.2316,
+              "boot_se": 0.0914,
+              "ci95_low": 0.0485,
+              "ci95_high": 0.4012,
+              "mc_se_mean": 0.00289,
+              "mc_se_ci95_low": 0.009,
+              "mc_se_ci95_high": 0.0131,
+              "p_raw": 0.01299,
+              "mc_se_p": 0.00358,
+              "n_boot": 1000,
+              "p_holm": 0.01299
+            },
+            "NetVoI+DP": {
+              "point_diff_20seed": 0.4266,
+              "boot_mean_diff": 0.4082,
+              "boot_se": 0.0997,
+              "ci95_low": 0.2108,
+              "ci95_high": 0.6014,
+              "mc_se_mean": 0.00315,
+              "mc_se_ci95_low": 0.017,
+              "mc_se_ci95_high": 0.011,
+              "p_raw": 0.001,
+              "mc_se_p": 0.001,
+              "n_boot": 1000,
+              "p_holm": 0.005
+            },
+            "SC-Naor (5C)": {
+              "point_diff_20seed": 0.2794,
+              "boot_mean_diff": 0.249,
+              "boot_se": 0.0778,
+              "ci95_low": 0.1002,
+              "ci95_high": 0.4003,
+              "mc_se_mean": 0.00246,
+              "mc_se_ci95_low": 0.007,
+              "mc_se_ci95_high": 0.0108,
+              "p_raw": 0.001,
+              "mc_se_p": 0.001,
+              "n_boot": 1000,
+              "p_holm": 0.005
+            },
+            "KL-PBD+": {
+              "point_diff_20seed": 1.9573,
+              "boot_mean_diff": 1.9183,
+              "boot_se": 0.2029,
+              "ci95_low": 1.5176,
+              "ci95_high": 2.3047,
+              "mc_se_mean": 0.00642,
+              "mc_se_ci95_low": 0.0245,
+              "mc_se_ci95_high": 0.0247,
+              "p_raw": 0.001,
+              "mc_se_p": 0.001,
+              "n_boot": 1000,
+              "p_holm": 0.005
+            }
+          },
+          "simultaneous_margin_vs_macro_best": {
+            "post_hoc_best_baseline": "Joint-Greedy+OwnDP",
+            "point_diff_20seed": 0.2319,
+            "boot_mean_diff": 0.1805,
+            "boot_se": 0.0662,
+            "ci95_low": 0.0462,
+            "ci95_high": 0.3017,
+            "mc_se_mean": 0.00209,
+            "mc_se_ci95_low": 0.0117,
+            "mc_se_ci95_high": 0.007,
+            "p_raw": 0.01698,
+            "mc_se_p": 0.00409,
+            "n_boot": 1000
+          },
+          "post_hoc_cell_summary": {
+            "wins_vs_cell_best": "6/12",
+            "mean_positive_regret_pt": 0.0438,
+            "mean_positive_regret_boot_ci95": [
+              0.0512,
+              0.2857
+            ]
+          },
+          "per_domain_resim_tests": {
+            "MediQ": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.125,
+                "boot_mean_diff": 0.1242,
+                "boot_se": 0.1251,
+                "ci95_low": -0.1055,
+                "ci95_high": 0.3932,
+                "mc_se_mean": 0.00396,
+                "mc_se_ci95_low": 0.0164,
+                "mc_se_ci95_high": 0.0272,
+                "p_raw": 0.29071,
+                "mc_se_p": 0.01436,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.0383,
+                "boot_mean_diff": 0.0377,
+                "boot_se": 0.1363,
+                "ci95_low": -0.2442,
+                "ci95_high": 0.2913,
+                "mc_se_mean": 0.00431,
+                "mc_se_ci95_low": 0.0123,
+                "mc_se_ci95_high": 0.0172,
+                "p_raw": 0.76424,
+                "mc_se_p": 0.01342,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.167,
+                "boot_mean_diff": 0.187,
+                "boot_se": 0.1644,
+                "ci95_low": -0.0991,
+                "ci95_high": 0.5322,
+                "mc_se_mean": 0.0052,
+                "mc_se_ci95_low": 0.0179,
+                "mc_se_ci95_high": 0.0225,
+                "p_raw": 0.25475,
+                "mc_se_p": 0.01378,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.3503,
+                "boot_mean_diff": 0.3466,
+                "boot_se": 0.2034,
+                "ci95_low": -0.0492,
+                "ci95_high": 0.7368,
+                "mc_se_mean": 0.00643,
+                "mc_se_ci95_low": 0.0211,
+                "mc_se_ci95_high": 0.0306,
+                "p_raw": 0.0989,
+                "mc_se_p": 0.00944,
+                "n_boot": 1000,
+                "p_holm": 0.4945
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 0.0073,
+                "boot_mean_diff": -0.0277,
+                "boot_se": 0.3083,
+                "ci95_low": -0.6177,
+                "ci95_high": 0.5925,
+                "mc_se_mean": 0.00975,
+                "mc_se_ci95_low": 0.0284,
+                "mc_se_ci95_high": 0.0383,
+                "p_raw": 0.91409,
+                "mc_se_p": 0.00886,
+                "n_boot": 1000,
+                "p_holm": 1.0
+              }
+            },
+            "ContractNLI": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.356,
+                "boot_mean_diff": 0.3759,
+                "boot_se": 0.1469,
+                "ci95_low": 0.1059,
+                "ci95_high": 0.6731,
+                "mc_se_mean": 0.00464,
+                "mc_se_ci95_low": 0.0127,
+                "mc_se_ci95_high": 0.0198,
+                "p_raw": 0.003,
+                "mc_se_p": 0.00173,
+                "n_boot": 1000,
+                "p_holm": 0.009
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.1293,
+                "boot_mean_diff": 0.1057,
+                "boot_se": 0.1609,
+                "ci95_low": -0.2054,
+                "ci95_high": 0.4349,
+                "mc_se_mean": 0.00509,
+                "mc_se_ci95_low": 0.0221,
+                "mc_se_ci95_high": 0.018,
+                "p_raw": 0.4985,
+                "mc_se_p": 0.01581,
+                "n_boot": 1000,
+                "p_holm": 0.4985
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.8627,
+                "boot_mean_diff": 0.8817,
+                "boot_se": 0.2299,
+                "ci95_low": 0.4329,
+                "ci95_high": 1.3129,
+                "mc_se_mean": 0.00727,
+                "mc_se_ci95_low": 0.0226,
+                "mc_se_ci95_high": 0.0255,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.4207,
+                "boot_mean_diff": 0.3885,
+                "boot_se": 0.132,
+                "ci95_low": 0.1376,
+                "ci95_high": 0.6478,
+                "mc_se_mean": 0.00418,
+                "mc_se_ci95_low": 0.0202,
+                "mc_se_ci95_high": 0.0143,
+                "p_raw": 0.005,
+                "mc_se_p": 0.00223,
+                "n_boot": 1000,
+                "p_holm": 0.01
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 1.7273,
+                "boot_mean_diff": 1.6704,
+                "boot_se": 0.3336,
+                "ci95_low": 1.0342,
+                "ci95_high": 2.3602,
+                "mc_se_mean": 0.01055,
+                "mc_se_ci95_low": 0.0445,
+                "mc_se_ci95_high": 0.0508,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              }
+            },
+            "ShARC_B": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.4307,
+                "boot_mean_diff": 0.3827,
+                "boot_se": 0.2013,
+                "ci95_low": -0.0291,
+                "ci95_high": 0.7777,
+                "mc_se_mean": 0.00637,
+                "mc_se_ci95_low": 0.0285,
+                "mc_se_ci95_high": 0.0272,
+                "p_raw": 0.07093,
+                "mc_se_p": 0.00812,
+                "n_boot": 1000,
+                "p_holm": 0.28372
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.207,
+                "boot_mean_diff": 0.1946,
+                "boot_se": 0.2447,
+                "ci95_low": -0.322,
+                "ci95_high": 0.6363,
+                "mc_se_mean": 0.00774,
+                "mc_se_ci95_low": 0.0479,
+                "mc_se_ci95_high": 0.0206,
+                "p_raw": 0.39261,
+                "mc_se_p": 0.01544,
+                "n_boot": 1000,
+                "p_holm": 0.78522
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.5113,
+                "boot_mean_diff": 0.4352,
+                "boot_se": 0.25,
+                "ci95_low": -0.0616,
+                "ci95_high": 0.907,
+                "mc_se_mean": 0.0079,
+                "mc_se_ci95_low": 0.0401,
+                "mc_se_ci95_high": 0.0267,
+                "p_raw": 0.09091,
+                "mc_se_p": 0.00909,
+                "n_boot": 1000,
+                "p_holm": 0.28372
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.1913,
+                "boot_mean_diff": 0.124,
+                "boot_se": 0.1688,
+                "ci95_low": -0.2056,
+                "ci95_high": 0.4542,
+                "mc_se_mean": 0.00534,
+                "mc_se_ci95_low": 0.0329,
+                "mc_se_ci95_high": 0.0282,
+                "p_raw": 0.45255,
+                "mc_se_p": 0.01574,
+                "n_boot": 1000,
+                "p_holm": 0.78522
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 2.249,
+                "boot_mean_diff": 2.1896,
+                "boot_se": 0.4438,
+                "ci95_low": 1.3277,
+                "ci95_high": 2.9907,
+                "mc_se_mean": 0.01404,
+                "mc_se_ci95_low": 0.0511,
+                "mc_se_ci95_high": 0.043,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              }
+            },
+            "TauBench_B": {
+              "Cascade+OwnDP": {
+                "point_diff_20seed": 0.1263,
+                "boot_mean_diff": 0.1062,
+                "boot_se": 0.0677,
+                "ci95_low": -0.0268,
+                "ci95_high": 0.2389,
+                "mc_se_mean": 0.00214,
+                "mc_se_ci95_low": 0.0098,
+                "mc_se_ci95_high": 0.0119,
+                "p_raw": 0.10889,
+                "mc_se_p": 0.00985,
+                "n_boot": 1000,
+                "p_holm": 0.23676
+              },
+              "Joint-Greedy+OwnDP": {
+                "point_diff_20seed": 0.553,
+                "boot_mean_diff": 0.5884,
+                "boot_se": 0.1744,
+                "ci95_low": 0.2605,
+                "ci95_high": 0.9457,
+                "mc_se_mean": 0.00551,
+                "mc_se_ci95_low": 0.0221,
+                "mc_se_ci95_high": 0.0261,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              },
+              "NetVoI+DP": {
+                "point_diff_20seed": 0.1653,
+                "boot_mean_diff": 0.1291,
+                "boot_se": 0.0755,
+                "ci95_low": -0.0148,
+                "ci95_high": 0.2865,
+                "mc_se_mean": 0.00239,
+                "mc_se_ci95_low": 0.0092,
+                "mc_se_ci95_high": 0.009,
+                "p_raw": 0.07892,
+                "mc_se_p": 0.00853,
+                "n_boot": 1000,
+                "p_holm": 0.23676
+              },
+              "SC-Naor (5C)": {
+                "point_diff_20seed": 0.1553,
+                "boot_mean_diff": 0.1369,
+                "boot_se": 0.1006,
+                "ci95_low": -0.0454,
+                "ci95_high": 0.3516,
+                "mc_se_mean": 0.00318,
+                "mc_se_ci95_low": 0.0125,
+                "mc_se_ci95_high": 0.0102,
+                "p_raw": 0.15285,
+                "mc_se_p": 0.01138,
+                "n_boot": 1000,
+                "p_holm": 0.23676
+              },
+              "KL-PBD+": {
+                "point_diff_20seed": 3.8457,
+                "boot_mean_diff": 3.8411,
+                "boot_se": 0.4806,
+                "ci95_low": 2.8681,
+                "ci95_high": 4.7727,
+                "mc_se_mean": 0.0152,
+                "mc_se_ci95_low": 0.0529,
+                "mc_se_ci95_high": 0.0706,
+                "p_raw": 0.001,
+                "mc_se_p": 0.001,
+                "n_boot": 1000,
+                "p_holm": 0.005
+              }
+            }
+          },
+          "sensitivity_fixed_trace_item_weighted": {
+            "Cascade+OwnDP": {
+              "mean_diff": 0.274,
+              "se": 0.0422,
+              "ci95_low": 0.1931,
+              "ci95_high": 0.3584,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 2880,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            },
+            "Joint-Greedy+OwnDP": {
+              "mean_diff": 0.2375,
+              "se": 0.0818,
+              "ci95_low": 0.0846,
+              "ci95_high": 0.4018,
+              "p_two_sided": 0.002,
+              "n_clusters": 730,
+              "n_items": 2880,
+              "n_seeds": 20,
+              "p_finite": 0.002,
+              "p_holm_finite": 0.005
+            },
+            "NetVoI+DP": {
+              "mean_diff": 0.4702,
+              "se": 0.0809,
+              "ci95_low": 0.3141,
+              "ci95_high": 0.6332,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 2880,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            },
+            "SC-Naor (5C)": {
+              "mean_diff": 0.2839,
+              "se": 0.0478,
+              "ci95_low": 0.1951,
+              "ci95_high": 0.3833,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 2880,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            },
+            "KL-PBD+": {
+              "mean_diff": 2.0647,
+              "se": 0.1815,
+              "ci95_low": 1.7112,
+              "ci95_high": 2.4141,
+              "p_two_sided": 0.0,
+              "n_clusters": 730,
+              "n_items": 2880,
+              "n_seeds": 20,
+              "p_finite": 0.001,
+              "p_holm_finite": 0.005
+            }
+          }
+        }
+      },
+      "negative_cells_vs_posthoc_best": [
+        {
+          "cell": "MediQ__2/2",
+          "covoi_u": 4.058,
+          "winner": "Joint-Greedy+OwnDP",
+          "winner_u": 4.254,
+          "delta": -0.196,
+          "covoi_mand_miss_pct": 14.33,
+          "winner_mand_miss_pct": 11.94
+        },
+        {
+          "cell": "ContractNLI__2/2",
+          "covoi_u": 4.366,
+          "winner": "SC-Naor (5C)",
+          "winner_u": 4.443,
+          "delta": -0.077,
+          "covoi_mand_miss_pct": 2.5,
+          "winner_mand_miss_pct": 2.63
+        },
+        {
+          "cell": "ContractNLI__1/5",
+          "covoi_u": 1.517,
+          "winner": "Joint-Greedy+OwnDP",
+          "winner_u": 1.696,
+          "delta": -0.179,
+          "covoi_mand_miss_pct": 45.71,
+          "winner_mand_miss_pct": 48.44
+        },
+        {
+          "cell": "ShARC_B__2/2",
+          "covoi_u": 3.585,
+          "winner": "Joint-Greedy+OwnDP",
+          "winner_u": 3.628,
+          "delta": -0.043,
+          "covoi_mand_miss_pct": 17.61,
+          "winner_mand_miss_pct": 11.61
+        },
+        {
+          "cell": "TauBench_B__2/2",
+          "covoi_u": 6.514,
+          "winner": "Cascade+OwnDP",
+          "winner_u": 6.531,
+          "delta": -0.017,
+          "covoi_mand_miss_pct": 0.0,
+          "winner_mand_miss_pct": 0.0
+        },
+        {
+          "cell": "TauBench_B__1/5",
+          "covoi_u": 3.599,
+          "winner": "Joint-Greedy+OwnDP",
+          "winner_u": 3.613,
+          "delta": -0.014,
+          "covoi_mand_miss_pct": 41.22,
+          "winner_mand_miss_pct": 39.83
+        }
+      ]
+    }
+  }
+}

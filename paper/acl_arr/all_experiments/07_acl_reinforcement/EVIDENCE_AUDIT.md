@@ -1,5 +1,8 @@
 # Evidence & Claim Audit: ACL ARR Core Reinforcement Suite (Exp 1–4)
 
+> [!NOTE]
+> **Superseded Rigor & Statistical Audit (`08_acl_rigor_t1_t6`)**: An independent methodological reinforcement (T1–T7: pre-locked calibration-only Prop 5B prediction & counterfactual verification, Self-Consistent Stage-2 OFF, re-simulated equal-weight macro cluster bootstrap preserving queue dependence with finite $p \ge 1/(B+1)$, Controlled Full vs Pure Core capacity sweep, multi-seed budget grid search + matched actual consumption, and Pareto CIs/non-inferiority) is archived in [`08_acl_rigor_t1_t6/EVIDENCE_AUDIT.md`](../08_acl_rigor_t1_t6/EVIDENCE_AUDIT.md). This historical file is preserved intact for old-vs-new traceability.
+
 > **Scope & Integrity Verification**
 > - **Frozen Core Protection**: Zero edits to `controller.py`, `external_baselines.py`, `probe_profiles.py`, `anonymized_release/*`, root `tests/*`, or `00_ijcai2027_frozen_core/*`.
 > - **Method Freezing**: All blind experiments verified SHA-256 lock [`exp4_freeze_lock.json`](./exp4_freeze_lock.json) (`CoVoI`: `HEB kappa=8.0`, `Online Guard lam=0.90/a=2/b=1/min_obs=4`, `Online Pi lam=0.94/w=8.0`, `c_ask=1.5, c_defer=2.0, gamma=0.85`).

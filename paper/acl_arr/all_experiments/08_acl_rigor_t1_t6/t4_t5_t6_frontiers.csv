@@ -1,0 +1,108 @@
+section,key1,key2,method,metric1,val1,metric2,val2,metric3,val3
+T4,End_to_End,1/1,CoVoI,mean_utility,4.84,mand_recall_pct,92.17,mean_queue_len,0.0
+T4,End_to_End,1/1,Cascade+OwnDP,mean_utility,4.361,mand_recall_pct,87.06,mean_queue_len,0.0
+T4,End_to_End,1/1,Joint-Greedy+OwnDP,mean_utility,4.636,mand_recall_pct,89.96,mean_queue_len,0.0
+T4,End_to_End,1/1,NetVoI+DP,mean_utility,4.487,mand_recall_pct,89.8,mean_queue_len,0.0
+T4,End_to_End,1/1,SC-Naor (5C),mean_utility,4.821,mand_recall_pct,92.31,mean_queue_len,0.0
+T4,End_to_End,1/1,KL-PBD+,mean_utility,4.364,mand_recall_pct,97.45,mean_queue_len,0.0
+T4,End_to_End,2/2,CoVoI,mean_utility,4.631,mand_recall_pct,91.39,mean_queue_len,0.283
+T4,End_to_End,2/2,Cascade+OwnDP,mean_utility,4.278,mand_recall_pct,86.35,mean_queue_len,0.217
+T4,End_to_End,2/2,Joint-Greedy+OwnDP,mean_utility,4.396,mand_recall_pct,89.13,mean_queue_len,0.342
+T4,End_to_End,2/2,NetVoI+DP,mean_utility,4.358,mand_recall_pct,89.05,mean_queue_len,0.248
+T4,End_to_End,2/2,SC-Naor (5C),mean_utility,4.608,mand_recall_pct,91.52,mean_queue_len,0.305
+T4,End_to_End,2/2,KL-PBD+,mean_utility,4.077,mand_recall_pct,96.22,mean_queue_len,0.412
+T4,End_to_End,1/2,CoVoI,mean_utility,4.313,mand_recall_pct,85.02,mean_queue_len,0.546
+T4,End_to_End,1/2,Cascade+OwnDP,mean_utility,4.213,mand_recall_pct,84.79,mean_queue_len,0.608
+T4,End_to_End,1/2,Joint-Greedy+OwnDP,mean_utility,3.704,mand_recall_pct,74.75,mean_queue_len,0.559
+T4,End_to_End,1/2,NetVoI+DP,mean_utility,4.067,mand_recall_pct,85.36,mean_queue_len,0.913
+T4,End_to_End,1/2,SC-Naor (5C),mean_utility,4.102,mand_recall_pct,87.65,mean_queue_len,1.302
+T4,End_to_End,1/2,KL-PBD+,mean_utility,2.129,mand_recall_pct,75.72,mean_queue_len,0.721
+T4,End_to_End,1/3,CoVoI,mean_utility,3.515,mand_recall_pct,73.53,mean_queue_len,1.77
+T4,End_to_End,1/3,Cascade+OwnDP,mean_utility,3.346,mand_recall_pct,76.43,mean_queue_len,2.777
+T4,End_to_End,1/3,Joint-Greedy+OwnDP,mean_utility,3.131,mand_recall_pct,64.79,mean_queue_len,1.18
+T4,End_to_End,1/3,NetVoI+DP,mean_utility,3.058,mand_recall_pct,74.5,mean_queue_len,2.78
+T4,End_to_End,1/3,SC-Naor (5C),mean_utility,3.05,mand_recall_pct,76.99,mean_queue_len,3.885
+T4,End_to_End,1/3,KL-PBD+,mean_utility,0.815,mand_recall_pct,55.04,mean_queue_len,0.9
+T4,End_to_End,1/4,CoVoI,mean_utility,2.65,mand_recall_pct,60.82,mean_queue_len,3.158
+T4,End_to_End,1/4,Cascade+OwnDP,mean_utility,2.393,mand_recall_pct,63.94,mean_queue_len,4.89
+T4,End_to_End,1/4,Joint-Greedy+OwnDP,mean_utility,2.536,mand_recall_pct,57.28,mean_queue_len,2.336
+T4,End_to_End,1/4,NetVoI+DP,mean_utility,2.115,mand_recall_pct,62.46,mean_queue_len,4.983
+T4,End_to_End,1/4,SC-Naor (5C),mean_utility,2.201,mand_recall_pct,61.9,mean_queue_len,5.452
+T4,End_to_End,1/4,KL-PBD+,mean_utility,-0.017,mand_recall_pct,39.13,mean_queue_len,0.736
+T4,End_to_End,1/5,CoVoI,mean_utility,2.064,mand_recall_pct,51.8,mean_queue_len,4.205
+T4,End_to_End,1/5,Cascade+OwnDP,mean_utility,1.808,mand_recall_pct,54.6,mean_queue_len,6.251
+T4,End_to_End,1/5,Joint-Greedy+OwnDP,mean_utility,1.987,mand_recall_pct,51.2,mean_queue_len,4.148
+T4,End_to_End,1/5,NetVoI+DP,mean_utility,1.514,mand_recall_pct,53.15,mean_queue_len,6.362
+T4,End_to_End,1/5,SC-Naor (5C),mean_utility,1.714,mand_recall_pct,51.46,mean_queue_len,6.221
+T4,End_to_End,1/5,KL-PBD+,mean_utility,-0.553,mand_recall_pct,30.63,mean_queue_len,0.674
+T4,Controlled_Full,1/1,CoVoI,mean_utility,4.84,mand_recall_pct,92.17,mean_queue_len,0.0
+T4,Controlled_Full,1/1,Cascade+OwnDP,mean_utility,4.36,mand_recall_pct,87.05,mean_queue_len,0.0
+T4,Controlled_Full,1/1,Joint-Greedy+OwnDP,mean_utility,4.634,mand_recall_pct,91.1,mean_queue_len,0.0
+T4,Controlled_Full,2/2,CoVoI,mean_utility,4.631,mand_recall_pct,91.39,mean_queue_len,0.283
+T4,Controlled_Full,2/2,Cascade+OwnDP,mean_utility,4.278,mand_recall_pct,86.34,mean_queue_len,0.217
+T4,Controlled_Full,2/2,Joint-Greedy+OwnDP,mean_utility,4.408,mand_recall_pct,90.13,mean_queue_len,0.356
+T4,Controlled_Full,1/2,CoVoI,mean_utility,4.313,mand_recall_pct,85.02,mean_queue_len,0.546
+T4,Controlled_Full,1/2,Cascade+OwnDP,mean_utility,4.204,mand_recall_pct,84.32,mean_queue_len,0.584
+T4,Controlled_Full,1/2,Joint-Greedy+OwnDP,mean_utility,3.656,mand_recall_pct,73.85,mean_queue_len,0.486
+T4,Controlled_Full,1/3,CoVoI,mean_utility,3.515,mand_recall_pct,73.53,mean_queue_len,1.77
+T4,Controlled_Full,1/3,Cascade+OwnDP,mean_utility,3.485,mand_recall_pct,73.4,mean_queue_len,1.805
+T4,Controlled_Full,1/3,Joint-Greedy+OwnDP,mean_utility,3.061,mand_recall_pct,63.67,mean_queue_len,1.162
+T4,Controlled_Full,1/4,CoVoI,mean_utility,2.65,mand_recall_pct,60.82,mean_queue_len,3.158
+T4,Controlled_Full,1/4,Cascade+OwnDP,mean_utility,2.633,mand_recall_pct,60.7,mean_queue_len,3.176
+T4,Controlled_Full,1/4,Joint-Greedy+OwnDP,mean_utility,2.5,mand_recall_pct,56.01,mean_queue_len,2.27
+T4,Controlled_Full,1/5,CoVoI,mean_utility,2.064,mand_recall_pct,51.8,mean_queue_len,4.205
+T4,Controlled_Full,1/5,Cascade+OwnDP,mean_utility,2.067,mand_recall_pct,51.8,mean_queue_len,4.217
+T4,Controlled_Full,1/5,Joint-Greedy+OwnDP,mean_utility,1.953,mand_recall_pct,49.93,mean_queue_len,4.049
+T4,Pure_Core,1/1,CoVoI,mean_utility,4.825,mand_recall_pct,92.12,mean_queue_len,0.0
+T4,Pure_Core,1/1,Cascade+OwnDP,mean_utility,4.36,mand_recall_pct,87.05,mean_queue_len,0.0
+T4,Pure_Core,1/1,Joint-Greedy+OwnDP,mean_utility,4.623,mand_recall_pct,91.14,mean_queue_len,0.0
+T4,Pure_Core,2/2,CoVoI,mean_utility,4.662,mand_recall_pct,91.73,mean_queue_len,0.288
+T4,Pure_Core,2/2,Cascade+OwnDP,mean_utility,4.278,mand_recall_pct,86.34,mean_queue_len,0.217
+T4,Pure_Core,2/2,Joint-Greedy+OwnDP,mean_utility,4.395,mand_recall_pct,90.59,mean_queue_len,0.363
+T4,Pure_Core,1/2,CoVoI,mean_utility,4.321,mand_recall_pct,85.42,mean_queue_len,0.555
+T4,Pure_Core,1/2,Cascade+OwnDP,mean_utility,4.207,mand_recall_pct,84.51,mean_queue_len,0.592
+T4,Pure_Core,1/2,Joint-Greedy+OwnDP,mean_utility,3.682,mand_recall_pct,74.67,mean_queue_len,0.573
+T4,Pure_Core,1/3,CoVoI,mean_utility,3.462,mand_recall_pct,74.97,mean_queue_len,2.171
+T4,Pure_Core,1/3,Cascade+OwnDP,mean_utility,3.426,mand_recall_pct,74.69,mean_queue_len,2.193
+T4,Pure_Core,1/3,Joint-Greedy+OwnDP,mean_utility,3.135,mand_recall_pct,64.33,mean_queue_len,1.081
+T4,Pure_Core,1/4,CoVoI,mean_utility,2.557,mand_recall_pct,62.48,mean_queue_len,3.792
+T4,Pure_Core,1/4,Cascade+OwnDP,mean_utility,2.553,mand_recall_pct,62.45,mean_queue_len,3.784
+T4,Pure_Core,1/4,Joint-Greedy+OwnDP,mean_utility,2.559,mand_recall_pct,56.54,mean_queue_len,2.044
+T4,Pure_Core,1/5,CoVoI,mean_utility,1.935,mand_recall_pct,52.9,mean_queue_len,4.981
+T4,Pure_Core,1/5,Cascade+OwnDP,mean_utility,1.937,mand_recall_pct,52.93,mean_queue_len,4.989
+T4,Pure_Core,1/5,Joint-Greedy+OwnDP,mean_utility,2.026,mand_recall_pct,50.32,mean_queue_len,3.659
+T5_HardBudget,B=10,macro4,CoVoI,mand_recall_pct,17.71,actual_defers_per_100,7.62,true_env_utility,1.167
+T5_HardBudget,B=10,macro4,Cascade+OwnDP,mand_recall_pct,19.62,actual_defers_per_100,8.45,true_env_utility,1.273
+T5_HardBudget,B=10,macro4,Joint-Greedy+OwnDP,mand_recall_pct,17.57,actual_defers_per_100,7.58,true_env_utility,1.111
+T5_HardBudget,B=10,macro4,NetVoI+DP,mand_recall_pct,19.36,actual_defers_per_100,8.45,true_env_utility,0.989
+T5_HardBudget,B=10,macro4,SC-Naor (5C),mand_recall_pct,20.98,actual_defers_per_100,8.97,true_env_utility,1.331
+T5_HardBudget,B=10,macro4,KL-PBD+,mand_recall_pct,16.16,actual_defers_per_100,9.05,true_env_utility,-1.24
+T5_HardBudget,B=20,macro4,CoVoI,mand_recall_pct,31.4,actual_defers_per_100,13.29,true_env_utility,1.975
+T5_HardBudget,B=20,macro4,Cascade+OwnDP,mand_recall_pct,36.47,actual_defers_per_100,15.55,true_env_utility,2.305
+T5_HardBudget,B=20,macro4,Joint-Greedy+OwnDP,mand_recall_pct,30.91,actual_defers_per_100,13.45,true_env_utility,1.873
+T5_HardBudget,B=20,macro4,NetVoI+DP,mand_recall_pct,35.8,actual_defers_per_100,15.63,true_env_utility,2.057
+T5_HardBudget,B=20,macro4,SC-Naor (5C),mand_recall_pct,37.82,actual_defers_per_100,16.09,true_env_utility,2.361
+T5_HardBudget,B=20,macro4,KL-PBD+,mand_recall_pct,29.02,actual_defers_per_100,16.83,true_env_utility,-0.2
+T5_HardBudget,B=30,macro4,CoVoI,mand_recall_pct,37.1,actual_defers_per_100,15.7,true_env_utility,2.273
+T5_HardBudget,B=30,macro4,Cascade+OwnDP,mand_recall_pct,45.67,actual_defers_per_100,19.38,true_env_utility,2.798
+T5_HardBudget,B=30,macro4,Joint-Greedy+OwnDP,mand_recall_pct,39.02,actual_defers_per_100,17.74,true_env_utility,2.304
+T5_HardBudget,B=30,macro4,NetVoI+DP,mand_recall_pct,44.61,actual_defers_per_100,19.58,true_env_utility,2.545
+T5_HardBudget,B=30,macro4,SC-Naor (5C),mand_recall_pct,47.18,actual_defers_per_100,19.98,true_env_utility,2.857
+T5_HardBudget,B=30,macro4,KL-PBD+,mand_recall_pct,39.11,actual_defers_per_100,23.04,true_env_utility,0.564
+T5_HardBudget,B=40,macro4,CoVoI,mand_recall_pct,78.91,actual_defers_per_100,33.83,true_env_utility,4.259
+T5_HardBudget,B=40,macro4,Cascade+OwnDP,mand_recall_pct,79.03,actual_defers_per_100,33.85,true_env_utility,4.271
+T5_HardBudget,B=40,macro4,Joint-Greedy+OwnDP,mand_recall_pct,61.91,actual_defers_per_100,30.67,true_env_utility,3.378
+T5_HardBudget,B=40,macro4,NetVoI+DP,mand_recall_pct,66.28,actual_defers_per_100,29.88,true_env_utility,3.513
+T5_HardBudget,B=40,macro4,SC-Naor (5C),mand_recall_pct,83.31,actual_defers_per_100,37.06,true_env_utility,4.396
+T5_HardBudget,B=40,macro4,KL-PBD+,mand_recall_pct,42.81,actual_defers_per_100,25.33,true_env_utility,0.805
+T5_HardBudget,B=50,macro4,CoVoI,mand_recall_pct,85.24,actual_defers_per_100,37.83,true_env_utility,4.555
+T5_HardBudget,B=50,macro4,Cascade+OwnDP,mand_recall_pct,83.97,actual_defers_per_100,36.62,true_env_utility,4.478
+T5_HardBudget,B=50,macro4,Joint-Greedy+OwnDP,mand_recall_pct,66.45,actual_defers_per_100,35.21,true_env_utility,3.61
+T5_HardBudget,B=50,macro4,NetVoI+DP,mand_recall_pct,84.78,actual_defers_per_100,41.31,true_env_utility,4.467
+T5_HardBudget,B=50,macro4,SC-Naor (5C),mand_recall_pct,86.87,actual_defers_per_100,39.72,true_env_utility,4.598
+T5_HardBudget,B=50,macro4,KL-PBD+,mand_recall_pct,48.36,actual_defers_per_100,30.09,true_env_utility,1.224
+T6_Pareto,"ov=[0.32, 13.753]",AU-SEF,Cascade+OwnDP,delta_ausef,0.706,ci95,"[-0.816, 1.54]",n_boot,300
+T6_Pareto,"ov=[0.304, 31.286]",AU-SEF,Joint-Greedy+OwnDP,delta_ausef,12.875,ci95,"[8.665, 15.384]",n_boot,300
+T6_Pareto,"ov=[0.343, 20.744]",AU-SEF,NetVoI+DP,delta_ausef,2.273,ci95,"[0.351, 4.291]",n_boot,300
+T6_Pareto,"ov=[0.4, 22.16]",AU-SEF,SC-Naor (5C),delta_ausef,1.282,ci95,"[-0.63, 2.89]",n_boot,300
+T6_Pareto,"ov=[0.304, 7.069]",AU-SEF,KL-PBD+,delta_ausef,12.59,ci95,"[7.342, 16.549]",n_boot,300

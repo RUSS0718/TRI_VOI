@@ -1,0 +1,31 @@
+\begin{table*}[t]
+\centering
+\fontsize{7.4}{9.0}\selectfont
+\setlength{\tabcolsep}{3.4pt}
+\caption{\textbf{T3 Unified Equal-Weight Macro Re-Simulated Stratified Cluster Bootstrap} ($B=2000$ blind / $1000$ public full re-simulations from $q_0=0$ under paired cluster resampling + CRN; finite-sample $p$-values bounded by $1/(B+1)$ with Holm--Bonferroni correction across the pre-fixed 5-baseline family). Exact blind test pool = 424 items across 322 independent entity clusters (plus 204 held-out calibration items).}
+\label{tab:t3_resim_macro_stats}
+\begin{tabular}{@{}ll|cccc|cccc@{}}
+\toprule
+ & & \multicolumn{4}{c|}{\textbf{Main Regime ($\mathrm{Cap}\in\{2/2, 1/3\}$)}} & \multicolumn{4}{c}{\textbf{All Three Capacities ($\mathrm{Cap}\in\{2/2, 1/3, 1/5\}$)}} \\
+\textbf{Setup / Suite} & \textbf{vs.\ Baseline} & $\Delta U_{\mathrm{Macro}}$ & Re-Sim 95\% CI & $p_{\mathrm{raw}}$ & $p_{\mathrm{Holm}}$ & $\Delta U_{\mathrm{Macro}}$ & Re-Sim 95\% CI & $p_{\mathrm{raw}}$ & $p_{\mathrm{Holm}}$ \\
+\midrule
+Blind Setup B & Cascade+OwnDP & +0.205 & [-0.085, +0.453] & 0.1784 & 0.3568 & +0.194 & [-0.055, +0.389] & 0.1514 & 0.3028 \\
+ & Joint-Greedy+OwnDP & +0.368 & [+0.061, +0.683] & 0.0265 & 0.1060 & +0.324 & [+0.074, +0.568] & 0.0165 & 0.0660 \\
+ & NetVoI+DP & +0.161 & [-0.138, +0.437] & 0.2964 & 0.3568 & +0.166 & [-0.120, +0.424] & 0.2514 & 0.3028 \\
+ & SC-Naor (5C) & +0.238 & [-0.048, +0.523] & 0.1055 & 0.3164 & +0.232 & [-0.041, +0.493] & 0.0945 & 0.2833 \\
+ & KL-PBD+ & +1.423 & [+0.839, +1.969] & 0.0005 & 0.0025 & +1.793 & [+1.153, +2.361] & 0.0005 & 0.0025 \\
+\midrule
+Blind Setup A & Cascade+OwnDP & +0.479 & [+0.103, +0.823] & 0.0265 & 0.1060 & +0.393 & [+0.092, +0.648] & 0.0175 & 0.0350 \\
+ & Joint-Greedy+OwnDP & +0.060 & [-0.370, +0.715] & 0.6702 & 0.6702 & +0.133 & [-0.206, +0.651] & 0.3643 & 0.3643 \\
+ & NetVoI+DP & +0.540 & [+0.145, +0.986] & 0.0145 & 0.0725 & +0.630 & [+0.262, +1.045] & 0.0015 & 0.0045 \\
+ & SC-Naor (5C) & +0.497 & [+0.020, +0.986] & 0.0415 & 0.1060 & +0.648 & [+0.285, +1.084] & 0.0005 & 0.0025 \\
+ & KL-PBD+ & +0.656 & [+0.066, +1.242] & 0.0325 & 0.1060 & +1.139 & [+0.583, +1.732] & 0.0005 & 0.0025 \\
+\midrule
+Public-4 & Cascade+OwnDP & +0.261 & [+0.069, +0.436] & 0.0050 & 0.0200 & +0.260 & [+0.103, +0.393] & 0.0050 & 0.0100 \\
+ & Joint-Greedy+OwnDP & +0.309 & [+0.062, +0.535] & 0.0130 & 0.0260 & +0.232 & [+0.049, +0.401] & 0.0130 & 0.0130 \\
+ & NetVoI+DP & +0.365 & [+0.114, +0.542] & 0.0070 & 0.0210 & +0.427 & [+0.211, +0.601] & 0.0010 & 0.0050 \\
+ & SC-Naor (5C) & +0.244 & [+0.048, +0.398] & 0.0190 & 0.0260 & +0.279 & [+0.100, +0.400] & 0.0010 & 0.0050 \\
+ & KL-PBD+ & +1.627 & [+1.209, +1.995] & 0.0010 & 0.0050 & +1.957 & [+1.518, +2.305] & 0.0010 & 0.0050 \\
+\bottomrule
+\end{tabular}
+\end{table*}
