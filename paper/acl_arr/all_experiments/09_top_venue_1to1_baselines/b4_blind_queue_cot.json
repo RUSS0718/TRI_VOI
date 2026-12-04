@@ -1,0 +1,313 @@
+{
+  "meta": {
+    "budget": {
+      "tokenrhythm": {
+        "live_calls": 5460,
+        "prompt_tokens": 3921348,
+        "completion_tokens": 750344,
+        "estimated_rmb": 13.845448
+      },
+      "siliconflow": {
+        "live_calls": 15095,
+        "prompt_tokens": 11030862,
+        "completion_tokens": 1870913,
+        "estimated_rmb": 3.328722
+      }
+    },
+    "elapsed_sec": 1.42
+  },
+  "suites": {
+    "Blind_Setup_B": {
+      "model_id": "deepseek-v4.1-flash-1017",
+      "macro_22_13_cot": 2.892,
+      "macro_22_13_covoi": 3.418,
+      "macro_delta": 0.526,
+      "mean_s1_parse_ok_pct": 99.97,
+      "mean_s2_parse_ok_pct": 99.92,
+      "cells": {
+        "MediQ_Blind__2/2": {
+          "domain": "MediQ_Blind",
+          "cap": "2/2",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 3.876,
+          "CoVoI (Matched Seeds)": 3.852,
+          "delta": -0.024,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 75.83,
+          "cot_miss_pct": 20.74,
+          "cot_mean_q": 0.228
+        },
+        "MediQ_Blind__1/3": {
+          "domain": "MediQ_Blind",
+          "cap": "1/3",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 0.556,
+          "CoVoI (Matched Seeds)": 2.205,
+          "delta": 1.649,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 76.11,
+          "cot_miss_pct": 22.22,
+          "cot_mean_q": 9.097
+        },
+        "ContractNLI_Blind__2/2": {
+          "domain": "ContractNLI_Blind",
+          "cap": "2/2",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 3.929,
+          "CoVoI (Matched Seeds)": 5.132,
+          "delta": 1.203,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 76.54,
+          "cot_miss_pct": 31.74,
+          "cot_mean_q": 0.176
+        },
+        "ContractNLI_Blind__1/3": {
+          "domain": "ContractNLI_Blind",
+          "cap": "1/3",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 3.309,
+          "CoVoI (Matched Seeds)": 4.077,
+          "delta": 0.768,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 99.39,
+          "cot_acc_pct": 75.93,
+          "cot_miss_pct": 31.74,
+          "cot_mean_q": 1.781
+        },
+        "ShARC_Blind__2/2": {
+          "domain": "ShARC_Blind",
+          "cap": "2/2",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 2.308,
+          "CoVoI (Matched Seeds)": 3.263,
+          "delta": 0.955,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 67.78,
+          "cot_miss_pct": 39.26,
+          "cot_mean_q": 0.178
+        },
+        "ShARC_Blind__1/3": {
+          "domain": "ShARC_Blind",
+          "cap": "1/3",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 1.68,
+          "CoVoI (Matched Seeds)": 1.682,
+          "delta": 0.002,
+          "s1_parse_ok_pct": 99.72,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 68.05,
+          "cot_miss_pct": 41.48,
+          "cot_mean_q": 2.792
+        },
+        "TauBench_Blind__2/2": {
+          "domain": "TauBench_Blind",
+          "cap": "2/2",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 6.383,
+          "CoVoI (Matched Seeds)": 5.764,
+          "delta": -0.619,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 92.11,
+          "cot_miss_pct": 0.0,
+          "cot_mean_q": 0.294
+        },
+        "TauBench_Blind__1/3": {
+          "domain": "TauBench_Blind",
+          "cap": "1/3",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 1.098,
+          "CoVoI (Matched Seeds)": 1.369,
+          "delta": 0.271,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 92.11,
+          "cot_miss_pct": 0.0,
+          "cot_mean_q": 10.364
+        }
+      }
+    },
+    "Blind_Setup_A": {
+      "model_id": "Qwen/Qwen3-8B",
+      "macro_22_13_cot": 0.554,
+      "macro_22_13_covoi": 2.451,
+      "macro_delta": 1.897,
+      "mean_s1_parse_ok_pct": 99.97,
+      "mean_s2_parse_ok_pct": 100.0,
+      "cells": {
+        "MediQ_Blind__2/2": {
+          "domain": "MediQ_Blind",
+          "cap": "2/2",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": -1.679,
+          "CoVoI (Matched Seeds)": 3.027,
+          "delta": 4.706,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 43.06,
+          "cot_miss_pct": 81.48,
+          "cot_mean_q": 0.067
+        },
+        "MediQ_Blind__1/3": {
+          "domain": "MediQ_Blind",
+          "cap": "1/3",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": -1.733,
+          "CoVoI (Matched Seeds)": -0.189,
+          "delta": 1.544,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 42.78,
+          "cot_miss_pct": 83.7,
+          "cot_mean_q": 0.194
+        },
+        "ContractNLI_Blind__2/2": {
+          "domain": "ContractNLI_Blind",
+          "cap": "2/2",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": -0.625,
+          "CoVoI (Matched Seeds)": 2.156,
+          "delta": 2.781,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 49.69,
+          "cot_miss_pct": 85.71,
+          "cot_mean_q": 0.142
+        },
+        "ContractNLI_Blind__1/3": {
+          "domain": "ContractNLI_Blind",
+          "cap": "1/3",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": -1.701,
+          "CoVoI (Matched Seeds)": 1.236,
+          "delta": 2.937,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 45.37,
+          "cot_miss_pct": 84.12,
+          "cot_mean_q": 1.08
+        },
+        "ShARC_Blind__2/2": {
+          "domain": "ShARC_Blind",
+          "cap": "2/2",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 0.362,
+          "CoVoI (Matched Seeds)": 1.304,
+          "delta": 0.942,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 56.67,
+          "cot_miss_pct": 48.15,
+          "cot_mean_q": 0.128
+        },
+        "ShARC_Blind__1/3": {
+          "domain": "ShARC_Blind",
+          "cap": "1/3",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": -0.044,
+          "CoVoI (Matched Seeds)": -0.056,
+          "delta": -0.012,
+          "s1_parse_ok_pct": 99.72,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 55.28,
+          "cot_miss_pct": 54.81,
+          "cot_mean_q": 0.961
+        },
+        "TauBench_Blind__2/2": {
+          "domain": "TauBench_Blind",
+          "cap": "2/2",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 6.91,
+          "CoVoI (Matched Seeds)": 7.978,
+          "delta": 1.068,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 94.3,
+          "cot_miss_pct": 7.97,
+          "cot_mean_q": 0.276
+        },
+        "TauBench_Blind__1/3": {
+          "domain": "TauBench_Blind",
+          "cap": "1/3",
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "Queue-Aware CoT": 2.942,
+          "CoVoI (Matched Seeds)": 4.151,
+          "delta": 1.209,
+          "s1_parse_ok_pct": 100.0,
+          "s2_parse_ok_pct": 100.0,
+          "cot_acc_pct": 95.61,
+          "cot_miss_pct": 7.25,
+          "cot_mean_q": 8.829
+        }
+      }
+    }
+  }
+}
