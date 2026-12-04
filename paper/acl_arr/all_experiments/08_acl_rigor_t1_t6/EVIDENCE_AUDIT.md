@@ -34,7 +34,7 @@
 
 ### Claim 3: *`CoVoI` improves resource-constrained three-party collaborative decision making across domains & budgets*
 - **Supporting Evidence**:
-  - **Two-Block Main Benchmark** ([`main_native_vs_dp_benchmark.md`](../07_acl_reinforcement/main_native_vs_dp_benchmark.md)): Against Block-A published native baselines (`Direct-ACT`, `ADEPT`, `DREAM`, `Naive-Cascade`, `ACL-2026-VoI`, `Calibrated-Cascade`, `Joint-Greedy`, `KL-PBD+`, `SC-Naor (5C)`), `CoVoI` leads Macro-4 utility across `Public-4` (`4.073` vs best native `3.829`), `Blind Setup B` (`3.189` vs `2.950`), and `Blind Setup A` (`2.501` vs `2.004`).
+  - **Two-Block Main Benchmark** ([`main_native_vs_dp_benchmark.md`](../07_acl_reinforcement/main_native_vs_dp_benchmark.md)): Against Block-A published native baselines (`Direct-ACT`, `Entropy-ASK (Proxy)`, `Consensus-DEFER (Proxy)`, `Naive-Cascade`, `ACL-2026-VoI`, `Calibrated-Cascade`, `Joint-Greedy`, `KL-PBD+`, `SC-Naor (5C)`), `CoVoI` leads Macro-4 utility across `Public-4` (`4.073` vs best native `3.829`), `Blind Setup B` (`3.189` vs `2.950`), and `Blind Setup A` (`2.501` vs `2.004`).
   - **T3 Unified Equal-Weight Macro Re-Simulated Cluster Bootstrap** ([`t3_resim_bootstrap.md`](./t3_resim_bootstrap.md), `B_pub=1000, B_blind=2000`, finite-sample $p \ge 1/(B+1)$, zero `0.0000`):
     - On **`Public-4` (`N=960`)**: `CoVoI` significantly beats **all 5** controlled/strong baselines under Holm–Bonferroni in both `Main {2/2, 1/3}` ($p_{\mathrm{Holm}} \in [0.0050, 0.0260]$) and `All 3 Caps` ($p_{\mathrm{Holm}} \in [0.0050, 0.0130]$), AND passes simultaneous max-baseline margin (`+0.244`, Simultaneous CI `[+0.008, +0.331]`).
     - On **`Blind Setup A All 3 Caps` (`424` test items / `322` clusters)**: `CoVoI` significantly beats `Cascade+OwnDP` (`+0.393, p_Holm=0.0350`), `NetVoI+DP` (`+0.630, p_Holm=0.0045`), `SC-Naor` (`+0.648, p_Holm=0.0025`), and `KL-PBD+` (`+1.139, p_Holm=0.0025`), while statistically tying `JG+OwnDP` (`+0.133, p_Holm=0.3643`).
@@ -53,6 +53,17 @@ Per protocol T7, frozen **`CoVoI`** (`HEB kappa=8.0`, `Guard lam=0.90, alpha0=2.
 1. **Severe-congestion Guard lag**: `Guard` waits `min_obs=4` delayed feedbacks before discounting `p_ovr`, yielding positive `Guard` gain vs `w/o Guard` (`+0.73` to `+1.91`) yet trailing `Static Self-Consistent OFF` in `TauBench_Blind 1/3, 1/5` (`-1.075, -0.910`).
 2. **Medium hard-budget under-utilization (`T5`)**: Multi-seed calibration grid search reduced low-budget under-utilization at `B=10, 20` (`76%, 66%`), but `B=30` remains conservative (`52%` realized `15.7/100`), lowering same-cap recall vs `Cascade+OwnDP` (`37.1% vs 45.7%`), though matched-actual-consumption curves coincide (`47.02% vs 47.10%` at `20/100`).
 3. **Weak-8B low-congestion FNR (`ShARC_Blind Setup A 2/2`)**: When a small open-weight front-end has high missed-escalation rate (`36.6%`) under ample specialist service (`2/2`), aggressive early deferral (`KL-PBD+`) dominates (`-1.465`).
+
+---
+
+## 4. Baseline Reproduction Fidelity & 0-API Sensitivity Audit ([`baseline_fidelity_audit.md`](./baseline_fidelity_audit.md))
+
+| Baseline | Fidelity Status | Exact Scope / Adaptation Verified | Quantitative Sensitivity Impact (Before -> After, 20 Seeds) |
+| :--- | :--- | :--- | :--- |
+| `Entropy-ASK (Proxy)` & `Consensus-DEFER (Proxy)` | Heuristic Proxy (Fixed `ent>0.45` / `maj<3`; shared `clarify_q` gating) | Renamed cleanly from `ADEPT`/`DREAM` in two-block main table; `Entropy-ASK` blocked on empty `clarify_q` (`38/58` MediQ, `10/20` MediQ_Blind). | Tuning thresholds strictly on `cal_probed`: `Entropy-ASK` `-1.850 -> -1.850` (`+0.000` Public-4); `Consensus-DEFER` `-0.998 -> +1.201` (Public-4, still `-2.872` below `CoVoI 4.073`). |
+| `ACL-2026-VoI (Live)` & `NetVoI+DP` | Adapted 1-candidate 1-step baseline (`100%` parse rate); `NetVoI+DP` uses `SharedDP` | Table label corrected from `+OwnDP` to `+SharedDP`. Tested true self-consistent `NetVoI+OwnDP` (Bellman backup following 1-step NetVoI ASK). | `NetVoI+DP`: `3.708 -> 3.702` (`-0.006` Public-4); `3.028 -> 3.002` (`-0.026` Blind B); `1.961 -> 1.935` (`-0.026` Blind A). Macro ranking completely invariant. |
+| `KL-PBD / KL-PBD+ (Warm, 2C)` | High-fidelity paper implementation (`arXiv:2610.15128` KL-LCB + delayed feedback) | Paper assumes geometric service DP (`p_serve=1/I, b_max=max(12, 6C)`). Tested exact deterministic periodic-drain phase DP (`b_max=22`). | Periodic DP lifts `KL-PBD+` slightly (`2.446 -> 2.524` Public-4 Main, `+0.078`; `1.766 -> 1.825` Blind B; `1.845 -> 1.914` Blind A), leaving `CoVoI` margins `+1.36` to `+1.55` intact. |
+| `Queue-Aware CoT` (`E1-1`) | Live API prompting (`100%` parse rate, 2 domains, 1 order) | Corrected `main_native_vs_dp_benchmark.md` §3 to compare `Qwen/Qwen3-8B` strictly vs same-backbone `E1-3` `CoVoI` (no cross-backbone `Qwen3.5` subtraction). | Same-backbone `Qwen3-8B` `CoVoI` leads `Queue-CoT` on `MediQ` (`+5.286` at `2/2`, `+1.055` at `1/3`) and `ContractNLI` (`+5.736` at `2/2`, `+0.684` at `1/3`). |
 
 ---
 

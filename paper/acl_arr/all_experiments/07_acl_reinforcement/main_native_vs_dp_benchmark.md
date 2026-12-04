@@ -1,16 +1,16 @@
 # Two-Block Main Benchmark: Native Original-Paper Baselines vs. Controlled DP Competitors vs. CoVoI
 
-- **Generated (UTC/Local)**: `2026-12-03 09:51:47` | **Elapsed**: `506.5s` | **Live API Spend**: `RMB 0.00` | **Seeds**: `20`
-- **Block A (Native Baselines)**: Published methods executed in their native formulations without borrowing our Bellman `OwnDP` or `2C-Self` (except `KL-PBD+ (Warm, 2C)` which natively accepts warm-start priors and uses its own KL-UCB queue rule, and `SC-Naor (5C)` which uses static Naor pricing + 5-call SC).
-- **Block B (Controlled `+OwnDP` Competitors)**: `NetVoI+DP`, `Joint-Greedy+OwnDP`, `Cascade+OwnDP` augmented with our `2C-Self` signals and self-consistent Bellman `OwnDP` strictly for mechanism attribution.
+- **Generated (UTC/Local)**: `2026-12-03 23:59:29` | **Elapsed**: `506.5s` | **Live API Spend**: `RMB 0.00` | **Seeds**: `20`
+- **Block A (Native Baselines & Heuristic Proxies)**: Published methods executed without borrowing our Bellman DP or `2C-Self` (`Entropy-ASK (Proxy)` & `Consensus-DEFER (Proxy)` are single-action heuristic proxies with `Entropy-ASK` gated by shared candidate questions; `ACL-2026-VoI` is a 1-candidate 1-step adaptation; `KL-PBD+ (Warm, 2C)` uses warm-start priors and its paper's memoryless-service DP; `SC-Naor (5C)` uses static Naor pricing + 5-call SC).
+- **Block B (Controlled DP-Equipped Competitors)**: `NetVoI+DP` (*+2C-Self, +SharedDP*), `Joint-Greedy+OwnDP` (*+2C-Self, +OwnDP*), and `Cascade+OwnDP` (*+2C-Self, +OwnDP*).
 
 ## 1. Cross-Suite Macro-4 Summary (`Cap in {2/2, 1/3}` Main Regime & `Cap=1/5` Stress)
 
 | Block | Method | Public-4 U (`2/2,1/3`) | Public-4 Acc% | Public-4 Rec% | Public-4 Q | Public-4 U (`1/5`) | Blind-B U (`2/2,1/3`) | Blind-B Rec% | Blind-A U (`2/2,1/3`) | Blind-A Rec% |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | A (Native) | Direct-ACT | -2.471 | 37.6 | 0.0 | 0.00 | -2.471 | -3.136 | 0.0 | -3.882 | 0.0 |
-| A (Native) | ADEPT (Entropy-Clarify) | -1.850 | 41.9 | 0.0 | 0.00 | -1.850 | -2.425 | 0.0 | -3.216 | 0.0 |
-| A (Native) | DREAM (Consensus-Defer) | -0.998 | 47.8 | 21.7 | 0.55 | -2.370 | -1.679 | 13.0 | -2.337 | 17.1 |
+| A (Native) | Entropy-ASK (Proxy) | -1.850 | 41.9 | 0.0 | 0.00 | -1.850 | -2.425 | 0.0 | -3.216 | 0.0 |
+| A (Native) | Consensus-DEFER (Proxy) | -0.998 | 47.8 | 21.7 | 0.55 | -2.370 | -1.679 | 13.0 | -2.337 | 17.1 |
 | A (Native) | Naive-Cascade | 0.570 | 64.2 | 71.4 | 3.62 | -4.275 | 0.404 | 62.2 | -0.581 | 36.5 |
 | A (Native) | ACL-2026-VoI (Native) | -0.284 | 52.0 | 0.0 | 0.00 | -0.284 | -0.859 | 0.0 | -2.658 | 0.0 |
 | A (Native) | ACL-2026-VoI+PostDefer | 0.819 | 58.7 | 20.2 | 0.13 | 0.775 | 0.258 | 23.2 | -1.737 | 21.9 |
@@ -34,8 +34,8 @@
 | Baseline | Block | Mean dU (`Main 2/2,1/3`) | 95% CI (`Main`) | p_holm (`Main`) | Mean dU (`All 3 Caps`) | 95% CI (`All 3`) | p_holm (`All 3`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Direct-ACT | A | +6.787 | [+6.208, +7.369] | 0.0000 | +6.100 | [+5.545, +6.649] | 0.0000 |
-| ADEPT (Entropy-Clarify) | A | +6.095 | [+5.542, +6.638] | 0.0000 | +5.408 | [+4.897, +5.911] | 0.0000 |
-| DREAM (Consensus-Defer) | A | +5.300 | [+4.749, +5.849] | 0.0000 | +5.062 | [+4.539, +5.582] | 0.0000 |
+| Entropy-ASK (Proxy) | A | +6.095 | [+5.542, +6.638] | 0.0000 | +5.408 | [+4.897, +5.911] | 0.0000 |
+| Consensus-DEFER (Proxy) | A | +5.300 | [+4.749, +5.849] | 0.0000 | +5.062 | [+4.539, +5.582] | 0.0000 |
 | Naive-Cascade | A | +3.492 | [+3.020, +3.957] | 0.0000 | +4.426 | [+3.942, +4.914] | 0.0000 |
 | ACL-2026-VoI (Native) | A | +4.497 | [+4.011, +4.994] | 0.0000 | +3.810 | [+3.388, +4.247] | 0.0000 |
 | ACL-2026-VoI+PostDefer | A | +3.322 | [+2.886, +3.790] | 0.0000 | +2.652 | [+2.251, +3.089] | 0.0000 |
@@ -56,8 +56,8 @@
 | Baseline | Block | Mean dU (`Main 2/2,1/3`) | 95% CI (`Main`) | p_holm (`Main`) | Mean dU (`All 3 Caps`) | 95% CI (`All 3`) | p_holm (`All 3`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Direct-ACT | A | +5.937 | [+5.117, +6.729] | 0.0000 | +5.372 | [+4.574, +6.131] | 0.0000 |
-| ADEPT (Entropy-Clarify) | A | +5.267 | [+4.501, +6.000] | 0.0000 | +4.702 | [+3.991, +5.376] | 0.0000 |
-| DREAM (Consensus-Defer) | A | +4.443 | [+3.642, +5.231] | 0.0000 | +3.985 | [+3.197, +4.741] | 0.0000 |
+| Entropy-ASK (Proxy) | A | +5.267 | [+4.501, +6.000] | 0.0000 | +4.702 | [+3.991, +5.376] | 0.0000 |
+| Consensus-DEFER (Proxy) | A | +4.443 | [+3.642, +5.231] | 0.0000 | +3.985 | [+3.197, +4.741] | 0.0000 |
 | Naive-Cascade | A | +2.594 | [+1.907, +3.284] | 0.0000 | +2.665 | [+2.026, +3.318] | 0.0000 |
 | ACL-2026-VoI (Native) | A | +3.876 | [+3.260, +4.511] | 0.0000 | +3.311 | [+2.765, +3.866] | 0.0000 |
 | ACL-2026-VoI+PostDefer | A | +2.915 | [+2.306, +3.539] | 0.0000 | +2.417 | [+1.842, +2.998] | 0.0000 |
@@ -78,8 +78,8 @@
 | Baseline | Block | Mean dU (`Main 2/2,1/3`) | 95% CI (`Main`) | p_holm (`Main`) | Mean dU (`All 3 Caps`) | 95% CI (`All 3`) | p_holm (`All 3`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Direct-ACT | A | +5.782 | [+4.835, +6.715] | 0.0000 | +5.072 | [+4.192, +5.951] | 0.0000 |
-| ADEPT (Entropy-Clarify) | A | +5.081 | [+4.134, +6.038] | 0.0000 | +4.371 | [+3.489, +5.252] | 0.0000 |
-| DREAM (Consensus-Defer) | A | +4.158 | [+3.164, +5.141] | 0.0000 | +3.531 | [+2.595, +4.467] | 0.0000 |
+| Entropy-ASK (Proxy) | A | +5.081 | [+4.134, +6.038] | 0.0000 | +4.371 | [+3.489, +5.252] | 0.0000 |
+| Consensus-DEFER (Proxy) | A | +4.158 | [+3.164, +5.141] | 0.0000 | +3.531 | [+2.595, +4.467] | 0.0000 |
 | Naive-Cascade | A | +2.782 | [+1.942, +3.608] | 0.0000 | +2.370 | [+1.562, +3.141] | 0.0000 |
 | ACL-2026-VoI (Native) | A | +4.805 | [+4.015, +5.595] | 0.0000 | +4.095 | [+3.394, +4.779] | 0.0000 |
 | ACL-2026-VoI+PostDefer | A | +3.982 | [+3.237, +4.703] | 0.0000 | +3.415 | [+2.733, +4.077] | 0.0000 |
@@ -94,14 +94,16 @@
 
 ## 3. External Prompting Baseline Reference (`Queue-Aware CoT` from E1-1, Live API Evaluated on MediQ & ContractNLI)
 
-| Domain | Cap | Backbone | Queue-CoT U | CoVoI U (`Public_4`) | Delta (`CoVoI - QCoT`) | Queue-CoT Mean Q |
+> **Backbone Alignment Note**: Same-backbone `Delta` is reported ONLY for `Qwen/Qwen3-8B` vs. `E1-3` `Qwen/Qwen3-8B CoVoI` (`independent_clarify`). `deepseek-v4.1-flash-1017` Queue-CoT is listed purely as a reference (`NA` for cross-backbone subtraction vs `Qwen3.5-35B`).
+
+| Domain | Cap | Backbone | Queue-CoT U | Same-Backbone CoVoI U | Same-Backbone Delta | Queue-CoT Mean Q |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| MediQ-Test-Disjoint | 2/2 | Qwen/Qwen3-8B | -1.711 | 4.058 | +5.769 | 0.07 |
-| MediQ-Test-Disjoint | 2/2 | deepseek-v4.1-flash-1017 | 3.702 | 4.058 | +0.356 | 0.19 |
-| MediQ-Test-Disjoint | 1/3 | Qwen/Qwen3-8B | -1.277 | 3.344 | +4.621 | 0.27 |
-| MediQ-Test-Disjoint | 1/3 | deepseek-v4.1-flash-1017 | 0.867 | 3.344 | +2.477 | 9.26 |
-| ContractNLI-Triage | 2/2 | Qwen/Qwen3-8B | -1.294 | 4.366 | +5.660 | 0.13 |
-| ContractNLI-Triage | 2/2 | deepseek-v4.1-flash-1017 | 4.217 | 4.366 | +0.149 | 0.24 |
-| ContractNLI-Triage | 1/3 | Qwen/Qwen3-8B | -1.533 | 3.238 | +4.771 | 1.01 |
-| ContractNLI-Triage | 1/3 | deepseek-v4.1-flash-1017 | -2.552 | 3.238 | +5.790 | 17.01 |
+| MediQ-Test-Disjoint | 2/2 | Qwen/Qwen3-8B | -1.711 | 3.575 | +5.286 | 0.07 |
+| MediQ-Test-Disjoint | 2/2 | deepseek-v4.1-flash-1017 | 3.702 | NA (diff. backbone) | NA | 0.19 |
+| MediQ-Test-Disjoint | 1/3 | Qwen/Qwen3-8B | -1.277 | -0.222 | +1.055 | 0.27 |
+| MediQ-Test-Disjoint | 1/3 | deepseek-v4.1-flash-1017 | 0.867 | NA (diff. backbone) | NA | 9.26 |
+| ContractNLI-Triage | 2/2 | Qwen/Qwen3-8B | -1.294 | 4.442 | +5.736 | 0.13 |
+| ContractNLI-Triage | 2/2 | deepseek-v4.1-flash-1017 | 4.217 | NA (diff. backbone) | NA | 0.24 |
+| ContractNLI-Triage | 1/3 | Qwen/Qwen3-8B | -1.533 | -0.849 | +0.684 | 1.01 |
+| ContractNLI-Triage | 1/3 | deepseek-v4.1-flash-1017 | -2.552 | NA (diff. backbone) | NA | 17.01 |
 

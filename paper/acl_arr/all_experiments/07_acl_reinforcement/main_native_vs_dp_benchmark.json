@@ -6,8 +6,8 @@
     "api_spend_rmb": 0.0,
     "block_a_native": [
       "Direct-ACT",
-      "ADEPT (Entropy-Clarify)",
-      "DREAM (Consensus-Defer)",
+      "Entropy-ASK (Proxy)",
+      "Consensus-DEFER (Proxy)",
       "Naive-Cascade",
       "ACL-2026-VoI (Native)",
       "ACL-2026-VoI+PostDefer",
@@ -49,7 +49,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 805.5
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.722,
               "acc_pct": 54.44,
@@ -61,7 +61,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4129.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 2.535,
               "acc_pct": 66.11,
@@ -243,7 +243,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 805.5
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.722,
               "acc_pct": 54.44,
@@ -255,7 +255,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4129.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 2.019,
               "acc_pct": 66.11,
@@ -437,7 +437,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 805.5
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.722,
               "acc_pct": 54.44,
@@ -449,7 +449,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4129.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -0.516,
               "acc_pct": 66.11,
@@ -631,7 +631,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 871.2
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -1.933,
               "acc_pct": 42.33,
@@ -643,7 +643,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4897.1
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.172,
               "acc_pct": 47.0,
@@ -825,7 +825,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 871.2
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -1.933,
               "acc_pct": 42.33,
@@ -837,7 +837,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4897.1
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.41,
               "acc_pct": 47.0,
@@ -1019,7 +1019,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 871.2
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -1.933,
               "acc_pct": 42.33,
@@ -1031,7 +1031,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4897.1
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -3.691,
               "acc_pct": 47.0,
@@ -1213,7 +1213,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 429.6
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.5,
               "acc_pct": 33.75,
@@ -1225,7 +1225,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2436.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.602,
               "acc_pct": 38.94,
@@ -1407,7 +1407,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 429.6
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.5,
               "acc_pct": 33.75,
@@ -1419,7 +1419,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2436.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.65,
               "acc_pct": 38.94,
@@ -1601,7 +1601,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 429.6
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.5,
               "acc_pct": 33.75,
@@ -1613,7 +1613,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2436.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.902,
               "acc_pct": 38.94,
@@ -1795,7 +1795,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 516.9
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.69,
               "acc_pct": 37.08,
@@ -1807,7 +1807,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2859.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.349,
               "acc_pct": 39.19,
@@ -1989,7 +1989,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 516.9
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.69,
               "acc_pct": 37.08,
@@ -2001,7 +2001,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2859.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.356,
               "acc_pct": 39.19,
@@ -2183,7 +2183,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 516.9
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.69,
               "acc_pct": 37.08,
@@ -2195,7 +2195,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2859.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.373,
               "acc_pct": 39.19,
@@ -2381,7 +2381,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 655.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -1.85,
               "acc_pct": 41.9,
@@ -2393,7 +2393,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3580.53
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -0.897,
               "acc_pct": 47.81,
@@ -2570,7 +2570,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 655.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -1.85,
               "acc_pct": 41.9,
@@ -2582,7 +2582,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3580.53
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.099,
               "acc_pct": 47.81,
@@ -2759,7 +2759,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 655.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -1.85,
               "acc_pct": 41.9,
@@ -2771,7 +2771,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3580.53
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.37,
               "acc_pct": 47.81,
@@ -2948,7 +2948,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 655.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -1.85,
               "acc_pct": 41.9,
@@ -2960,7 +2960,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3580.52
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -0.998,
               "acc_pct": 47.81,
@@ -3129,7 +3129,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "mean_diff": 6.0953,
               "se": 0.2822,
               "ci95_low": 5.5417,
@@ -3140,7 +3140,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "mean_diff": 5.3003,
               "se": 0.281,
               "ci95_low": 4.7492,
@@ -3292,7 +3292,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 655.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -1.85,
               "acc_pct": 41.9,
@@ -3304,7 +3304,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3580.52
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.456,
               "acc_pct": 47.81,
@@ -3473,7 +3473,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "mean_diff": 5.4081,
               "se": 0.2621,
               "ci95_low": 4.8967,
@@ -3484,7 +3484,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "mean_diff": 5.0623,
               "se": 0.2663,
               "ci95_low": 4.5391,
@@ -3645,7 +3645,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 637.2
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.208,
               "acc_pct": 51.67,
@@ -3657,7 +3657,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3348.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 1.709,
               "acc_pct": 60.25,
@@ -3839,7 +3839,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 637.2
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.208,
               "acc_pct": 51.67,
@@ -3851,7 +3851,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3348.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 1.682,
               "acc_pct": 60.25,
@@ -4033,7 +4033,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 637.2
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.208,
               "acc_pct": 51.67,
@@ -4045,7 +4045,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3348.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 1.563,
               "acc_pct": 60.25,
@@ -4227,7 +4227,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 841.4
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.139,
               "acc_pct": 52.78,
@@ -4239,7 +4239,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4699.5
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 0.458,
               "acc_pct": 55.23,
@@ -4421,7 +4421,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 841.4
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.139,
               "acc_pct": 52.78,
@@ -4433,7 +4433,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4699.5
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 0.285,
               "acc_pct": 55.23,
@@ -4615,7 +4615,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 841.4
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": 0.139,
               "acc_pct": 52.78,
@@ -4627,7 +4627,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4699.5
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -0.578,
               "acc_pct": 55.23,
@@ -4809,7 +4809,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 435.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.917,
               "acc_pct": 31.67,
@@ -4821,7 +4821,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2470.3
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.772,
               "acc_pct": 37.87,
@@ -5003,7 +5003,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 435.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.917,
               "acc_pct": 31.67,
@@ -5015,7 +5015,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2470.3
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.812,
               "acc_pct": 37.87,
@@ -5197,7 +5197,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 435.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.917,
               "acc_pct": 31.67,
@@ -5209,7 +5209,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2470.3
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.928,
               "acc_pct": 37.87,
@@ -5391,7 +5391,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 526.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -6.132,
               "acc_pct": 19.74,
@@ -5403,7 +5403,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2898.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -5.99,
               "acc_pct": 20.72,
@@ -5585,7 +5585,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 526.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -6.132,
               "acc_pct": 19.74,
@@ -5597,7 +5597,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2898.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -5.992,
               "acc_pct": 20.72,
@@ -5779,7 +5779,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 526.8
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -6.132,
               "acc_pct": 19.74,
@@ -5791,7 +5791,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2898.2
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -5.995,
               "acc_pct": 20.72,
@@ -5977,7 +5977,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 610.3
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.425,
               "acc_pct": 38.97,
@@ -5989,7 +5989,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3354.15
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.649,
               "acc_pct": 43.52,
@@ -6166,7 +6166,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 610.3
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.425,
               "acc_pct": 38.97,
@@ -6178,7 +6178,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3354.15
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.709,
               "acc_pct": 43.52,
@@ -6355,7 +6355,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 610.3
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.425,
               "acc_pct": 38.97,
@@ -6367,7 +6367,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3354.15
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.985,
               "acc_pct": 43.52,
@@ -6544,7 +6544,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 610.3
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.425,
               "acc_pct": 38.97,
@@ -6556,7 +6556,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3354.15
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.679,
               "acc_pct": 43.52,
@@ -6725,7 +6725,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "mean_diff": 5.267,
               "se": 0.3818,
               "ci95_low": 4.501,
@@ -6736,7 +6736,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "mean_diff": 4.4434,
               "se": 0.4074,
               "ci95_low": 3.6421,
@@ -6888,7 +6888,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 610.3
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.425,
               "acc_pct": 38.97,
@@ -6900,7 +6900,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3354.15
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.781,
               "acc_pct": 43.52,
@@ -7069,7 +7069,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "mean_diff": 4.7023,
               "se": 0.3539,
               "ci95_low": 3.9915,
@@ -7080,7 +7080,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "mean_diff": 3.9849,
               "se": 0.3937,
               "ci95_low": 3.1969,
@@ -7241,7 +7241,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 676.6
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.087,
               "acc_pct": 35.0,
@@ -7253,7 +7253,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3522.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.957,
               "acc_pct": 41.67,
@@ -7435,7 +7435,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 676.6
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.087,
               "acc_pct": 35.0,
@@ -7447,7 +7447,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3522.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.974,
               "acc_pct": 41.67,
@@ -7629,7 +7629,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 676.6
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.087,
               "acc_pct": 35.0,
@@ -7641,7 +7641,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3522.6
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.014,
               "acc_pct": 41.67,
@@ -7823,7 +7823,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 834.4
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -0.032,
               "acc_pct": 51.85,
@@ -7835,7 +7835,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4655.4
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 0.909,
               "acc_pct": 57.41,
@@ -8017,7 +8017,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 834.4
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -0.032,
               "acc_pct": 51.85,
@@ -8029,7 +8029,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4655.4
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": 0.745,
               "acc_pct": 57.41,
@@ -8186,7 +8186,7 @@
               "lazy_tokens": 2378.0
             }
           },
-          "best_block_a": "DREAM (Consensus-Defer)",
+          "best_block_a": "Consensus-DEFER (Proxy)",
           "best_block_a_utility": 0.745,
           "covoi_minus_best_a": 0.534,
           "best_block_b": "Cascade+OwnDP",
@@ -8211,7 +8211,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 834.4
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -0.032,
               "acc_pct": 51.85,
@@ -8223,7 +8223,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 4655.4
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -0.016,
               "acc_pct": 57.41,
@@ -8405,7 +8405,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 442.1
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.904,
               "acc_pct": 36.67,
@@ -8417,7 +8417,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2488.9
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.827,
               "acc_pct": 42.5,
@@ -8599,7 +8599,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 442.1
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.904,
               "acc_pct": 36.67,
@@ -8611,7 +8611,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2488.9
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.852,
               "acc_pct": 42.5,
@@ -8793,7 +8793,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 442.1
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -2.904,
               "acc_pct": 36.67,
@@ -8805,7 +8805,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2488.9
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -1.913,
               "acc_pct": 42.5,
@@ -8962,7 +8962,7 @@
               "lazy_tokens": 1336.3
             }
           },
-          "best_block_a": "DREAM (Consensus-Defer)",
+          "best_block_a": "Consensus-DEFER (Proxy)",
           "best_block_a_utility": -1.913,
           "covoi_minus_best_a": 1.075,
           "best_block_b": "Joint-Greedy+OwnDP",
@@ -8987,7 +8987,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 533.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -6.842,
               "acc_pct": 15.79,
@@ -8999,7 +8999,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2899.3
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -6.369,
               "acc_pct": 18.42,
@@ -9181,7 +9181,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 533.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -6.842,
               "acc_pct": 15.79,
@@ -9193,7 +9193,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2899.3
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -6.37,
               "acc_pct": 18.42,
@@ -9375,7 +9375,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 533.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -6.842,
               "acc_pct": 15.79,
@@ -9387,7 +9387,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 2899.3
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -6.37,
               "acc_pct": 18.42,
@@ -9573,7 +9573,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 621.52
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.216,
               "acc_pct": 34.83,
@@ -9585,7 +9585,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3391.55
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.311,
               "acc_pct": 40.0,
@@ -9762,7 +9762,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 621.52
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.216,
               "acc_pct": 34.83,
@@ -9774,7 +9774,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3391.55
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.363,
               "acc_pct": 40.0,
@@ -9951,7 +9951,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 621.52
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.216,
               "acc_pct": 34.83,
@@ -9963,7 +9963,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3391.55
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.578,
               "acc_pct": 40.0,
@@ -10140,7 +10140,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 621.52
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.216,
               "acc_pct": 34.83,
@@ -10152,7 +10152,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3391.55
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.337,
               "acc_pct": 40.0,
@@ -10321,7 +10321,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "mean_diff": 5.0807,
               "se": 0.4866,
               "ci95_low": 4.1343,
@@ -10332,7 +10332,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "mean_diff": 4.1582,
               "se": 0.5113,
               "ci95_low": 3.1636,
@@ -10484,7 +10484,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 621.52
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "block": "A",
               "mean_utility": -3.216,
               "acc_pct": 34.83,
@@ -10496,7 +10496,7 @@
               "mean_queue_len": 0.0,
               "lazy_tokens": 3391.55
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "block": "A",
               "mean_utility": -2.417,
               "acc_pct": 40.0,
@@ -10665,7 +10665,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "ADEPT (Entropy-Clarify)": {
+            "Entropy-ASK (Proxy)": {
               "mean_diff": 4.3708,
               "se": 0.4475,
               "ci95_low": 3.4889,
@@ -10676,7 +10676,7 @@
               "n_seeds": 20,
               "p_holm": 0.0
             },
-            "DREAM (Consensus-Defer)": {
+            "Consensus-DEFER (Proxy)": {
               "mean_diff": 3.5314,
               "se": 0.4828,
               "ci95_low": 2.5945,

@@ -124,10 +124,10 @@ CAPS: Tuple[Tuple[str, int, int], ...] = (("2/2", 2, 2), ("1/3", 1, 3), ("1/5", 
 
 # (display_name, sim_method_name, block, use_heb, use_unified_sim)
 METHODS_ALL: List[Tuple[str, str, str, bool, bool]] = [
-    # Block A: Published / Native Original-Paper Baselines (NO Bellman DP from us)
+    # Block A: Published / Native Original-Paper Baselines & Heuristic Proxies (NO Bellman DP from us)
     ("Direct-ACT", "Direct-ACT", "A", False, False),
-    ("ADEPT (Entropy-Clarify)", "Entropy-Clarify (ADEPT)", "A", False, False),
-    ("DREAM (Consensus-Defer)", "Consensus-Defer (DREAM)", "A", False, False),
+    ("Entropy-ASK (Proxy)", "Entropy-Clarify (ADEPT)", "A", False, False),
+    ("Consensus-DEFER (Proxy)", "Consensus-Defer (DREAM)", "A", False, False),
     ("Naive-Cascade", "Naive-Cascade", "A", False, False),
     ("ACL-2026-VoI (Native)", "ACL-2026-VoI (Live)", "A", False, False),
     ("ACL-2026-VoI+PostDefer", "ACL-2026-VoI (Live)+Post-Defer", "A", False, False),
@@ -384,8 +384,8 @@ def _write_latex_table(res: Dict[str, Any]) -> None:
 
     latex_names = {
         "Direct-ACT": "Direct-ACT",
-        "ADEPT (Entropy-Clarify)": "ADEPT (Entropy-Clarify)",
-        "DREAM (Consensus-Defer)": "DREAM (Consensus-Defer)",
+        "Entropy-ASK (Proxy)": "Entropy-ASK (Proxy)",
+        "Consensus-DEFER (Proxy)": "Consensus-DEFER (Proxy)",
         "Naive-Cascade": "Naive-Cascade",
         "ACL-2026-VoI (Native)": "ACL-2026-VoI (Native)",
         "ACL-2026-VoI+PostDefer": "ACL-2026-VoI+PostDefer",
@@ -394,9 +394,9 @@ def _write_latex_table(res: Dict[str, Any]) -> None:
         "KL-PBD (Native)": "KL-PBD (Native)",
         "KL-PBD+ (Warm, 2C)": "KL-PBD+ (Warm, 2C)",
         "SC-Naor (5C)": "SC-Naor (5C)",
-        "NetVoI+DP": "NetVoI+DP (\\emph{+2C-Self, +OwnDP})",
-        "Joint-Greedy+OwnDP": "Joint-Greedy+OwnDP (\\emph{+2C-Self})",
-        "Cascade+OwnDP": "Cascade+OwnDP (\\emph{+2C-Self})",
+        "NetVoI+DP": "NetVoI+DP (\\emph{+2C-Self, +SharedDP})",
+        "Joint-Greedy+OwnDP": "Joint-Greedy+OwnDP (\\emph{+2C-Self, +OwnDP})",
+        "Cascade+OwnDP": "Cascade+OwnDP (\\emph{+2C-Self, +OwnDP})",
         "CoVoI": "\\textbf{CoVoI (Ours)}",
     }
 
@@ -405,20 +405,20 @@ def _write_latex_table(res: Dict[str, Any]) -> None:
         r"\centering",
         r"\fontsize{7.2}{8.8}\selectfont",
         r"\setlength{\tabcolsep}{3.0pt}",
-        r"\caption{\textbf{Two-Block Benchmark: Native Published Baselines vs.\ Controlled DP-Augmented Competitors vs.\ CoVoI} (Macro-4 mean across MediQ, ContractNLI, ShARC, and TauBench; 20 paired seeds; $\mathrm{Cap}\in\{2/2, 1/3\}$ main regime plus $\mathrm{Cap}=1/5$ stress regime). Block A evaluates published baselines in their native formulation (zero Bellman DP or 2C-Self from us). Block B augments clarification/cascade competitors with our \texttt{2C-Self} diagnostics and self-consistent Bellman \texttt{OwnDP} solely for controlled mechanism attribution. Row best per column is bolded.}",
+        r"\caption{\textbf{Two-Block Benchmark: Native / Proxy Baselines vs.\ Controlled DP-Augmented Competitors vs.\ CoVoI} (Macro-4 mean across MediQ, ContractNLI, ShARC, and TauBench; 20 paired seeds; $\mathrm{Cap}\in\{2/2, 1/3\}$ main regime plus $\mathrm{Cap}=1/5$ stress regime). Block A evaluates published/proxy baselines without borrowing our Bellman DP (\texttt{Entropy-ASK (Proxy)} and \texttt{Consensus-DEFER (Proxy)} are single-action uncertainty heuristic proxies with \texttt{Entropy-ASK} gated by shared candidate questions; \texttt{ACL-2026-VoI} uses 1-candidate 1-step belief probing; \texttt{KL-PBD+} uses its paper's memoryless-service DP). Block B augments competitors with our \texttt{2C-Self} diagnostics and Bellman DP (\texttt{SharedDP} for \texttt{NetVoI+DP}; \texttt{OwnDP} for \texttt{Joint-Greedy} and \texttt{Cascade}). Row best per column is bolded.}",
         r"\label{tab:main_two_block_benchmark}",
         r"\begin{tabular}{@{}l|ccccc|ccc|ccc@{}}",
         r"\toprule",
         r" & \multicolumn{5}{c|}{\textbf{Canonical Public-4 Domains}} & \multicolumn{3}{c|}{\textbf{Blind Holdout Setup B}} & \multicolumn{3}{c}{\textbf{Blind Holdout Setup A}} \\",
         r"\textbf{Method} & $U\uparrow$ & Acc\% & Rec\% & $\bar{Q}\downarrow$ & $U_{1/5}\uparrow$ & $U\uparrow$ & Rec\% & $\bar{Q}\downarrow$ & $U\uparrow$ & Rec\% & $\bar{Q}\downarrow$ \\",
         r"\midrule",
-        r"\multicolumn{12}{@{}l}{\textit{Block A: Native / Published Original-Paper Baselines (no Bellman DP from us)}} \\",
+        r"\multicolumn{12}{@{}l}{\textit{Block A: Published Native Baselines \& Single-Action Heuristic Proxies (no Bellman DP from us)}} \\",
     ]
 
     for disp, _, blk, _, _ in METHODS_ALL:
         if disp == "NetVoI+DP":
             lines.append(r"\midrule")
-            lines.append(r"\multicolumn{12}{@{}l}{\textit{Block B: Controlled Competitors Augmented with Our 2C-Self Signals \& Bellman OwnDP}} \\")
+            lines.append(r"\multicolumn{12}{@{}l}{\textit{Block B: Controlled Competitors Augmented with Our 2C-Self Signals \& Bellman DP}} \\")
         elif disp == "CoVoI":
             lines.append(r"\midrule")
 
@@ -457,8 +457,8 @@ def _write_markdown(res: Dict[str, Any], elapsed_s: float) -> None:
         "# Two-Block Main Benchmark: Native Original-Paper Baselines vs. Controlled DP Competitors vs. CoVoI",
         "",
         f"- **Generated (UTC/Local)**: `{time.strftime('%Y-%m-%d %H:%M:%S')}` | **Elapsed**: `{elapsed_s:.1f}s` | **Live API Spend**: `RMB 0.00` | **Seeds**: `{N_SEEDS}`",
-        "- **Block A (Native Baselines)**: Published methods executed in their native formulations without borrowing our Bellman `OwnDP` or `2C-Self` (except `KL-PBD+ (Warm, 2C)` which natively accepts warm-start priors and uses its own KL-UCB queue rule, and `SC-Naor (5C)` which uses static Naor pricing + 5-call SC).",
-        "- **Block B (Controlled `+OwnDP` Competitors)**: `NetVoI+DP`, `Joint-Greedy+OwnDP`, `Cascade+OwnDP` augmented with our `2C-Self` signals and self-consistent Bellman `OwnDP` strictly for mechanism attribution.",
+        "- **Block A (Native Baselines & Heuristic Proxies)**: Published methods executed without borrowing our Bellman DP or `2C-Self` (`Entropy-ASK (Proxy)` & `Consensus-DEFER (Proxy)` are single-action heuristic proxies with `Entropy-ASK` gated by shared candidate questions; `ACL-2026-VoI` is a 1-candidate 1-step adaptation; `KL-PBD+ (Warm, 2C)` uses warm-start priors and its paper's memoryless-service DP; `SC-Naor (5C)` uses static Naor pricing + 5-call SC).",
+        "- **Block B (Controlled DP-Equipped Competitors)**: `NetVoI+DP` (*+2C-Self, +SharedDP*), `Joint-Greedy+OwnDP` (*+2C-Self, +OwnDP*), and `Cascade+OwnDP` (*+2C-Self, +OwnDP*).",
         "",
     ]
 
@@ -513,32 +513,71 @@ def _write_markdown(res: Dict[str, Any], elapsed_s: float) -> None:
             )
         md.append("")
 
-    # 3. E1-1 Queue-Aware CoT external reference (MediQ & ContractNLI)
+    # 3. E1-1 Queue-Aware CoT external reference (strict same-backbone pairing; no cross-backbone subtraction)
     e1_rows = _load_e1_1_reference()
     if e1_rows:
+        # Verified same-backbone Qwen/Qwen3-8B CoVoI values (independent_clarify) from `04_e1_3_qwen8b_public/e1_3_qwen8b_public.md`
+        qwen8b_covoi = {
+            ("MediQ-Test-Disjoint", "2/2"): 3.575,
+            ("MediQ-Test-Disjoint", "1/3"): -0.222,
+            ("ContractNLI-Triage", "2/2"): 4.442,
+            ("ContractNLI-Triage", "1/3"): -0.849,
+        }
         md.extend([
             "## 3. External Prompting Baseline Reference (`Queue-Aware CoT` from E1-1, Live API Evaluated on MediQ & ContractNLI)",
             "",
-            "| Domain | Cap | Backbone | Queue-CoT U | CoVoI U (`Public_4`) | Delta (`CoVoI - QCoT`) | Queue-CoT Mean Q |",
+            "> **Backbone Alignment Note**: Same-backbone `Delta` is reported ONLY for `Qwen/Qwen3-8B` vs. `E1-3` `Qwen/Qwen3-8B CoVoI` (`independent_clarify`). `deepseek-v4.1-flash-1017` Queue-CoT is listed purely as a reference (`NA` for cross-backbone subtraction vs `Qwen3.5-35B`).",
+            "",
+            "| Domain | Cap | Backbone | Queue-CoT U | Same-Backbone CoVoI U | Same-Backbone Delta | Queue-CoT Mean Q |",
             "| :--- | :---: | :--- | :---: | :---: | :---: | :---: |",
         ])
-        pub_cells = res["suites"]["Public_4"]["cells"]
-        dom_map = {"MediQ-Test-Disjoint": "MediQ", "ContractNLI-Triage": "ContractNLI"}
         for r in e1_rows:
-            dn = dom_map.get(r["domain"])
-            if not dn or f"{dn}__{r['cap']}" not in pub_cells:
-                continue
-            cov_u = pub_cells[f"{dn}__{r['cap']}"]["methods"]["CoVoI"]["mean_utility"]
-            delta = cov_u - float(r["mean_utility"])
+            key_q = (r["domain"], r["cap"])
+            if r["model"] == "Qwen/Qwen3-8B" and key_q in qwen8b_covoi:
+                cov_u = qwen8b_covoi[key_q]
+                cov_s = f"{cov_u:.3f}"
+                del_s = f"{cov_u - float(r['mean_utility']):+.3f}"
+            else:
+                cov_s = "NA (diff. backbone)"
+                del_s = "NA"
             md.append(
-                f"| {r['domain']} | {r['cap']} | {r['model']} | {r['mean_utility']:.3f} | {cov_u:.3f} | {delta:+.3f} | {r['mean_queue_len']:.2f} |"
+                f"| {r['domain']} | {r['cap']} | {r['model']} | {r['mean_utility']:.3f} | {cov_s} | {del_s} | {r['mean_queue_len']:.2f} |"
             )
         md.append("")
 
     OUT_MD.write_text("\n".join(md) + "\n", encoding="utf-8")
 
 
+def _rename_legacy_proxies(obj: Any) -> Any:
+    rmap = {
+        "ADEPT (Entropy-Clarify)": "Entropy-ASK (Proxy)",
+        "DREAM (Consensus-Defer)": "Consensus-DEFER (Proxy)",
+    }
+    if isinstance(obj, dict):
+        return {rmap.get(k, k): _rename_legacy_proxies(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_rename_legacy_proxies(v) for v in obj]
+    if isinstance(obj, str):
+        return rmap.get(obj, obj)
+    return obj
+
+
 def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rewrite-only", action="store_true", help="Rewrite MD/TeX & display names from existing JSON without re-running simulations.")
+    args = parser.parse_args()
+
+    if args.rewrite_only and OUT_JSON.exists():
+        result = _rename_legacy_proxies(json.loads(OUT_JSON.read_text(encoding="utf-8")))
+        OUT_JSON.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        elapsed = float(result["meta"].get("elapsed_sec", 0.0))
+        _write_markdown(result, elapsed)
+        _write_latex_table(result)
+        print(f"[Rewrite-Only Done] Updated {OUT_JSON.name}, {OUT_MD.name}, {OUT_TEX.name}")
+        return
+
     t0 = time.time()
     pub_domains = [d for d in get_primary_public_domains() if d["is_primary4"]]
     blind_b_domains, blind_emap = _build_blind_domains("B")
